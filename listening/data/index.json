@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-11-29",
+      "topic": "Picking up a parcel from the community locker",
+      "topic_cn": "去小区快递柜取包裹",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29.mp3",
+      "data": "data/2026-11-29.json"
+    },
+    {
       "date": "2026-11-28",
       "topic": "Going to the cinema on Saturday evening",
       "topic_cn": "周末晚上去电影院",
@@ -459,5 +468,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-11-28"
+  "updated": "2026-11-29"
 }
