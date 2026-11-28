@@ -1,0 +1,174 @@
+{
+  "date": "2026-11-29",
+  "topic": "Picking up a parcel from the community locker",
+  "topic_cn": "去小区快递柜取包裹",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29.mp3",
+  "passage": "Last Sunday morning, I picked up a parcel from the community locker. I had looked up the pickup code the night before and wrote it down on a small card. After breakfast, I put on my coat and set off for the locker downstairs. When I walked over, the screen lit up. I typed in the code and waited for the little door to pop open. A small box sat inside, so I pulled it out and checked the name on the label. I closed the door, turned around, and headed back upstairs. In the kitchen, I put the box down and opened it carefully. Inside, I found a new kettle I had ordered last week. I took out the kettle, threw away the paper, and washed it in the sink. Then I filled it up and turned it on. A few minutes later, it boiled, and I made tea for my wife. She smiled and pointed out that I had picked a good color. I wrote down the order number for later. The morning ended up quiet and warm, and I looked forward to using the kettle.",
+  "sentences": [
+    {
+      "text": "I had looked up the pickup code the night before and wrote it down on a small card.",
+      "hint_cn": "前一晚查了取件码并记下",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-s0.mp3"
+    },
+    {
+      "text": "A small box sat inside, so I pulled it out and checked the name on the label.",
+      "hint_cn": "取出小箱并核对标签姓名",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-s1.mp3"
+    },
+    {
+      "text": "She smiled and pointed out that I had picked a good color.",
+      "hint_cn": "她指出我选的颜色很好",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I put on my coat and went downstairs.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-sh0.mp3"
+    },
+    {
+      "text": "I closed the door and walked back upstairs.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-sh1.mp3"
+    },
+    {
+      "text": "A few minutes later, I made tea for my wife.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次，最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录；今日未连 Mac 读笔记（电脑离线），按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「去小区快递柜取包裹」是全新的日常话题，短文里有 picked/looked/walked/typed/waited/pulled/checked/closed/turned/headed/opened/ordered/washed/filled/boiled/smiled/pointed/needed/ended 等规则过去式；picked up、looked up、wrote down、put on、set off、walked over、lit up、typed in、pop open、pulled out、turned around、headed back、put down、took out、threw away、filled up、turned on、pointed out、ended up、looked forward to 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "取来；picked up a parcel，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "parcel",
+      "phonetic": "/ˈpɑːsl/",
+      "note": "包裹；a parcel from the locker"
+    },
+    {
+      "word": "locker",
+      "phonetic": "/ˈlɒkə/",
+      "note": "快递柜/储物柜；community locker"
+    },
+    {
+      "word": "looked up",
+      "phonetic": "/lʊkt ʌp/",
+      "note": "查阅；looked up the pickup code，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote it down on a small card"
+    },
+    {
+      "word": "put on",
+      "phonetic": "/pʊt ɒn/",
+      "note": "穿上；put on my coat"
+    },
+    {
+      "word": "set off",
+      "phonetic": "/set ɒf/",
+      "note": "出发；set off for the locker"
+    },
+    {
+      "word": "walked over",
+      "phonetic": "/wɔːkt ˈəʊvə/",
+      "note": "走过去；when I walked over，-ed 读 /t/"
+    },
+    {
+      "word": "lit up",
+      "phonetic": "/lɪt ʌp/",
+      "note": "亮起来；the screen lit up"
+    },
+    {
+      "word": "typed in",
+      "phonetic": "/taɪpt ɪn/",
+      "note": "输入；typed in the code，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "pop open",
+      "phonetic": "/pɒp ˈəʊpən/",
+      "note": "弹开；the little door to pop open"
+    },
+    {
+      "word": "pulled out",
+      "phonetic": "/pʊld aʊt/",
+      "note": "取出；pulled it out，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "checked",
+      "phonetic": "/tʃekt/",
+      "note": "核对；checked the name，-ed 读 /t/"
+    },
+    {
+      "word": "turned around",
+      "phonetic": "/tɜːnd əˈraʊnd/",
+      "note": "转身；turned around，-ed 读 /d/"
+    },
+    {
+      "word": "headed back",
+      "phonetic": "/ˈhedɪd bæk/",
+      "note": "返回；headed back upstairs，-ed 读 /ɪd/"
+    },
+    {
+      "word": "put down",
+      "phonetic": "/pʊt daʊn/",
+      "note": "放下；put the box down"
+    },
+    {
+      "word": "opened",
+      "phonetic": "/ˈəʊpənd/",
+      "note": "打开；opened it carefully，-ed 读 /d/"
+    },
+    {
+      "word": "ordered",
+      "phonetic": "/ˈɔːdəd/",
+      "note": "下单；I had ordered last week，-ed 读 /d/"
+    },
+    {
+      "word": "took out",
+      "phonetic": "/tʊk aʊt/",
+      "note": "拿出；took out the kettle"
+    },
+    {
+      "word": "threw away",
+      "phonetic": "/θruː əˈweɪ/",
+      "note": "扔掉；threw away the paper"
+    },
+    {
+      "word": "filled up",
+      "phonetic": "/fɪld ʌp/",
+      "note": "装满；filled it up，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "turned on",
+      "phonetic": "/tɜːnd ɒn/",
+      "note": "打开电源；turned it on，-ed 读 /d/"
+    },
+    {
+      "word": "boiled",
+      "phonetic": "/bɔɪld/",
+      "note": "烧开；it boiled，-ed 读 /d/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out that I had picked，-ed 读 /ɪd/ + 连读"
+    },
+    {
+      "word": "ended up",
+      "phonetic": "/ˈendɪd ʌp/",
+      "note": "最终成为；ended up quiet and warm，-ed 读 /ɪd/ + 连读"
+    },
+    {
+      "word": "looked forward to",
+      "phonetic": "/lʊkt ˈfɔːwəd tuː/",
+      "note": "期待；looked forward to using the kettle，-ed 读 /t/"
+    }
+  ]
+}
