@@ -1,0 +1,174 @@
+{
+  "date": "2026-11-30",
+  "topic": "A late-night production alert",
+  "topic_cn": "夜里接到生产告警",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30.mp3",
+  "passage": "Last Tuesday night, my phone rang at half past eleven. I had already gone to bed, but the alert sound woke me up. I sat up and looked at the screen. A production service had gone down, and the duty message asked me to look into it. I put on my glasses, turned on the desk lamp, and logged in from my laptop. I checked the error logs and scrolled through the latest lines. The messages pointed out a rise in failed requests after a change we had pushed out that afternoon. I wrote down the error code and called my teammate. We walked through the change list and figured out that a new setting had broken the payment path. I rolled the change back and waited for the charts to come back to normal. Ten minutes later, the errors dropped, and the service started up again. I sent a short note to the group chat and turned off the lamp. I climbed back into bed and tried to calm down. The next morning, I followed up with a short report. I pointed out what we had learned, and I looked forward to a quieter night.",
+  "sentences": [
+    {
+      "text": "I put on my glasses, turned on the desk lamp, and logged in from my laptop.",
+      "hint_cn": "戴上眼镜开台灯后登录",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-s0.mp3"
+    },
+    {
+      "text": "We walked through the change list and figured out that a new setting had broken the payment path.",
+      "hint_cn": "核对改动清单并找出问题",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-s1.mp3"
+    },
+    {
+      "text": "I pointed out what we had learned, and I looked forward to a quieter night.",
+      "hint_cn": "指出教训并期待更安静的夜",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I sat up and looked at the screen.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-sh0.mp3"
+    },
+    {
+      "text": "I wrote down the error code and called my teammate.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-sh1.mp3"
+    },
+    {
+      "text": "I sent a short note to the group chat.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次，最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录；今日未连 Mac 读笔记（电脑离线），按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「夜里接到生产告警」是全新的工作科技话题，短文里有 looked/asked/turned/logged/checked/scrolled/pointed/pushed/called/walked/figured/rolled/waited/dropped/started/climbed/tried/followed/learned 等规则过去式；woke up、sat up、looked at、gone down、look into、put on、turned on、logged in、scrolled through、pointed out、pushed out、wrote down、walked through、figured out、rolled back、come back、started up、turned off、climbed back、calm down、followed up、looked forward to 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "woke up",
+      "phonetic": "/wəʊk ʌp/",
+      "note": "醒来；the alert sound woke me up"
+    },
+    {
+      "word": "sat up",
+      "phonetic": "/sæt ʌp/",
+      "note": "坐起来；I sat up and looked at the screen"
+    },
+    {
+      "word": "looked at",
+      "phonetic": "/lʊkt æt/",
+      "note": "看；looked at the screen，-ed 读 /t/"
+    },
+    {
+      "word": "gone down",
+      "phonetic": "/ɡɒn daʊn/",
+      "note": "宕掉/倒下；a production service had gone down"
+    },
+    {
+      "word": "look into",
+      "phonetic": "/lʊk ˈɪntuː/",
+      "note": "调查；asked me to look into it"
+    },
+    {
+      "word": "asked",
+      "phonetic": "/ɑːskt/",
+      "note": "要求；the duty message asked me，-ed 读 /t/"
+    },
+    {
+      "word": "put on",
+      "phonetic": "/pʊt ɒn/",
+      "note": "戴上；put on my glasses"
+    },
+    {
+      "word": "turned on",
+      "phonetic": "/tɜːnd ɒn/",
+      "note": "打开；turned on the desk lamp，-ed 读 /d/"
+    },
+    {
+      "word": "logged in",
+      "phonetic": "/lɒɡd ɪn/",
+      "note": "登录；logged in from my laptop，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "checked",
+      "phonetic": "/tʃekt/",
+      "note": "查看；checked the error logs，-ed 读 /t/"
+    },
+    {
+      "word": "scrolled through",
+      "phonetic": "/skrəʊld θruː/",
+      "note": "滚动查看；scrolled through the latest lines，-ed 读 /d/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out a rise，-ed 读 /ɪd/ + 连读"
+    },
+    {
+      "word": "pushed out",
+      "phonetic": "/pʊʃt aʊt/",
+      "note": "发布上线；a change we had pushed out，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote down the error code"
+    },
+    {
+      "word": "walked through",
+      "phonetic": "/wɔːkt θruː/",
+      "note": "逐步核对；walked through the change list，-ed 读 /t/"
+    },
+    {
+      "word": "figured out",
+      "phonetic": "/ˈfɪɡəd aʊt/",
+      "note": "弄明白；figured out that a new setting，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "rolled back",
+      "phonetic": "/rəʊld bæk/",
+      "note": "回滚；rolled the change back，-ed 读 /d/"
+    },
+    {
+      "word": "waited",
+      "phonetic": "/ˈweɪtɪd/",
+      "note": "等待；waited for the charts，-ed 读 /ɪd/"
+    },
+    {
+      "word": "come back",
+      "phonetic": "/kʌm bæk/",
+      "note": "恢复；come back to normal"
+    },
+    {
+      "word": "dropped",
+      "phonetic": "/drɒpt/",
+      "note": "下降；the errors dropped，-ed 读 /t/"
+    },
+    {
+      "word": "started up",
+      "phonetic": "/ˈstɑːtɪd ʌp/",
+      "note": "启动；the service started up again，-ed 读 /ɪd/ + 连读"
+    },
+    {
+      "word": "turned off",
+      "phonetic": "/tɜːnd ɒf/",
+      "note": "关掉；turned off the lamp，-ed 读 /d/"
+    },
+    {
+      "word": "climbed back",
+      "phonetic": "/klaɪmd bæk/",
+      "note": "爬回去；climbed back into bed，-ed 读 /d/"
+    },
+    {
+      "word": "calm down",
+      "phonetic": "/kɑːm daʊn/",
+      "note": "冷静下来；tried to calm down"
+    },
+    {
+      "word": "followed up",
+      "phonetic": "/ˈfɒləʊd ʌp/",
+      "note": "跟进；followed up with a short report，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "looked forward to",
+      "phonetic": "/lʊkt ˈfɔːwəd tuː/",
+      "note": "期待；looked forward to a quieter night，-ed 读 /t/"
+    }
+  ]
+}
