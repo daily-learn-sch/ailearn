@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-11-30",
+      "topic": "A late-night production alert",
+      "topic_cn": "夜里接到生产告警",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30.mp3",
+      "data": "data/2026-11-30.json"
+    },
+    {
       "date": "2026-11-29",
       "topic": "Picking up a parcel from the community locker",
       "topic_cn": "去小区快递柜取包裹",
@@ -468,5 +477,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-11-29"
+  "updated": "2026-11-30"
 }
