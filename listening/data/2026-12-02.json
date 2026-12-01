@@ -1,0 +1,164 @@
+{
+  "date": "2026-12-02",
+  "topic": "Running into a college roommate at the supermarket",
+  "topic_cn": "超市偶遇大学室友",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-02.mp3",
+  "passage": "Last Sunday morning, I dropped by the supermarket near my home to pick up some fruit and milk. I had just turned into the snack aisle when someone called out my name. I looked up and recognized my old college roommate, Lin. We had not caught up in almost five years. He walked over, and we shook hands and laughed. He pointed out that I still bought the same instant noodles. I joked that some habits never died. We stood there and talked about work, family, and the city we both missed. He had moved back last spring and taken on a new job in a software team. I filled him in on my daughter and my recent evening classes. Time passed quickly, and our carts slowly filled up. At last we swapped numbers, checked out together, and headed out to a small noodle shop next door. We sat down, ordered two bowls, and kept talking until the shop started to empty out. When we finally said goodbye, I felt warmed up by the unexpected meeting. On the way home I wrote down a plan to meet up again.",
+  "sentences": [
+    {
+      "text": "I had just turned into the snack aisle when someone called out my name.",
+      "hint_cn": "刚拐进零食道就有人叫我",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-02-s0.mp3"
+    },
+    {
+      "text": "He pointed out that I still bought the same instant noodles.",
+      "hint_cn": "他指出我还买同款方便面",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-02-s1.mp3"
+    },
+    {
+      "text": "We sat down, ordered two bowls, and kept talking until the shop started to empty out.",
+      "hint_cn": "坐下点面一直聊到店里散了",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-02-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "He walked over, and we shook hands and laughed.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-02-sh0.mp3"
+    },
+    {
+      "text": "Time passed quickly, and our carts slowly filled up.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-02-sh1.mp3"
+    },
+    {
+      "text": "On the way home I wrote down a plan to meet up again.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-02-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次，最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录；今日未连 Mac 读笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「超市偶遇大学室友」是全新的闲聊话题，短文里有 dropped/turned/called/looked/walked/pointed/joked/died/talked/missed/moved/filled/passed/swapped/checked/headed/ordered/started/warmed 等规则过去式；dropped by、pick up、turned into、called out、looked up、caught up、walked over、pointed out、taken on、filled him in、filled up、checked out、headed out、sat down、empty out、warmed up、wrote down、meet up 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "dropped by",
+      "phonetic": "/drɒpt baɪ/",
+      "note": "顺便去；dropped by the supermarket，-ed 读 /t/"
+    },
+    {
+      "word": "pick up",
+      "phonetic": "/pɪk ʌp/",
+      "note": "买／取；pick up some fruit and milk"
+    },
+    {
+      "word": "turned into",
+      "phonetic": "/tɜːnd ˈɪntə/",
+      "note": "拐进；turned into the snack aisle，-ed 读 /d/"
+    },
+    {
+      "word": "called out",
+      "phonetic": "/kɔːld aʊt/",
+      "note": "大声叫；called out my name，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "looked up",
+      "phonetic": "/lʊkt ʌp/",
+      "note": "抬头看；looked up and recognized，-ed 读 /t/"
+    },
+    {
+      "word": "caught up",
+      "phonetic": "/kɔːt ʌp/",
+      "note": "叙旧；had not caught up in almost five years"
+    },
+    {
+      "word": "walked over",
+      "phonetic": "/wɔːkt ˈəʊvə/",
+      "note": "走过来；He walked over，-ed 读 /t/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out that I still bought，-ed 读 /ɪd/ + 连读"
+    },
+    {
+      "word": "joked",
+      "phonetic": "/dʒəʊkt/",
+      "note": "开玩笑；I joked that some habits never died，-ed 读 /t/"
+    },
+    {
+      "word": "talked",
+      "phonetic": "/tɔːkt/",
+      "note": "交谈；talked about work，-ed 读 /t/"
+    },
+    {
+      "word": "missed",
+      "phonetic": "/mɪst/",
+      "note": "想念；the city we both missed，-ed 读 /t/"
+    },
+    {
+      "word": "moved",
+      "phonetic": "/muːvd/",
+      "note": "搬回；moved back last spring，-ed 读 /d/"
+    },
+    {
+      "word": "taken on",
+      "phonetic": "/ˈteɪkən ɒn/",
+      "note": "接下；taken on a new job"
+    },
+    {
+      "word": "filled him in",
+      "phonetic": "/fɪld ɪm ɪn/",
+      "note": "向他介绍近况；filled him in on my daughter，-ed 读 /d/"
+    },
+    {
+      "word": "passed",
+      "phonetic": "/pɑːst/",
+      "note": "过去；Time passed quickly，-ed 读 /t/"
+    },
+    {
+      "word": "filled up",
+      "phonetic": "/fɪld ʌp/",
+      "note": "装满；our carts slowly filled up，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "swapped",
+      "phonetic": "/swɒpt/",
+      "note": "交换；swapped numbers，-ed 读 /t/"
+    },
+    {
+      "word": "checked out",
+      "phonetic": "/tʃekt aʊt/",
+      "note": "结账；checked out together，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "headed out",
+      "phonetic": "/ˈhedɪd aʊt/",
+      "note": "离开去某处；headed out to a small noodle shop，-ed 读 /ɪd/ + 连读"
+    },
+    {
+      "word": "sat down",
+      "phonetic": "/sæt daʊn/",
+      "note": "坐下；We sat down"
+    },
+    {
+      "word": "empty out",
+      "phonetic": "/ˈempti aʊt/",
+      "note": "逐渐空下来；the shop started to empty out"
+    },
+    {
+      "word": "warmed up",
+      "phonetic": "/wɔːmd ʌp/",
+      "note": "感到温暖；felt warmed up，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote down a plan"
+    },
+    {
+      "word": "meet up",
+      "phonetic": "/miːt ʌp/",
+      "note": "见面；meet up again"
+    }
+  ]
+}
