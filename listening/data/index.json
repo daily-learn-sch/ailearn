@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-02",
+      "topic": "Running into a college roommate at the supermarket",
+      "topic_cn": "超市偶遇大学室友",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-02.mp3",
+      "data": "data/2026-12-02.json"
+    },
+    {
       "date": "2026-12-01",
       "topic": "Getting a flu shot at the community clinic",
       "topic_cn": "去社区诊所打流感疫苗",
@@ -486,5 +495,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-01"
+  "updated": "2026-12-02"
 }
