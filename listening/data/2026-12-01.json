@@ -1,0 +1,174 @@
+{
+  "date": "2026-12-01",
+  "topic": "Getting a flu shot at the community clinic",
+  "topic_cn": "去社区诊所打流感疫苗",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01.mp3",
+  "passage": "Last Saturday morning, I walked over to the community clinic to get a flu shot. I had put it off for two weeks because work had piled up. I set off after breakfast and filled out a short form at the front desk. A nurse called my name and asked me to sit down. I rolled up my sleeve and looked away while she cleaned the skin. The shot only lasted a few seconds, but my arm still felt tight. I waited in a chair and drank some water. The nurse pointed out that I might feel tired later, and she told me to lie down if I felt dizzy. I put on my jacket, checked out at the desk, and headed back home. On the way, I picked up some fruit and dropped by the pharmacy for a box of tablets, just in case. I stretched out on the sofa and turned on some quiet music. In the afternoon I warmed up some soup and wrote down how I felt. By evening the soreness had eased off, and I was glad I had finally gone through with it.",
+  "sentences": [
+    {
+      "text": "I had put it off for two weeks because work had piled up.",
+      "hint_cn": "因工作堆积而推迟两周",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-s0.mp3"
+    },
+    {
+      "text": "I rolled up my sleeve and looked away while she cleaned the skin.",
+      "hint_cn": "挽袖子并转头不看",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-s1.mp3"
+    },
+    {
+      "text": "I picked up some fruit and dropped by the pharmacy for a box of tablets, just in case.",
+      "hint_cn": "顺路买水果并去药店",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "A nurse called my name and asked me to sit down.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-sh0.mp3"
+    },
+    {
+      "text": "I waited in a chair and drank some water.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-sh1.mp3"
+    },
+    {
+      "text": "I stretched out on the sofa and turned on some quiet music.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次，最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录；今日未连 Mac 读笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「去社区诊所打流感疫苗」是全新的健康话题，短文里有 walked/filled/called/asked/rolled/looked/cleaned/lasted/waited/pointed/checked/headed/picked/dropped/stretched/turned/warmed/eased 等规则过去式；walked over、put off、piled up、set off、filled out、sit down、rolled up、looked away、pointed out、lie down、put on、checked out、headed back、picked up、dropped by、stretched out、turned on、warmed up、wrote down、eased off、gone through with 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "walked over",
+      "phonetic": "/wɔːkt ˈəʊvə/",
+      "note": "走过去；walked over to the community clinic，-ed 读 /t/"
+    },
+    {
+      "word": "put off",
+      "phonetic": "/pʊt ɒf/",
+      "note": "推迟；I had put it off for two weeks"
+    },
+    {
+      "word": "piled up",
+      "phonetic": "/paɪld ʌp/",
+      "note": "堆积；work had piled up，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "set off",
+      "phonetic": "/set ɒf/",
+      "note": "出发；I set off after breakfast"
+    },
+    {
+      "word": "filled out",
+      "phonetic": "/fɪld aʊt/",
+      "note": "填写；filled out a short form，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "called",
+      "phonetic": "/kɔːld/",
+      "note": "叫到；a nurse called my name，-ed 读 /d/"
+    },
+    {
+      "word": "asked",
+      "phonetic": "/ɑːskt/",
+      "note": "请/要求；asked me to sit down，-ed 读 /t/"
+    },
+    {
+      "word": "sit down",
+      "phonetic": "/sɪt daʊn/",
+      "note": "坐下；asked me to sit down"
+    },
+    {
+      "word": "rolled up",
+      "phonetic": "/rəʊld ʌp/",
+      "note": "卷起；rolled up my sleeve，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "looked away",
+      "phonetic": "/lʊkt əˈweɪ/",
+      "note": "把目光转开；looked away while she cleaned，-ed 读 /t/"
+    },
+    {
+      "word": "cleaned",
+      "phonetic": "/kliːnd/",
+      "note": "擦干净；she cleaned the skin，-ed 读 /d/"
+    },
+    {
+      "word": "lasted",
+      "phonetic": "/ˈlɑːstɪd/",
+      "note": "持续；the shot only lasted，-ed 读 /ɪd/"
+    },
+    {
+      "word": "waited",
+      "phonetic": "/ˈweɪtɪd/",
+      "note": "等待；I waited in a chair，-ed 读 /ɪd/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out that I might feel tired，-ed 读 /ɪd/ + 连读"
+    },
+    {
+      "word": "lie down",
+      "phonetic": "/laɪ daʊn/",
+      "note": "躺下；told me to lie down"
+    },
+    {
+      "word": "put on",
+      "phonetic": "/pʊt ɒn/",
+      "note": "穿上；I put on my jacket"
+    },
+    {
+      "word": "checked out",
+      "phonetic": "/tʃekt aʊt/",
+      "note": "办完离开；checked out at the desk，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "headed back",
+      "phonetic": "/ˈhedɪd bæk/",
+      "note": "返回；headed back home，-ed 读 /ɪd/"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "顺便买；picked up some fruit，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "dropped by",
+      "phonetic": "/drɒpt baɪ/",
+      "note": "顺路去；dropped by the pharmacy，-ed 读 /t/"
+    },
+    {
+      "word": "stretched out",
+      "phonetic": "/stretʃt aʊt/",
+      "note": "伸展躺下；stretched out on the sofa，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "turned on",
+      "phonetic": "/tɜːnd ɒn/",
+      "note": "打开；turned on some quiet music，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "warmed up",
+      "phonetic": "/wɔːmd ʌp/",
+      "note": "加热；warmed up some soup，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote down how I felt"
+    },
+    {
+      "word": "eased off",
+      "phonetic": "/iːzd ɒf/",
+      "note": "减轻；the soreness had eased off，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "gone through with",
+      "phonetic": "/ɡɒn θruː wɪð/",
+      "note": "坚持做完；gone through with it"
+    }
+  ]
+}
