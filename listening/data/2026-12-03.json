@@ -1,0 +1,179 @@
+{
+  "date": "2026-12-03",
+  "topic": "Attending my daughter's parent-teacher meeting",
+  "topic_cn": "参加女儿的家长会",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-03.mp3",
+  "passage": "Last Thursday evening, I headed over to my daughter's school for the parent-teacher meeting. I clocked out early, picked up a notebook, and set off on my bike. When I arrived, the hallway was packed with parents. I signed in and sat down near the window. Miss Chen started the meeting and pointed out that my daughter had improved in math. She also brought up a few homework slips that I had missed. I wrote down every tip and asked how we could follow up at home. After the group talk, Miss Chen called me aside and filled me in on a reading plan. I nodded, thanked her, and promised to keep it up. On the way out I bumped into another dad from our building. We caught up for a few minutes and then headed back. At home I sat down with my daughter, went over the notes, and mapped out a small weekend plan. She smiled, put away her toys, and started the first page. I felt relieved that we had cleared things up before the next test.",
+  "sentences": [
+    {
+      "text": "Miss Chen started the meeting and pointed out that my daughter had improved in math.",
+      "hint_cn": "陈老师指出女儿数学有进步",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-03-s0.mp3"
+    },
+    {
+      "text": "She also brought up a few homework slips that I had missed.",
+      "hint_cn": "她还提到几张我漏看的作业条",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-03-s1.mp3"
+    },
+    {
+      "text": "At home I sat down with my daughter, went over the notes, and mapped out a small weekend plan.",
+      "hint_cn": "回家后坐下对笔记并订周末计划",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-03-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I signed in and sat down near the window.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-03-sh0.mp3"
+    },
+    {
+      "text": "On the way out I bumped into another dad from our building.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-03-sh1.mp3"
+    },
+    {
+      "text": "She smiled, put away her toys, and started the first page.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-03-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次，最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录；今日未连 Mac 读笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「参加女儿的家长会」是全新的日常/家庭话题，短文里有 headed/clocked/picked/arrived/packed/signed/started/pointed/improved/brought/missed/asked/called/filled/nodded/thanked/promised/bumped/caught/smiled/started/felt/cleared 等规则过去式；headed over、clocked out、picked up、set off、signed in、sat down、pointed out、brought up、wrote down、follow up、called me aside、filled me in、keep it up、bumped into、caught up、headed back、went over、mapped out、put away、cleared things up 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "headed over",
+      "phonetic": "/ˈhedɪd ˈəʊvə/",
+      "note": "赶去；headed over to school，-ed 读 /ɪd/"
+    },
+    {
+      "word": "clocked out",
+      "phonetic": "/klɒkt aʊt/",
+      "note": "打卡下班；clocked out early，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起；picked up a notebook，-ed 读 /t/"
+    },
+    {
+      "word": "set off",
+      "phonetic": "/set ɒf/",
+      "note": "出发；set off on my bike"
+    },
+    {
+      "word": "packed",
+      "phonetic": "/pækt/",
+      "note": "挤满；hallway was packed，-ed 读 /t/"
+    },
+    {
+      "word": "signed in",
+      "phonetic": "/saɪnd ɪn/",
+      "note": "签到；signed in and sat down，-ed 读 /d/"
+    },
+    {
+      "word": "sat down",
+      "phonetic": "/sæt daʊn/",
+      "note": "坐下；sat down near the window"
+    },
+    {
+      "word": "started",
+      "phonetic": "/ˈstɑːtɪd/",
+      "note": "开始；started the meeting，-ed 读 /ɪd/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out that，-ed 读 /ɪd/ + 连读"
+    },
+    {
+      "word": "improved",
+      "phonetic": "/ɪmˈpruːvd/",
+      "note": "进步；had improved in math，-ed 读 /d/"
+    },
+    {
+      "word": "brought up",
+      "phonetic": "/brɔːt ʌp/",
+      "note": "提起；brought up a few homework slips"
+    },
+    {
+      "word": "missed",
+      "phonetic": "/mɪst/",
+      "note": "漏看；slips that I had missed，-ed 读 /t/"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote down every tip"
+    },
+    {
+      "word": "follow up",
+      "phonetic": "/ˈfɒləʊ ʌp/",
+      "note": "跟进；follow up at home"
+    },
+    {
+      "word": "called me aside",
+      "phonetic": "/kɔːld miː əˈsaɪd/",
+      "note": "把我叫到一边；called me aside，-ed 读 /d/"
+    },
+    {
+      "word": "filled me in",
+      "phonetic": "/fɪld miː ɪn/",
+      "note": "向我说明；filled me in on a reading plan，-ed 读 /d/"
+    },
+    {
+      "word": "nodded",
+      "phonetic": "/ˈnɒdɪd/",
+      "note": "点头；I nodded，-ed 读 /ɪd/"
+    },
+    {
+      "word": "thanked",
+      "phonetic": "/θæŋkt/",
+      "note": "感谢；thanked her，-ed 读 /t/"
+    },
+    {
+      "word": "promised",
+      "phonetic": "/ˈprɒmɪst/",
+      "note": "答应；promised to keep it up，-ed 读 /t/"
+    },
+    {
+      "word": "keep it up",
+      "phonetic": "/kiːp ɪt ʌp/",
+      "note": "坚持下去；promised to keep it up"
+    },
+    {
+      "word": "bumped into",
+      "phonetic": "/bʌmpt ˈɪntə/",
+      "note": "偶遇；bumped into another dad，-ed 读 /t/"
+    },
+    {
+      "word": "caught up",
+      "phonetic": "/kɔːt ʌp/",
+      "note": "聊几句近况；We caught up for a few minutes"
+    },
+    {
+      "word": "headed back",
+      "phonetic": "/ˈhedɪd bæk/",
+      "note": "往回走；headed back，-ed 读 /ɪd/"
+    },
+    {
+      "word": "went over",
+      "phonetic": "/went ˈəʊvə/",
+      "note": "过一遍；went over the notes"
+    },
+    {
+      "word": "mapped out",
+      "phonetic": "/mæpt aʊt/",
+      "note": "规划出；mapped out a small weekend plan，-ed 读 /t/"
+    },
+    {
+      "word": "put away",
+      "phonetic": "/pʊt əˈweɪ/",
+      "note": "收好；put away her toys"
+    },
+    {
+      "word": "cleared things up",
+      "phonetic": "/klɪəd θɪŋz ʌp/",
+      "note": "把事情说清楚；cleared things up，-ed 读 /d/"
+    }
+  ]
+}
