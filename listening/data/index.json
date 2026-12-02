@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-03",
+      "topic": "Attending my daughter's parent-teacher meeting",
+      "topic_cn": "参加女儿的家长会",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-03.mp3",
+      "data": "data/2026-12-03.json"
+    },
+    {
       "date": "2026-12-02",
       "topic": "Running into a college roommate at the supermarket",
       "topic_cn": "超市偶遇大学室友",
@@ -495,5 +504,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-02"
+  "updated": "2026-12-03"
 }
