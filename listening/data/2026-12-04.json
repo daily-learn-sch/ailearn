@@ -1,0 +1,199 @@
+{
+  "date": "2026-12-04",
+  "topic": "Attending the company year-end party",
+  "topic_cn": "参加公司年会",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-04.mp3",
+  "passage": "Last Friday, I showed up at the hotel for our company year-end party. I wrapped up my last ticket at five, changed into a dark shirt, and set off by subway. When I walked in, the hall was already filled with colleagues. I hung up my coat, picked up my name card, and looked around for my team. Our manager waved me over and asked me to sit down near the front. The host started the night with a short speech and pointed out the teams that had pulled off a hard year. After dinner, the lights dimmed and a colleague stood up to hand out gifts. I ended up winning a mug, and everyone clapped when I walked up to the stage. Later we caught up on old stories and tried out a group game. I wrote down a few jokes so I would not forget them. Around ten, the music faded and we packed up our chairs. I put on my coat, dropped my gift into a bag, and headed back home. On the way I called my wife and filled her in. I felt tired but glad that we had come together before the year closed.",
+  "sentences": [
+    {
+      "text": "I wrapped up my last ticket at five, changed into a dark shirt, and set off by subway.",
+      "hint_cn": "五点收完工单后换衬衫坐地铁出发",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-04-s0.mp3"
+    },
+    {
+      "text": "The host started the night with a short speech and pointed out the teams that had pulled off a hard year.",
+      "hint_cn": "主持开场并点出撑过艰难一年的团队",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-04-s1.mp3"
+    },
+    {
+      "text": "I put on my coat, dropped my gift into a bag, and headed back home.",
+      "hint_cn": "穿上外套把礼物装进袋子后回家",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-04-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I hung up my coat and picked up my name card.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-04-sh0.mp3"
+    },
+    {
+      "text": "Our manager asked me to sit down near the front.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-04-sh1.mp3"
+    },
+    {
+      "text": "I put on my coat and headed back home.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-04-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次，最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录；今日未连 Mac 读笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「参加公司年会」是全新的工作/文化话题，短文里有 showed/wrapped/changed/walked/filled/picked/looked/waved/asked/started/pointed/pulled/dimmed/ended/clapped/tried/faded/packed/dropped/headed/called/closed 等规则过去式；showed up、wrapped up、set off、walked in、hung up、picked up、looked around、waved me over、sit down、pointed out、pulled off、stood up、hand out、ended up、walked up、caught up、tried out、wrote down、packed up、put on、headed back、filled her in、come together 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "showed up",
+      "phonetic": "/ʃəʊd ʌp/",
+      "note": "到场；showed up at the hotel，-ed 读 /d/"
+    },
+    {
+      "word": "wrapped up",
+      "phonetic": "/ræpt ʌp/",
+      "note": "收完；wrapped up my last ticket，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "changed",
+      "phonetic": "/tʃeɪndʒd/",
+      "note": "换上；changed into a dark shirt，-ed 读 /d/"
+    },
+    {
+      "word": "set off",
+      "phonetic": "/set ɒf/",
+      "note": "出发；set off by subway"
+    },
+    {
+      "word": "walked in",
+      "phonetic": "/wɔːkt ɪn/",
+      "note": "走进；walked in，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "filled",
+      "phonetic": "/fɪld/",
+      "note": "挤满；was already filled with colleagues，-ed 读 /d/"
+    },
+    {
+      "word": "hung up",
+      "phonetic": "/hʌŋ ʌp/",
+      "note": "挂起；hung up my coat"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起；picked up my name card，-ed 读 /t/"
+    },
+    {
+      "word": "looked around",
+      "phonetic": "/lʊkt əˈraʊnd/",
+      "note": "环顾；looked around for my team，-ed 读 /t/"
+    },
+    {
+      "word": "waved me over",
+      "phonetic": "/weɪvd miː ˈəʊvə/",
+      "note": "招手让我过去；waved me over，-ed 读 /d/"
+    },
+    {
+      "word": "sit down",
+      "phonetic": "/sɪt daʊn/",
+      "note": "坐下；asked me to sit down near the front"
+    },
+    {
+      "word": "started",
+      "phonetic": "/ˈstɑːtɪd/",
+      "note": "开始；started the night，-ed 读 /ɪd/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out the teams，-ed 读 /ɪd/ + 连读"
+    },
+    {
+      "word": "pulled off",
+      "phonetic": "/pʊld ɒf/",
+      "note": "成功完成；had pulled off a hard year，-ed 读 /d/"
+    },
+    {
+      "word": "dimmed",
+      "phonetic": "/dɪmd/",
+      "note": "变暗；the lights dimmed，-ed 读 /d/"
+    },
+    {
+      "word": "stood up",
+      "phonetic": "/stʊd ʌp/",
+      "note": "站起来；stood up to hand out gifts"
+    },
+    {
+      "word": "hand out",
+      "phonetic": "/hænd aʊt/",
+      "note": "分发；hand out gifts"
+    },
+    {
+      "word": "ended up",
+      "phonetic": "/ˈendɪd ʌp/",
+      "note": "最后；ended up winning a mug，-ed 读 /ɪd/"
+    },
+    {
+      "word": "clapped",
+      "phonetic": "/klæpt/",
+      "note": "鼓掌；everyone clapped，-ed 读 /t/"
+    },
+    {
+      "word": "walked up",
+      "phonetic": "/wɔːkt ʌp/",
+      "note": "走上；walked up to the stage，-ed 读 /t/"
+    },
+    {
+      "word": "caught up",
+      "phonetic": "/kɔːt ʌp/",
+      "note": "叙旧；caught up on old stories"
+    },
+    {
+      "word": "tried out",
+      "phonetic": "/traɪd aʊt/",
+      "note": "试了；tried out a group game，-ed 读 /d/"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote down a few jokes"
+    },
+    {
+      "word": "faded",
+      "phonetic": "/ˈfeɪdɪd/",
+      "note": "渐弱；the music faded，-ed 读 /ɪd/"
+    },
+    {
+      "word": "packed up",
+      "phonetic": "/pækt ʌp/",
+      "note": "收拾；packed up our chairs，-ed 读 /t/"
+    },
+    {
+      "word": "put on",
+      "phonetic": "/pʊt ɒn/",
+      "note": "穿上；put on my coat"
+    },
+    {
+      "word": "dropped",
+      "phonetic": "/drɒpt/",
+      "note": "放进；dropped my gift into a bag，-ed 读 /t/"
+    },
+    {
+      "word": "headed back",
+      "phonetic": "/ˈhedɪd bæk/",
+      "note": "往回走；headed back home，-ed 读 /ɪd/"
+    },
+    {
+      "word": "filled her in",
+      "phonetic": "/fɪld hɜː ɪn/",
+      "note": "向她说明情况；filled her in，-ed 读 /d/"
+    },
+    {
+      "word": "come together",
+      "phonetic": "/kʌm təˈɡeðə/",
+      "note": "聚在一起；we had come together"
+    },
+    {
+      "word": "closed",
+      "phonetic": "/kləʊzd/",
+      "note": "结束；before the year closed，-ed 读 /d/"
+    }
+  ]
+}
