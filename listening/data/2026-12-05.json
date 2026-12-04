@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-05",
+  "topic": "Fixing a leaking kitchen faucet",
+  "topic_cn": "修厨房水龙头",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-05.mp3",
+  "passage": "Last Saturday morning, I noticed water dripping under the kitchen sink. I turned off the valve and looked under the cabinet. The faucet was leaking from the base, and a small pool had formed on the floor. I wiped up the water first and then searched online for a short repair video. After I watched it twice, I picked up a wrench and took the handle apart carefully. I pulled out the old washer and found that it was cracked. I walked to the hardware store nearby and asked for a new set. The shop assistant helped me pick out the right size. When I got home, I put in the new washer, tightened the screws, and turned the water back on. I checked for leaks and waited for ten minutes. Nothing dripped. My wife smiled and handed me a cup of tea. I cleaned up the tools and put them away. Fixing that faucet myself saved us a service call and taught me a useful skill.",
+  "sentences": [
+    {
+      "text": "I wiped up the water first and then searched online for a short repair video.",
+      "hint_cn": "先擦干水再上网找短维修视频",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-05-s0.mp3"
+    },
+    {
+      "text": "I pulled out the old washer and found that it was cracked.",
+      "hint_cn": "取出旧垫圈发现已经裂了",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-05-s1.mp3"
+    },
+    {
+      "text": "I cleaned up the tools and put them away.",
+      "hint_cn": "收拾好工具并把它们收起来",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-05-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I turned off the valve and looked under the cabinet.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-05-sh0.mp3"
+    },
+    {
+      "text": "I picked up a wrench and took the handle apart.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-05-sh1.mp3"
+    },
+    {
+      "text": "My wife smiled and handed me a cup of tea.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-05-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未连 Mac 读笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「修厨房水龙头」是全新的日常话题，短文里有 noticed/turned/looked/leaking/formed/wiped/searched/watched/picked/pulled/found/walked/asked/helped/tightened/checked/waited/dripped/smiled/handed/cleaned/saved/taught 等过去式；turned off、looked under、wiped up、searched online、picked up、took apart、pulled out、pick out、put in、turned back on、cleaned up、put away 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "turned off",
+      "phonetic": "/tɜːnd ɒf/",
+      "note": "关掉；turned off the valve，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "wiped up",
+      "phonetic": "/waɪpt ʌp/",
+      "note": "擦干；wiped up the water，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起；picked up a wrench，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "pulled out",
+      "phonetic": "/pʊld aʊt/",
+      "note": "取出；pulled out the old washer，-ed 读 /d/"
+    },
+    {
+      "word": "cracked",
+      "phonetic": "/krækt/",
+      "note": "裂开；it was cracked，-ed 读 /t/"
+    },
+    {
+      "word": "pick out",
+      "phonetic": "/pɪk aʊt/",
+      "note": "挑出；helped me pick out the right size"
+    },
+    {
+      "word": "put in",
+      "phonetic": "/pʊt ɪn/",
+      "note": "装上；put in the new washer"
+    },
+    {
+      "word": "tightened",
+      "phonetic": "/ˈtaɪtnd/",
+      "note": "拧紧；tightened the screws，-ed 读 /d/"
+    },
+    {
+      "word": "cleaned up",
+      "phonetic": "/kliːnd ʌp/",
+      "note": "收拾；cleaned up the tools，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "put away",
+      "phonetic": "/pʊt əˈweɪ/",
+      "note": "收好；put them away"
+    }
+  ]
+}
