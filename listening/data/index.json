@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-05",
+      "topic": "Fixing a leaking kitchen faucet",
+      "topic_cn": "修厨房水龙头",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-05.mp3",
+      "data": "data/2026-12-05.json"
+    },
+    {
       "date": "2026-12-04",
       "topic": "Attending the company year-end party",
       "topic_cn": "参加公司年会",
@@ -513,5 +522,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
 }
