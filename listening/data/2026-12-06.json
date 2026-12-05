@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-06",
+  "topic": "A weekend visit to a hot spring",
+  "topic_cn": "周末去泡温泉",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-06.mp3",
+  "passage": "Last Sunday, my wife and I set off early for a hot spring inn in the hills. We packed up two small bags and caught the first bus at seven. The ride took about two hours, and we looked out at the fields along the way. When we arrived, we checked in and hung up our coats. A staff member showed us around and pointed out the outdoor pools. We changed into simple robes, stepped outside, and lowered ourselves into the warm water. Steam rose into the cold air, and my shoulders slowly relaxed. After twenty minutes, we got out, cooled down, and then slipped back in. I closed my eyes and listened to the water. At noon we sat down in the dining room and ordered a light lunch. The soup warmed us up, and we talked about the quiet view. In the afternoon we walked around the garden and took a few photos. Before we headed back, I filled out a short comment card and thanked the staff. On the bus home, I dozed off, and I woke up feeling lighter than I had in weeks.",
+  "sentences": [
+    {
+      "text": "We packed up two small bags and caught the first bus at seven.",
+      "hint_cn": "收拾好两个小包赶上七点头班车",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-06-s0.mp3"
+    },
+    {
+      "text": "A staff member showed us around and pointed out the outdoor pools.",
+      "hint_cn": "工作人员带参观并指出室外池",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-06-s1.mp3"
+    },
+    {
+      "text": "Before we headed back, I filled out a short comment card and thanked the staff.",
+      "hint_cn": "回去前填了意见卡并道了谢",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-06-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "We checked in and hung up our coats.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-06-sh0.mp3"
+    },
+    {
+      "text": "After twenty minutes, we got out and cooled down.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-06-sh1.mp3"
+    },
+    {
+      "text": "The soup warmed us up, and we talked about the view.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-06-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周末去泡温泉」是全新的旅行/健康话题，短文里有 packed/looked/arrived/checked/showed/pointed/changed/stepped/lowered/relaxed/cooled/slipped/closed/listened/ordered/warmed/talked/walked/headed/filled/thanked/dozed 等过去式；set off、packed up、looked out、checked in、hung up、showed us around、pointed out、got out、cooled down、slipped back in、sat down、warmed us up、walked around、headed back、filled out、dozed off、woke up 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "set off",
+      "phonetic": "/set ɒf/",
+      "note": "出发；set off early，连读"
+    },
+    {
+      "word": "packed up",
+      "phonetic": "/pækt ʌp/",
+      "note": "收拾好；packed up two small bags，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "looked out",
+      "phonetic": "/lʊkt aʊt/",
+      "note": "向外看；looked out at the fields，-ed 读 /t/"
+    },
+    {
+      "word": "checked in",
+      "phonetic": "/tʃekt ɪn/",
+      "note": "办理入住；checked in，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "hung up",
+      "phonetic": "/hʌŋ ʌp/",
+      "note": "挂起；hung up our coats"
+    },
+    {
+      "word": "showed us around",
+      "phonetic": "/ʃəʊd əs əˈraʊnd/",
+      "note": "带我们参观；showed us around，-ed 读 /d/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out the outdoor pools，-ed 读 /ɪd/"
+    },
+    {
+      "word": "cooled down",
+      "phonetic": "/kuːld daʊn/",
+      "note": "凉一凉；cooled down，-ed 读 /d/"
+    },
+    {
+      "word": "filled out",
+      "phonetic": "/fɪld aʊt/",
+      "note": "填写；filled out a short comment card，-ed 读 /d/"
+    },
+    {
+      "word": "dozed off",
+      "phonetic": "/dəʊzd ɒf/",
+      "note": "打瞌睡；dozed off，-ed 读 /d/ + 连读"
+    }
+  ]
+}
