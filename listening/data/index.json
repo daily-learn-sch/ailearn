@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-07",
+      "topic": "A morning at the city wetland park",
+      "topic_cn": "在城市湿地公园的早晨",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-07.mp3",
+      "data": "data/2026-12-07.json"
+    },
+    {
       "date": "2026-12-06",
       "topic": "A weekend visit to a hot spring",
       "topic_cn": "周末去泡温泉",
@@ -531,5 +540,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-06"
+  "updated": "2026-12-07"
 }
