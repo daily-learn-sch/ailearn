@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-07",
+  "topic": "A morning at the city wetland park",
+  "topic_cn": "在城市湿地公园的早晨",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-07.mp3",
+  "passage": "Last Saturday morning, I set out early for the city wetland park. I put on a light jacket and picked up a bottle of water. The bus dropped me off near the west gate at eight. I walked in and looked around at the tall reeds. A guide handed out a small map and pointed out the bird-watching path. I followed the wooden walkway and slowed down near a quiet pool. Two gray herons stood still in the shallow water. I took out my phone and tried to take a photo, but they flew off at once. I put the phone away and just watched. Later I sat down on a bench and filled in the names of the birds I had seen. A little boy ran up and asked me what the birds were called. I smiled and showed him the pictures on the map. At ten I headed back toward the gate and threw away an empty bottle. The air smelled clean, and I felt calmer than I had all week. Before I left, I signed up for a volunteer clean-up next month.",
+  "sentences": [
+    {
+      "text": "The bus dropped me off near the west gate at eight.",
+      "hint_cn": "巴士八点在西门附近把我放下",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-07-s0.mp3"
+    },
+    {
+      "text": "A guide handed out a small map and pointed out the bird-watching path.",
+      "hint_cn": "向导发了地图并指出观鸟小径",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-07-s1.mp3"
+    },
+    {
+      "text": "Later I sat down on a bench and filled in the names of the birds I had seen.",
+      "hint_cn": "后来坐在长椅上填写见过的鸟名",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-07-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I put on a light jacket and picked up a bottle.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-07-sh0.mp3"
+    },
+    {
+      "text": "I walked in and looked around at the tall reeds.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-07-sh1.mp3"
+    },
+    {
+      "text": "Before I left, I signed up for a volunteer day.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-07-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「在城市湿地公园的早晨」是全新的环境话题，短文里有 picked/dropped/walked/looked/handed/pointed/followed/slowed/tried/filled/asked/smiled/showed/headed/smelled/signed 等过去式；set out、put on、picked up、dropped me off、walked in、looked around、handed out、pointed out、slowed down、took out、flew off、put away、sat down、filled in、ran up、headed back、threw away、signed up 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "set out",
+      "phonetic": "/set aʊt/",
+      "note": "出发；set out early，连读"
+    },
+    {
+      "word": "put on",
+      "phonetic": "/pʊt ɒn/",
+      "note": "穿上；put on a light jacket"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起；picked up a bottle，-ed 读 /t/ + 连读"
+    },
+    {
+      "word": "dropped me off",
+      "phonetic": "/drɒpt mi ɒf/",
+      "note": "把我放下；dropped me off，-ed 读 /t/"
+    },
+    {
+      "word": "looked around",
+      "phonetic": "/lʊkt əˈraʊnd/",
+      "note": "环顾；looked around at the tall reeds，-ed 读 /t/"
+    },
+    {
+      "word": "handed out",
+      "phonetic": "/ˈhændɪd aʊt/",
+      "note": "分发；handed out a small map，-ed 读 /ɪd/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out the bird-watching path，-ed 读 /ɪd/"
+    },
+    {
+      "word": "slowed down",
+      "phonetic": "/sləʊd daʊn/",
+      "note": "放慢；slowed down near a quiet pool，-ed 读 /d/"
+    },
+    {
+      "word": "flew off",
+      "phonetic": "/fluː ɒf/",
+      "note": "飞走；flew off at once"
+    },
+    {
+      "word": "filled in",
+      "phonetic": "/fɪld ɪn/",
+      "note": "填写；filled in the names，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "headed back",
+      "phonetic": "/ˈhedɪd bæk/",
+      "note": "往回走；headed back toward the gate，-ed 读 /ɪd/"
+    },
+    {
+      "word": "threw away",
+      "phonetic": "/θruː əˈweɪ/",
+      "note": "扔掉；threw away an empty bottle"
+    },
+    {
+      "word": "signed up",
+      "phonetic": "/saɪnd ʌp/",
+      "note": "报名；signed up for a volunteer clean-up，-ed 读 /d/ + 连读"
+    }
+  ]
+}
