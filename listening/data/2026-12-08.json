@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-08",
+  "topic": "A visit to the city history museum",
+  "topic_cn": "参观城市历史博物馆",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-08.mp3",
+  "passage": "Last Sunday, my wife and I set out for the city history museum. We got up early and caught the metro at eight. The train pulled in on time, and we got off near the east entrance. A volunteer handed us a paper guide and pointed out the main hall. We walked in and looked around at the old stone tools. My wife took out her notebook and wrote down a few dates. A guide came over and showed us a clay pot from a village by the river. He turned on a small light and picked up the pot carefully. I leaned in and looked at the marks on the side. Later we moved on to a room about old city streets. We sat down on a bench and listened to a short audio story. A little girl ran up and asked her father about a wooden cart. He smiled and pointed at a picture on the wall. Before we left, we stopped by the gift shop and picked out two postcards. I paid for them and put them away in my bag. On the way home, we talked about the quiet rooms and the things we had learned.",
+  "sentences": [
+    {
+      "text": "We got up early and caught the metro at eight.",
+      "hint_cn": "早起并在八点赶上地铁",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-08-s0.mp3"
+    },
+    {
+      "text": "A volunteer handed us a paper guide and pointed out the main hall.",
+      "hint_cn": "志愿者发纸质指南并指出主展厅",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-08-s1.mp3"
+    },
+    {
+      "text": "Before we left, we stopped by the gift shop and picked out two postcards.",
+      "hint_cn": "离开前在礼品店挑了两张明信片",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-08-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "We walked in and looked around at the old stone tools.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-08-sh0.mp3"
+    },
+    {
+      "text": "We sat down on a bench and listened to a short audio story.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-08-sh1.mp3"
+    },
+    {
+      "text": "I paid for them and put them away in my bag.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-08-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「参观城市历史博物馆」是全新的文化话题，短文里有 set/got/caught/pulled/handed/pointed/walked/looked/took/wrote/came/showed/turned/picked/leaned/moved/sat/listened/ran/asked/smiled/stopped/paid/talked/learned 等过去式；set out、got up、pulled in、got off、handed us、pointed out、walked in、looked around、took out、wrote down、came over、turned on、picked up、leaned in、moved on、sat down、ran up、stopped by、picked out、put away 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "set out",
+      "phonetic": "/set aʊt/",
+      "note": "出发；set out for the city history museum"
+    },
+    {
+      "word": "got up",
+      "phonetic": "/ɡɒt ʌp/",
+      "note": "起床；got up early，连读"
+    },
+    {
+      "word": "pulled in",
+      "phonetic": "/pʊld ɪn/",
+      "note": "（车）进站；pulled in on time，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "got off",
+      "phonetic": "/ɡɒt ɒf/",
+      "note": "下车；got off near the east entrance"
+    },
+    {
+      "word": "handed us",
+      "phonetic": "/ˈhændɪd əs/",
+      "note": "递给我们；handed us a paper guide，-ed 读 /ɪd/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out the main hall，-ed 读 /ɪd/"
+    },
+    {
+      "word": "looked around",
+      "phonetic": "/lʊkt əˈraʊnd/",
+      "note": "环顾；looked around at the old stone tools，-ed 读 /t/"
+    },
+    {
+      "word": "took out",
+      "phonetic": "/tʊk aʊt/",
+      "note": "拿出；took out her notebook"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote down a few dates"
+    },
+    {
+      "word": "turned on",
+      "phonetic": "/tɜːnd ɒn/",
+      "note": "打开（灯）；turned on a small light，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起；picked up the pot carefully，-ed 读 /t/"
+    },
+    {
+      "word": "moved on",
+      "phonetic": "/muːvd ɒn/",
+      "note": "继续往前走；moved on to a room，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "stopped by",
+      "phonetic": "/stɒpt baɪ/",
+      "note": "顺路去；stopped by the gift shop，-ed 读 /t/"
+    },
+    {
+      "word": "picked out",
+      "phonetic": "/pɪkt aʊt/",
+      "note": "挑选；picked out two postcards，-ed 读 /t/"
+    },
+    {
+      "word": "put away",
+      "phonetic": "/pʊt əˈweɪ/",
+      "note": "收起来；put them away in my bag"
+    }
+  ]
+}
