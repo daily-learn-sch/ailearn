@@ -1,0 +1,119 @@
+{
+  "date": "2026-12-09",
+  "topic": "A family visit to the city aquarium",
+  "topic_cn": "带女儿参观城市水族馆",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09.mp3",
+  "passage": "Last Saturday, my daughter and I set out early for the city aquarium. We got on a bus at half past eight and got off in front of a big blue building. A woman at the door checked our tickets and handed us a small map. We went in and looked around at a huge tank full of silver fish. My daughter ran up to the glass and pressed her hands on it. A diver swam down into the tank and waved at the children. We moved on to a dark room with jellyfish, and the lights turned blue and pink. My daughter pointed at a jellyfish and asked why it glowed. I took out my phone and looked up the answer, but the signal dropped out. Later we found a touch pool and rolled up our sleeves. She reached in and touched a starfish, then pulled her hand back and laughed. Before we left, we stopped by the gift shop and picked up a little penguin toy. I paid for it and put it away in my backpack. On the way home, she talked about the diver and asked when we could come back.",
+  "sentences": [
+    {
+      "text": "A woman at the door checked our tickets and handed us a small map.",
+      "hint_cn": "门口的女士验票并发了小地图",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-s0.mp3"
+    },
+    {
+      "text": "I took out my phone and looked up the answer, but the signal dropped out.",
+      "hint_cn": "掏手机查答案，但信号断了",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-s1.mp3"
+    },
+    {
+      "text": "Before we left, we stopped by the gift shop and picked up a little penguin toy.",
+      "hint_cn": "离开前在礼品店买了小企鹅玩具",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "My daughter ran up to the glass and pressed her hands on it.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-sh0.mp3"
+    },
+    {
+      "text": "We moved on to a dark room with jellyfish.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-sh1.mp3"
+    },
+    {
+      "text": "I paid for it and put it away in my backpack.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「带女儿参观城市水族馆」是全新的休闲话题，短文里有 set/got/checked/handed/went/looked/ran/pressed/swam/waved/moved/turned/pointed/asked/took/dropped/found/rolled/reached/touched/pulled/stopped/picked/paid/put/talked 等过去式；set out、got on、got off、handed us、looked around、ran up、moved on、took out、looked up、dropped out、rolled up、reached in、pulled back、stopped by、picked up、put away 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "set out",
+      "phonetic": "/set aʊt/",
+      "note": "出发；set out early for the city aquarium"
+    },
+    {
+      "word": "got on",
+      "phonetic": "/ɡɒt ɒn/",
+      "note": "上车；got on a bus at half past eight"
+    },
+    {
+      "word": "got off",
+      "phonetic": "/ɡɒt ɒf/",
+      "note": "下车；got off in front of a big blue building"
+    },
+    {
+      "word": "handed us",
+      "phonetic": "/ˈhændɪd əs/",
+      "note": "递给我们；handed us a small map，-ed 读 /ɪd/"
+    },
+    {
+      "word": "looked around",
+      "phonetic": "/lʊkt əˈraʊnd/",
+      "note": "环顾；looked around at a huge tank，-ed 读 /t/"
+    },
+    {
+      "word": "ran up",
+      "phonetic": "/ræn ʌp/",
+      "note": "跑过去；ran up to the glass"
+    },
+    {
+      "word": "moved on",
+      "phonetic": "/muːvd ɒn/",
+      "note": "继续往前走；moved on to a dark room，-ed 读 /d/ + 连读"
+    },
+    {
+      "word": "took out",
+      "phonetic": "/tʊk aʊt/",
+      "note": "拿出；took out my phone"
+    },
+    {
+      "word": "looked up",
+      "phonetic": "/lʊkt ʌp/",
+      "note": "查（资料）；looked up the answer，-ed 读 /t/"
+    },
+    {
+      "word": "dropped out",
+      "phonetic": "/drɒpt aʊt/",
+      "note": "（信号）中断；the signal dropped out，-ed 读 /t/"
+    },
+    {
+      "word": "rolled up",
+      "phonetic": "/rəʊld ʌp/",
+      "note": "卷起；rolled up our sleeves，-ed 读 /d/"
+    },
+    {
+      "word": "pulled back",
+      "phonetic": "/pʊld bæk/",
+      "note": "缩回；pulled her hand back，-ed 读 /d/"
+    },
+    {
+      "word": "stopped by",
+      "phonetic": "/stɒpt baɪ/",
+      "note": "顺路去；stopped by the gift shop，-ed 读 /t/"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "买下、拿起；picked up a little penguin toy，-ed 读 /t/"
+    },
+    {
+      "word": "put away",
+      "phonetic": "/pʊt əˈweɪ/",
+      "note": "收起来；put it away in my backpack"
+    }
+  ]
+}
