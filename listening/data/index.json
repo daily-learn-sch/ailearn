@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-09",
+      "topic": "A family visit to the city aquarium",
+      "topic_cn": "带女儿参观城市水族馆",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09.mp3",
+      "data": "data/2026-12-09.json"
+    },
+    {
       "date": "2026-12-08",
       "topic": "A visit to the city history museum",
       "topic_cn": "参观城市历史博物馆",
@@ -549,5 +558,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-08"
+  "updated": "2026-12-09"
 }
