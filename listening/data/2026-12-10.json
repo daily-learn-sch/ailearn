@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-10",
+  "topic": "Flying a kite with my daughter",
+  "topic_cn": "周末带女儿放风筝",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-10.mp3",
+  "passage": "Last Sunday, a strong wind picked up after breakfast, so my daughter and I set out for the open field behind our building. I took out our kite from the cupboard and checked the string before we left. She ran ahead and pointed at the clear blue sky. When we got to the field, I unrolled the string and held the kite up. The wind dropped for a moment, and the kite fell down onto the grass. We picked it up and tried again. I walked backward and let out more string, and my daughter ran beside me and cheered. At last the kite lifted off and climbed above the trees. She reached up and took the handle from me. The kite pulled hard, so I stood behind her and held her arms. A little boy came over and asked if he could have a try. She smiled and handed him the string for a short turn. Later the wind died down, and we reeled the string in slowly. We folded the kite carefully and put it away in the bag. On the way home, she talked about the blue sky and asked when we could fly it again.",
+  "sentences": [
+    {
+      "text": "I took out our kite from the cupboard and checked the string before we left.",
+      "hint_cn": "从柜子里拿出风筝，出门前检查了线",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-10-s0.mp3"
+    },
+    {
+      "text": "I walked backward and let out more string, and my daughter ran beside me and cheered.",
+      "hint_cn": "倒着走放线，女儿在旁边欢呼",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-10-s1.mp3"
+    },
+    {
+      "text": "Later the wind died down, and we reeled the string in slowly.",
+      "hint_cn": "后来风小了，慢慢把线收回来",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-10-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "She ran ahead and pointed at the clear blue sky.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-10-sh0.mp3"
+    },
+    {
+      "text": "At last the kite lifted off and climbed above the trees.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-10-sh1.mp3"
+    },
+    {
+      "text": "We folded the kite carefully and put it away in the bag.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-10-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周末带女儿放风筝」是全新的休闲话题，短文里有 picked/set/took/checked/left/ran/pointed/got/unrolled/held/dropped/fell/tried/walked/cheered/lifted/climbed/reached/took/pulled/stood/came/asked/smiled/handed/died/reeled/folded/put/talked 等过去式；picked up、set out、took out、ran ahead、pointed at、got to、held up、dropped for a moment、fell down、let out、lifted off、reached up、came over、handed him、died down、put away 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "（风）变大；a strong wind picked up，-ed 读 /t/"
+    },
+    {
+      "word": "set out",
+      "phonetic": "/set aʊt/",
+      "note": "出发；set out for the open field"
+    },
+    {
+      "word": "took out",
+      "phonetic": "/tʊk aʊt/",
+      "note": "拿出；took out our kite from the cupboard"
+    },
+    {
+      "word": "ran ahead",
+      "phonetic": "/ræn əˈhed/",
+      "note": "跑在前面；She ran ahead"
+    },
+    {
+      "word": "held up",
+      "phonetic": "/held ʌp/",
+      "note": "举起来；held the kite up"
+    },
+    {
+      "word": "fell down",
+      "phonetic": "/fel daʊn/",
+      "note": "掉下来；the kite fell down onto the grass"
+    },
+    {
+      "word": "let out",
+      "phonetic": "/let aʊt/",
+      "note": "放出（线）；let out more string"
+    },
+    {
+      "word": "lifted off",
+      "phonetic": "/ˈlɪftɪd ɒf/",
+      "note": "起飞、升空；the kite lifted off，-ed 读 /ɪd/"
+    },
+    {
+      "word": "reached up",
+      "phonetic": "/riːtʃt ʌp/",
+      "note": "伸手向上；She reached up，-ed 读 /t/"
+    },
+    {
+      "word": "came over",
+      "phonetic": "/keɪm ˈəʊvə/",
+      "note": "走过来；A little boy came over"
+    },
+    {
+      "word": "handed him",
+      "phonetic": "/ˈhændɪd hɪm/",
+      "note": "递给他；handed him the string，-ed 读 /ɪd/"
+    },
+    {
+      "word": "died down",
+      "phonetic": "/daɪd daʊn/",
+      "note": "（风）减弱；the wind died down，-ed 读 /d/"
+    },
+    {
+      "word": "put away",
+      "phonetic": "/pʊt əˈweɪ/",
+      "note": "收起来；put it away in the bag"
+    }
+  ]
+}
