@@ -4,24 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>sunchaohai · 学习记录</title>
-<meta name="description" content="sunchaohai 的学习记录：英语、AI，以及其他正在学的内容。">
+<title>学习记录</title>
+<meta name="description" content="按科目查看学过的内容。">
 <style>
   :root {
-    --bg: #f4f1ea;
-    --card: #fffcf8;
-    --ink: #1e1c18;
-    --muted: #6f6b62;
-    --line: #e5dfd3;
-    --en: #1b6b52;
-    --en-soft: #e6f3ec;
-    --ai: #8d4e2b;
-    --ai-soft: #f8eee6;
-    --track: #eee8dc;
-    --cal-0: #ebe4d8;
-    --cal-1: #c5dfd2;
-    --cal-2: #6eae93;
-    --cal-3: #1b6b52;
+    --bg: #f7f6f3;
+    --card: #ffffff;
+    --ink: #1c1b19;
+    --muted: #6f6b64;
+    --line: #e6e2da;
+    --accent: #1f6b54;
   }
   * { box-sizing: border-box; }
   html { color-scheme: light; }
@@ -29,702 +21,82 @@
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   }
-  a { color: var(--en); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  :focus-visible { outline: 2px solid var(--en); outline-offset: 2px; }
-  .page { max-width: 1040px; margin: 0 auto; padding: 32px 20px 56px; }
-  .card {
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .page {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 96px 24px 72px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .kicker {
+    margin: 0 0 14px;
+    font-size: 12px;
+    letter-spacing: .22em;
+    color: var(--muted);
+  }
+  h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    font-weight: 650;
+    letter-spacing: -.03em;
+    line-height: 1.15;
+  }
+  .lead {
+    margin: 14px 0 48px;
+    color: var(--muted);
+  }
+  .subjects { display: grid; gap: 16px; }
+  .subject {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 28px 26px;
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 16px;
-    box-shadow: 0 1px 2px rgba(40, 32, 16, .04);
+    border-radius: 18px;
   }
-  .intro { padding: 22px 22px 8px; }
-  .hero { display: flex; gap: 16px; align-items: center; }
-  .avatar {
-    flex: none;
-    width: 64px; height: 64px;
-    border-radius: 50%;
-    background: var(--en-soft);
-    color: var(--en);
-    display: grid; place-items: center;
-    font-size: 1.6rem; font-weight: 700;
-  }
-  .kicker { margin: 0; color: var(--en); font-size: .78rem; letter-spacing: .08em; }
-  h1 { margin: 0; font-size: 1.9rem; letter-spacing: -.02em; line-height: 1.2; }
-  .tagline { margin: 4px 0 0; color: var(--muted); }
-  .intro h2, .module h2 { font-size: 1.25rem; margin: 0; letter-spacing: -.01em; }
-  .intro h2 { margin-top: 22px; font-size: .95rem; }
-  .about { margin: 8px 0 16px; }
-  .hub-lead { margin: 18px 4px 6px; color: var(--muted); font-size: .95rem; }
-
-  .module { margin-top: 18px; padding: 20px 20px 22px; }
-  .module.en { border-top: 4px solid var(--en); }
-  .module.ai { border-top: 4px solid var(--ai); }
-  .module-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
-  .eyebrow { margin: 0 0 4px; font-size: .78rem; color: var(--muted); }
-  .module .lead { margin: 6px 0 0; color: var(--muted); font-size: .92rem; max-width: 46rem; }
-  .dest { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
-  .dest a {
-    display: inline-flex; align-items: center;
-    padding: 6px 12px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: #fff;
-    color: var(--ink);
-    font-size: .86rem;
-  }
-  .dest a:hover { border-color: var(--en); color: var(--en); text-decoration: none; }
-
-  .block-title { margin: 22px 0 4px; font-size: .98rem; }
-  .block-note { margin: 0 0 12px; color: var(--muted); font-size: .84rem; }
-  .load-note { margin: 12px 0 0; color: #8a5a12; font-size: .84rem; }
-  .loading { margin: 8px 0; color: var(--muted); font-size: .9rem; }
-
-  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .stat {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #fff;
-    padding: 12px 12px 11px;
-    min-height: 112px;
-  }
-  .stat .num {
-    font-size: 1.85rem;
-    font-weight: 700;
-    letter-spacing: -.03em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-  .stat .label { margin-top: 8px; font-weight: 650; font-size: .92rem; }
-  .stat .hint { margin-top: 3px; color: var(--muted); font-size: .75rem; line-height: 1.45; }
-
-  .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .score {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #fff;
-    padding: 14px 14px 12px;
-  }
-  .score h4 { margin: 0; font-size: .95rem; }
-  .score .num { margin-top: 6px; font-size: 1.7rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .score .hint { margin: 4px 0 8px; color: var(--muted); font-size: .78rem; }
-  .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-  .bars li { display: grid; grid-template-columns: 2.4rem 1fr 3.2rem; gap: 8px; align-items: center; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .bars .track { height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
-  .bars .fill { display: block; height: 100%; background: var(--en); border-radius: 99px; }
-  .bars .bv { color: var(--ink); font-weight: 650; }
-  .empty {
-    margin: 8px 0 0;
-    padding: 16px 12px;
-    border: 1px dashed var(--line);
-    border-radius: 10px;
-    color: var(--muted);
-    font-size: .86rem;
-    background: #fbfaf6;
-  }
-  .empty strong { display: block; color: var(--ink); font-weight: 650; margin-bottom: 2px; }
-
-  .habit {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #fff;
-    padding: 14px;
-  }
-  .habit-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .habit-nums div { padding: 4px 4px 8px; }
-  .habit-nums .num { font-size: 1.7rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
-  .habit-nums .label { margin-top: 6px; font-size: .84rem; color: var(--muted); }
-  .cal-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin: 8px 0 8px; }
-  .cal-head p { margin: 0; color: var(--muted); font-size: .78rem; }
-  .legend { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: .75rem; white-space: nowrap; }
-  .legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
-  .cal-scroll { overflow-x: auto; padding-bottom: 4px; }
-  .cal-layout { display: flex; gap: 6px; min-width: max-content; }
-  .wdays { display: grid; grid-template-rows: repeat(7, 15px); gap: 3px; color: var(--muted); font-size: 11px; line-height: 15px; padding-top: 18px; }
-  .weeks { display: flex; gap: 3px; align-items: start; }
-  .week { display: grid; grid-template-rows: 15px repeat(7, 15px); gap: 3px; width: 15px; justify-items: start; }
-  .week .mon { position: relative; width: 15px; height: 15px; }
-  .week .mon span { position: absolute; left: 0; top: 0; font-size: 11px; line-height: 15px; color: var(--muted); white-space: nowrap; }
-  .cell { width: 15px; height: 15px; border-radius: 3px; background: var(--cal-0); }
-  .cell.l1 { background: var(--cal-1); }
-  .cell.l2 { background: var(--cal-2); }
-  .cell.l3 { background: var(--cal-3); }
-  .cell.today { box-shadow: inset 0 0 0 1.5px #1e1c18; }
-
-  .courses { display: grid; gap: 10px; }
-  .course {
-    display: block;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #fff;
-    padding: 12px 14px;
-    color: inherit;
-  }
-  .course:hover { border-color: var(--en); text-decoration: none; }
-  .course-top, .course-sub { display: flex; justify-content: space-between; gap: 12px; }
-  .course-top { font-weight: 650; }
-  .course-top span:last-child { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
-  .course-sub { margin-top: 6px; color: var(--muted); font-size: .78rem; }
-  .bar { margin-top: 8px; height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
-  .bar > span { display: block; height: 100%; background: var(--en); border-radius: 99px; }
-
-  .tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
-  .tags li {
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: var(--ai-soft);
-    color: var(--ai);
-    font-size: .9rem;
-  }
-  .log { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }
-  .log li { position: relative; padding: 0 0 16px 18px; }
-  .log li:last-child { padding-bottom: 0; }
-  .log li::before {
-    content: "";
-    position: absolute; left: -6px; top: .55em;
-    width: 10px; height: 10px; border-radius: 50%;
-    background: var(--card); border: 2px solid var(--ai);
-  }
-  .log time { display: block; font-size: .85rem; color: var(--muted); }
-
-  footer { margin-top: 28px; color: var(--muted); font-size: .85rem; }
-  .foot-links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 8px; }
-  .foot-links a { color: var(--ink); }
-
-  @media (max-width: 900px) {
-    .stat-grid { grid-template-columns: repeat(3, 1fr); }
-  }
-  @media (max-width: 720px) {
-    .page { padding: 18px 12px 40px; }
-    .intro, .module { padding: 16px 14px; }
-    h1 { font-size: 1.6rem; }
-    .score-grid { grid-template-columns: 1fr; }
-    .stat-grid { grid-template-columns: repeat(2, 1fr); }
-    .habit-nums .num { font-size: 1.45rem; }
-  }
-  @media (max-width: 380px) {
-    .habit-nums { grid-template-columns: 1fr; }
-    .bars li { grid-template-columns: 2.2rem 1fr 2.8rem; }
+  .subject:hover { border-color: #c9c3b6; }
+  .name { display: block; font-size: 1.45rem; font-weight: 650; letter-spacing: -.02em; }
+  .desc { display: block; margin-top: 6px; color: var(--muted); font-size: .95rem; }
+  .arrow { color: var(--accent); font-size: 1.25rem; line-height: 1; }
+  footer { margin-top: auto; padding-top: 72px; color: var(--muted); font-size: .9rem; }
+  @media (max-width: 640px) {
+    .page { padding: 64px 20px 48px; }
+    h1 { font-size: 2.1rem; }
+    .lead { margin-bottom: 32px; }
+    .subject { padding: 22px 18px; }
+    .name { font-size: 1.3rem; }
   }
 </style>
 </head>
 <body>
-<div class="page">
-  <header class="intro card">
-    <div class="hero">
-      <div class="avatar" aria-hidden="true">S</div>
-      <div>
-        <p class="kicker">学习记录</p>
-        <h1>sunchaohai</h1>
-        <p class="tagline">每天学一点 AI，把过程记录下来。</p>
-      </div>
-    </div>
-    <h2>关于我</h2>
-    <p class="about">你好！这里是我的个人主页，也是我学习 AI 的记录本。我相信持续的小步积累胜过偶尔的冲刺，所以会把每天学到的东西、做过的小项目和踩过的坑整理在这里。</p>
-  </header>
-
-  <p class="hub-lead">学习内容按科目分块。英语读的是练习记录，AI 先记下正在学的主题和两条记录。新的科目以后用同样的一块接在后面。</p>
-
-  <!-- 新的学习科目：再加一节 section.module，和英语、AI 并列。 -->
-  <section class="module card en" id="english" aria-labelledby="en-title">
-    <div class="module-head">
-      <div>
-        <p class="eyebrow">学习模块</p>
-        <h2 id="en-title">英语</h2>
-        <p class="lead">精听、EnglishPod、跟读和阅读。数字来自已经做过的练习；还没做过的项目就空着。</p>
-      </div>
-      <nav class="dest" aria-label="英语练习">
-        <a href="listening/index.html">精听</a>
-        <a href="listening/practice.html">精听练习</a>
-        <a href="listening/englishpod.html">EnglishPod</a>
-        <a href="listening/shadowing.html">跟读</a>
-        <a href="reading/reading.html">阅读</a>
-      </nav>
-    </div>
-
-    <h3 class="block-title">学过什么</h3>
-    <p class="block-note">按完成或提交过的记录计数。只打开、没有进度的练习不计入。</p>
-    <div id="doneGrid" class="stat-grid" aria-live="polite">
-      <p class="loading">正在读取学习记录…</p>
-    </div>
-
-    <h3 class="block-title">成绩</h3>
-    <p class="block-note">精听听写、阅读测验，以及已经出分的跟读。分数都是记录里的原分。</p>
-    <div id="scoreGrid" class="score-grid"></div>
-
-    <h3 class="block-title">学习习惯</h3>
-    <p class="block-note">某一天有完成的精听、逐句听写、跟读提交、阅读打卡，或 EnglishPod 有过进度，就记为一个学习日。日期按北京时间。</p>
-    <div id="habit" class="habit"><p class="loading">正在整理学习日…</p></div>
-
-    <h3 class="block-title">课程进度</h3>
-    <p class="block-note">分子是已经完成的，分母是站内现有材料。</p>
-    <div id="courses" class="courses"></div>
-    <p id="loadNote" class="load-note" hidden></p>
-  </section>
-
-  <section class="module card ai" id="ai" aria-labelledby="ai-title">
-    <div class="module-head">
-      <div>
-        <p class="eyebrow">学习模块</p>
-        <h2 id="ai-title">AI</h2>
-        <p class="lead">正在学的主题，和已经记下的两件事。</p>
-      </div>
-    </div>
-
-    <h3 class="block-title">正在学习</h3>
-    <ul class="tags">
-      <li>Python</li>
-      <li>大语言模型</li>
-      <li>Prompt 工程</li>
-      <li>AI 编程助手</li>
-      <li>机器学习基础</li>
-    </ul>
-
-    <h3 class="block-title">学习记录</h3>
-    <ol class="log">
-      <li><time datetime="2026-10-05">2026-10-05</time>搭建了这个个人主页，用 GitHub Pages 发布上线。</li>
-      <li><time datetime="2026-09-14">2026-09-14</time>写了第一个小工具：用 Python 把文本转成 URL slug。</li>
-    </ol>
-  </section>
-
-  <footer>
-    <div class="foot-links">
-      <a href="listening/index.html">精听训练</a>
-      <a href="reading/reading.html">阅读训练</a>
-      <a href="https://github.com/daily-learn-sch" rel="noopener">GitHub</a>
-      <a href="https://github.com/daily-learn-sch/ailearn" rel="noopener">本站源码</a>
-    </div>
-    <div>© 2026 sunchaohai · 由 GitHub Pages 托管</div>
-  </footer>
-</div>
-
-<script>
-// 只读。失败时显示 — 或空状态，不填示例数字。
-// 学习日：精听完成日、逐句听写的训练日、跟读提交对应的训练日、阅读打卡日、
-// EnglishPod 完成日，以及有自评 / 听写 / 复测 / 完成标记的 EnglishPod 课。
-const SUPABASE_URL = "https://qydtzdewqkzonzwmxapa.supabase.co";
-const SUPABASE_KEY = "sb_publishable_979g0z6Xf84og_vjDliW-Q_Jyia_y4N";
-const SBH = { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY };
-
-function esc(s) {
-  return String(s == null ? "" : s)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-function shanghaiToday() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit"
-  }).format(new Date());
-}
-function shanghaiYMD(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit"
-  }).format(d);
-}
-function addDays(ymd, n) {
-  const [y, m, d] = ymd.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  dt.setUTCDate(dt.getUTCDate() + n);
-  return dt.toISOString().slice(0, 10);
-}
-function weekdayMon0(ymd) {
-  const [y, m, d] = ymd.split("-").map(Number);
-  const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  return day === 0 ? 6 : day - 1;
-}
-function mondayOnOrBefore(ymd) { return addDays(ymd, -weekdayMon0(ymd)); }
-function mean(xs) {
-  if (!xs.length) return null;
-  return xs.reduce((a, b) => a + b, 0) / xs.length;
-}
-function fmtScore(n) {
-  if (n == null || Number.isNaN(n)) return "—";
-  const r = Math.round(n * 10) / 10;
-  return Number.isInteger(r) ? String(r) : r.toFixed(1);
-}
-function fmtInt(n) { return n == null ? "—" : String(n); }
-function shortDate(ymd) { return ymd ? ymd.slice(5) : ""; }
-
-async function sbGet(table, query) {
-  const r = await fetch(SUPABASE_URL + "/rest/v1/" + table + "?" + query, { headers: SBH });
-  if (!r.ok) throw new Error(table + " " + r.status);
-  return r.json();
-}
-async function getJson(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(url + " " + r.status);
-  return r.json();
-}
-function took(result) { return result.status === "fulfilled" ? result.value : null; }
-
-function statCard(num, label, hint) {
-  return `<article class="stat"><div class="num">${esc(num)}</div><div class="label">${esc(label)}</div><div class="hint">${esc(hint)}</div></article>`;
-}
-function bars(items) {
-  if (!items.length) return "";
-  return `<ul class="bars">${items.map(it => `
-    <li title="${esc(it.title)}">
-      <span class="bv">${esc(it.value)}</span>
-      <span class="track"><span class="fill" style="width:${Math.max(0, Math.min(100, Number(it.value)))}%"></span></span>
-      <span class="bl">${esc(it.label)}</span>
-    </li>`).join("")}</ul>`;
-}
-function scoreCard(title, scoreText, hint, bodyHtml) {
-  const num = scoreText ? `<div class="num">${esc(scoreText)}</div>` : "";
-  return `<article class="score"><h4>${esc(title)}</h4>${num}<p class="hint">${esc(hint)}</p>${bodyHtml}</article>`;
-}
-function emptyScore(title, headline, detail) {
-  return `<article class="score"><h4>${esc(title)}</h4><div class="empty"><strong>${esc(headline)}</strong>${esc(detail)}</div></article>`;
-}
-
-function podSessionHasProgress(row) {
-  if (!row) return false;
-  if (row.completed) return true;
-  if (row.dictation_score != null || row.self_rating_1 != null || row.self_rating_2 != null || row.retest_score != null) return true;
-  const sr = row.shadow_rounds;
-  return !!(sr && typeof sr === "object" && Object.keys(sr).length);
-}
-
-function currentStreak(dates, today) {
-  let cur = dates.has(today) ? today : addDays(today, -1);
-  let n = 0;
-  while (dates.has(cur)) { n++; cur = addDays(cur, -1); }
-  return n;
-}
-function bestStreak(dates) {
-  const days = [...dates].sort();
-  let best = 0, run = 0, prev = null;
-  for (const d of days) {
-    run = prev && addDays(prev, 1) === d ? run + 1 : 1;
-    if (run > best) best = run;
-    prev = d;
-  }
-  return best;
-}
-
-function renderCalendar(dayMap, today) {
-  const studied = [...dayMap.keys()].sort();
-  const start = mondayOnOrBefore(studied.length ? studied[0] : today);
-  const end = addDays(mondayOnOrBefore(today), 6);
-  const weeks = [];
-  let lastMonth = "";
-  for (let cursor = start; cursor <= end; cursor = addDays(cursor, 7)) {
-    const days = [];
-    for (let i = 0; i < 7; i++) days.push(addDays(cursor, i));
-    const monthHit = days.find(d => d.slice(8) === "01") || days[0];
-    const monthNum = Number(monthHit.slice(5, 7));
-    const show = monthHit.slice(0, 7) !== lastMonth;
-    if (show) lastMonth = monthHit.slice(0, 7);
-    weeks.push({ days, label: show ? monthNum + "月" : "" });
-  }
-  const cols = weeks.map(w => {
-    const cells = w.days.map(d => {
-      const kinds = dayMap.get(d);
-      const level = !kinds ? 0 : kinds.length >= 3 ? 3 : kinds.length;
-      const future = d > today;
-      const label = future
-        ? d + " · 还没到"
-        : (kinds && kinds.length ? d + " · " + kinds.join("、") : d + " · 未学习");
-      const todayCls = d === today ? " today" : "";
-      const lvl = future ? "" : (level ? " l" + level : "");
-      return `<span class="cell${lvl}${todayCls}" title="${esc(label)}" role="img" aria-label="${esc(label)}"></span>`;
-    }).join("");
-    return `<div class="week"><div class="mon"><span>${esc(w.label)}</span></div>${cells}</div>`;
-  }).join("");
-  return `
-    <div class="cal-head">
-      <p>颜色越深，当天记下的英语活动种类越多。黑框是今天。</p>
-      <div class="legend" aria-hidden="true"><span>少</span><i style="background:var(--cal-0)"></i><i style="background:var(--cal-1)"></i><i style="background:var(--cal-2)"></i><i style="background:var(--cal-3)"></i><span>多</span></div>
-    </div>
-    <div class="cal-scroll">
-      <div class="cal-layout">
-        <div class="wdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-        <div class="weeks">${cols}</div>
-      </div>
-    </div>`;
-}
-
-function courseRow(href, name, done, total, sub) {
-  const known = done != null && total > 0;
-  const ratio = known ? Math.max(0, Math.min(100, done / total * 100)) : 0;
-  const right = done == null ? "—" : (total == null ? fmtInt(done) : `${done} / ${total}`);
-  const pct = known ? ` · ${Math.round(ratio)}%` : "";
-  const bar = known ? `<div class="bar"><span style="width:${ratio}%"></span></div>` : "";
-  return `<a class="course" href="${esc(href)}">
-    <div class="course-top"><span>${esc(name)}</span><span>${esc(right + pct)}</span></div>
-    ${bar}
-    <div class="course-sub"><span>${esc(sub)}</span><span>打开 →</span></div>
-  </a>`;
-}
-
-function render(src) {
-  const dayMisses = [];
-  const otherMisses = [];
-  const dayMap = new Map();
-  function mark(date, kind) {
-    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-    const cur = dayMap.get(date) || [];
-    if (!cur.includes(kind)) cur.push(kind);
-    dayMap.set(date, cur);
-  }
-
-  const finished = src.drills;
-  let finishedRows = [];
-  let finishedDates = [];
-  if (finished) {
-    finishedRows = finished.filter(r => r.finished_at);
-    finishedDates = [...new Set(finishedRows.map(r => r.drill_date))];
-    finishedDates.forEach(d => mark(d, "精听"));
-  } else dayMisses.push("精听完成记录");
-
-  if (src.dictations) src.dictations.forEach(r => mark(r.drill_date, "听写"));
-  else dayMisses.push("逐句听写");
-
-  let shadowRows = [];
-  if (src.shadow) {
-    shadowRows = src.shadow;
-    shadowRows.forEach(r => mark(r.drill_date, "跟读"));
-  } else dayMisses.push("跟读提交");
-
-  let podDone = [];
-  if (src.podDone) {
-    podDone = src.podDone;
-    podDone.forEach(r => mark(shanghaiYMD(r.completed_at), "EnglishPod"));
-  } else dayMisses.push("EnglishPod 完成记录");
-
-  let podSessions = [];
-  if (src.podSessions) {
-    podSessions = src.podSessions;
-    podSessions.forEach(r => { if (podSessionHasProgress(r)) mark(r.study_date, "EnglishPod"); });
-  } else dayMisses.push("EnglishPod 课次");
-
-  let readingRows = [];
-  if (src.reading) {
-    readingRows = src.reading;
-    readingRows.forEach(r => mark(r.read_date, "阅读"));
-  } else dayMisses.push("阅读打卡");
-
-  const passedArticles = new Set(readingRows.filter(r => r.passed).map(r => r.article_id));
-  const quizRows = readingRows.filter(r => r.quiz_score != null && r.quiz_score !== "");
-  const wordSet = new Set();
-  let markedWords = 0;
-  if (src.marks) {
-    src.marks.forEach(m => {
-      if (m.kind === "word" && m.text) {
-        if (!wordSet.has(m.text)) {
-          wordSet.add(m.text);
-          if (m.marked) markedWords++;
-        }
-      }
-    });
-  } else otherMisses.push("阅读查词");
-
-  const dictScores = finishedRows
-    .filter(r => r.modules && r.modules.dictation && r.modules.dictation.score != null)
-    .slice()
-    .sort((a, b) => String(a.finished_at).localeCompare(String(b.finished_at)));
-  const shadowScored = shadowRows
-    .filter(r => r.score != null && r.score !== "")
-    .slice()
-    .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
-  const podDict = podSessions.filter(r => r.dictation_score != null);
-  const podRetest = podSessions.filter(r => r.retest_score != null);
-  const podRated = podSessions.filter(r => r.self_rating_1 != null || r.self_rating_2 != null);
-
-  const doneCards = [
-    statCard(
-      fmtInt(finished ? finishedDates.length : null),
-      "精听完成",
-      finished ? `完成过的训练日，共 ${finishedRows.length} 次完成记录` : "精听记录没有加载出来"
-    ),
-    statCard(
-      fmtInt(src.podDone ? new Set(podDone.map(r => r.chapter)).size : null),
-      "EnglishPod",
-      src.podDone ? "打卡完成的章节" : "EnglishPod 完成记录没有加载出来"
-    ),
-    statCard(
-      fmtInt(src.reading ? passedArticles.size : null),
-      "阅读通过",
-      src.reading ? "测验通过的文章" : "阅读打卡没有加载出来"
-    ),
-    statCard(
-      fmtInt(src.shadow ? shadowRows.length : null),
-      "跟读提交",
-      src.shadow ? `精听跟读录音，${shadowScored.length} 次已出分` : "跟读记录没有加载出来"
-    ),
-    statCard(
-      fmtInt(src.dictations ? src.dictations.length : null),
-      "逐句听写",
-      src.dictations ? "精听里交过的句子" : "逐句听写没有加载出来"
-    ),
-    statCard(
-      fmtInt(src.marks ? wordSet.size : null),
-      "查过的词",
-      src.marks ? `阅读里点开过的单词，其中 ${markedWords} 个标了重点` : "查词记录没有加载出来"
-    ),
-    statCard(
-      fmtInt(dayMisses.length ? null : dayMap.size),
-      "学习天数",
-      dayMisses.length ? "有记录没读到，天数先不显示" : "有英语学习记录的日子"
-    )
-  ];
-  document.getElementById("doneGrid").innerHTML = doneCards.join("");
-
-  const listenHint = dictScores.length
-    ? `${dictScores.length} 次完成记录的听写平均分，日期是训练日`
-    : (finished ? "完成记录里还没有听写分" : "精听成绩没有加载出来");
-  const listenBody = dictScores.length ? bars(dictScores.map(r => ({
-    value: r.modules.dictation.score,
-    label: shortDate(r.drill_date),
-    title: `${r.drill_date} · ${r.modules.dictation.score} 分`
-  }))) : `<div class="empty"><strong>暂无听写成绩</strong>${finished ? "完成的精听里还没有听写分。" : "精听记录没有加载出来。"}</div>`;
-
-  const readHint = quizRows.length
-    ? `${quizRows.length} 次有测验分的阅读，按每次打卡`
-    : (src.reading ? "还没有带分数的阅读测验" : "阅读成绩没有加载出来");
-  const readBody = quizRows.length ? bars(quizRows
-    .slice()
-    .sort((a, b) => String(a.read_date).localeCompare(String(b.read_date)))
-    .map(r => ({
-      value: r.quiz_score,
-      label: shortDate(r.read_date),
-      title: `${r.read_date} · ${r.quiz_score} 分${r.passed ? " · 通过" : ""}`
-    }))) : `<div class="empty"><strong>暂无测验成绩</strong>${src.reading ? "阅读打卡里还没有测验分。" : "阅读记录没有加载出来。"}</div>`;
-
-  const shadowHint = shadowScored.length
-    ? `${shadowRows.length} 次提交，${shadowScored.length} 次已出分的平均分`
-    : (src.shadow ? `${shadowRows.length} 次提交，还没有出分` : "跟读成绩没有加载出来");
-  const shadowBody = shadowScored.length ? bars(shadowScored.map(r => ({
-    value: r.score,
-    label: shortDate(r.drill_date),
-    title: `${r.drill_date} · ${r.score} 分`
-  }))) : `<div class="empty"><strong>暂无跟读分数</strong>${src.shadow ? "提交还没有匹配分。" : "跟读记录没有加载出来。"}</div>`;
-
-  let podBody, podScoreText, podHint;
-  const podSeries = podDict.length ? podDict : podRetest;
-  const podKey = podDict.length ? "dictation_score" : "retest_score";
-  const podName = podDict.length ? "听写" : "复测";
-  if (!src.podSessions) {
-    podScoreText = "—";
-    podHint = "EnglishPod 成绩没有加载出来";
-    podBody = `<div class="empty"><strong>没有加载出来</strong>课次记录暂时读不到。</div>`;
-  } else if (podSeries.length) {
-    podScoreText = fmtScore(mean(podSeries.map(r => Number(r[podKey])))) + " 分";
-    podHint = `${podSeries.length} 次${podName}的平均分`;
-    podBody = bars(podSeries.map(r => ({
-      value: r[podKey],
-      label: shortDate(r.study_date),
-      title: `${r.chapter || ""} ${r.study_date} · ${r[podKey]} 分`
-    })));
-  } else {
-    podScoreText = "";
-    podHint = podRated.length ? `已有 ${podRated.length} 次盲听自评，不计入准确率` : "还没有听写分";
-    podBody = `<div class="empty"><strong>暂无听写成绩</strong></div>`;
-  }
-
-  document.getElementById("scoreGrid").innerHTML = [
-    dictScores.length || finished
-      ? scoreCard("精听听写", dictScores.length ? fmtScore(mean(dictScores.map(r => Number(r.modules.dictation.score)))) + " 分" : "—", listenHint, listenBody)
-      : emptyScore("精听听写", "没有加载出来", "精听记录暂时读不到。"),
-    scoreCard("阅读测验", quizRows.length ? fmtScore(mean(quizRows.map(r => Number(r.quiz_score)))) + " 分" : "—", readHint, readBody),
-    scoreCard("跟读匹配", shadowScored.length ? fmtScore(mean(shadowScored.map(r => Number(r.score)))) + " 分" : "—", shadowHint, shadowBody),
-    scoreCard("EnglishPod 听写", podScoreText, podHint, podBody)
-  ].join("");
-
-  const today = shanghaiToday();
-  const dates = new Set(dayMap.keys());
-  const streak = dayMisses.length ? null : currentStreak(dates, today);
-  const best = dayMisses.length ? null : bestStreak(dates);
-  const last = [...dates].sort().pop();
-  const habitNote = dayMisses.length
-    ? "有一项记录没读到，连续天数先不计算。"
-    : (streak > 0
-      ? (dates.has(today) ? "含今天。" : "截至昨天，今天还没有新的英语记录。")
-      : (last ? `上次学习 ${last}。` : "还没有英语学习日。"));
-  document.getElementById("habit").innerHTML = `
-    <div class="habit-nums">
-      <div><div class="num">${esc(fmtInt(streak))}</div><div class="label">当前连续（天）</div></div>
-      <div><div class="num">${esc(fmtInt(best))}</div><div class="label">最长连续（天）</div></div>
-      <div><div class="num">${esc(fmtInt(dayMisses.length ? null : dates.size))}</div><div class="label">学习天数</div></div>
-    </div>
-    <p class="block-note" style="margin-top:8px">${esc(habitNote)}</p>
-    ${dayMisses.length ? "" : renderCalendar(dayMap, today)}`;
-
-  const drillTotal = src.catalog && Array.isArray(src.catalog.drills) ? src.catalog.drills.length : null;
-  const podTotal = src.podCatalog && Array.isArray(src.podCatalog.chapters) ? src.podCatalog.chapters.length : null;
-  const articleTotal = src.articles;
-  document.getElementById("courses").innerHTML = [
-    courseRow(
-      "listening/index.html",
-      "每日精听",
-      finished ? finishedDates.length : null,
-      finished ? drillTotal : null,
-      finished
-        ? (drillTotal == null ? "完成过的训练日。材料列表没有加载出来。" : "完成过的训练日 / 已发布精听")
-        : "精听记录没有加载出来"
-    ),
-    courseRow(
-      "listening/englishpod.html",
-      "EnglishPod",
-      src.podDone ? new Set(podDone.map(r => r.chapter)).size : null,
-      src.podDone ? podTotal : null,
-      src.podDone
-        ? (podTotal == null ? "打卡完成的章节。章节列表没有加载出来。" : "打卡完成的章节 / 站内章节")
-        : "EnglishPod 完成记录没有加载出来"
-    ),
-    courseRow(
-      "reading/reading.html",
-      "阅读",
-      src.reading ? passedArticles.size : null,
-      src.reading ? articleTotal : null,
-      src.reading
-        ? (articleTotal == null ? "测验通过的文章。文章列表没有加载出来。" : "测验通过的文章 / 已发布文章")
-        : "阅读打卡没有加载出来"
-    )
-  ].join("");
-
-  const note = document.getElementById("loadNote");
-  const misses = dayMisses.concat(otherMisses);
-  if (misses.length) {
-    note.hidden = false;
-    note.textContent = "这些记录没有读出来：" + misses.join("、") + "。对应位置是 — 或空状态。";
-  } else note.hidden = true;
-}
-
-async function init() {
-  const jobs = await Promise.allSettled([
-    sbGet("drill_sessions", "select=drill_date,finished_at,modules&finished_at=not.is.null&order=finished_at.asc&limit=1000"),
-    sbGet("sentence_dictations", "select=drill_date&limit=1000"),
-    sbGet("shadowing_submissions", "select=drill_date,score,created_at&order=created_at.asc&limit=1000"),
-    sbGet("englishpod_completions", "select=chapter,completed_at&limit=1000"),
-    sbGet("englishpod_sessions", "select=chapter,study_date,completed,dictation_score,self_rating_1,self_rating_2,retest_score,shadow_rounds&limit=1000"),
-    sbGet("reading_sessions", "select=article_id,read_date,quiz_score,passed&order=read_date.asc&limit=1000"),
-    sbGet("reading_articles", "select=id&limit=1000"),
-    sbGet("reading_marks", "select=kind,text,marked&limit=1000"),
-    getJson("listening/data/index.json"),
-    getJson("listening/englishpod/data.json")
-  ]);
-  const articles = took(jobs[6]);
-  render({
-    drills: took(jobs[0]),
-    dictations: took(jobs[1]),
-    shadow: took(jobs[2]),
-    podDone: took(jobs[3]),
-    podSessions: took(jobs[4]),
-    reading: took(jobs[5]),
-    articles: articles ? articles.length : null,
-    marks: took(jobs[7]),
-    catalog: took(jobs[8]),
-    podCatalog: took(jobs[9])
-  });
-}
-
-init();
-</script>
+<main class="page">
+  <p class="kicker">LEARN</p>
+  <h1>学习记录</h1>
+  <p class="lead">按科目查看学过的内容。</p>
+  <nav class="subjects" aria-label="科目">
+    <a class="subject" href="english/">
+      <span>
+        <span class="name">英语</span>
+        <span class="desc">精听、EnglishPod、跟读、阅读</span>
+      </span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="subject" href="ai/">
+      <span>
+        <span class="name">AI</span>
+        <span class="desc">Python、大语言模型、Prompt 工程</span>
+      </span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+  </nav>
+  <footer>sunchaohai</footer>
+</main>
 </body>
 </html>
