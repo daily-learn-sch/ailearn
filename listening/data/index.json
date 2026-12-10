@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-11",
+      "topic": "Putting up the Christmas tree at home",
+      "topic_cn": "在家布置圣诞树",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-11.mp3",
+      "data": "data/2026-12-11.json"
+    },
+    {
       "date": "2026-12-10",
       "topic": "Flying a kite with my daughter",
       "topic_cn": "周末带女儿放风筝",
@@ -567,5 +576,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-10"
+  "updated": "2026-12-11"
 }
