@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-11",
+  "topic": "Putting up the Christmas tree at home",
+  "topic_cn": "在家布置圣诞树",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-11.mp3",
+  "passage": "Last Saturday evening, my daughter asked me to put up the Christmas tree in the living room. I carried the box down from the attic and set it on the floor. She opened the box and pulled out the green branches. We fitted the branches into the metal stand and stood the tree up by the window. A few branches bent down, so I reached in and pushed them back. Then we took out the lights and wrapped them around the tree from the top. My daughter plugged them in, and the little lights came on. She clapped her hands and jumped up and down. Next we hung up the red balls and the silver stars. One ball slipped out of her hand and rolled under the sofa. I got down on my knees and picked it up. She laughed and put it back on a lower branch. At the end, I lifted her up so she could place the gold star on the top. We turned off the big lamp and sat down on the sofa to look at the tree. She leaned against me and said it was the best tree we had ever put up.",
+  "sentences": [
+    {
+      "text": "We fitted the branches into the metal stand and stood the tree up by the window.",
+      "hint_cn": "把树枝装进金属底座，在窗边把树立起来",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-11-s0.mp3"
+    },
+    {
+      "text": "Then we took out the lights and wrapped them around the tree from the top.",
+      "hint_cn": "拿出灯串，从顶上绕到树上",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-11-s1.mp3"
+    },
+    {
+      "text": "One ball slipped out of her hand and rolled under the sofa.",
+      "hint_cn": "一个球从她手里滑出，滚到沙发下",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-11-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "She opened the box and pulled out the green branches.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-11-sh0.mp3"
+    },
+    {
+      "text": "My daughter plugged them in, and the little lights came on.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-11-sh1.mp3"
+    },
+    {
+      "text": "I got down on my knees and picked it up.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-11-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「在家布置圣诞树」是全新的节日/家庭话题，短文里有 asked/carried/opened/pulled/fitted/stood/bent/reached/pushed/took/wrapped/plugged/clapped/jumped/hung/slipped/rolled/picked/laughed/lifted/turned/sat/leaned 等过去式；put up、carried down、set it、pulled out、stood the tree up、bent down、reached in、pushed them back、took out、plugged them in、came on、jumped up and down、hung up、slipped out、got down、picked it up、put it back、lifted her up、turned off、sat down 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "put up",
+      "phonetic": "/pʊt ʌp/",
+      "note": "搭起、布置；put up the Christmas tree"
+    },
+    {
+      "word": "carried down",
+      "phonetic": "/ˈkærɪd daʊn/",
+      "note": "搬下来；carried the box down，-ed 读 /d/"
+    },
+    {
+      "word": "pulled out",
+      "phonetic": "/pʊld aʊt/",
+      "note": "拿出；pulled out the green branches，-ed 读 /d/"
+    },
+    {
+      "word": "stood up",
+      "phonetic": "/stʊd ʌp/",
+      "note": "立起来；stood the tree up by the window"
+    },
+    {
+      "word": "bent down",
+      "phonetic": "/bent daʊn/",
+      "note": "弯下去；A few branches bent down"
+    },
+    {
+      "word": "reached in",
+      "phonetic": "/riːtʃt ɪn/",
+      "note": "伸手进去；I reached in，-ed 读 /t/"
+    },
+    {
+      "word": "pushed back",
+      "phonetic": "/pʊʃt bæk/",
+      "note": "推回去；pushed them back，-ed 读 /t/"
+    },
+    {
+      "word": "took out",
+      "phonetic": "/tʊk aʊt/",
+      "note": "拿出；took out the lights"
+    },
+    {
+      "word": "wrapped around",
+      "phonetic": "/ræpt əˈraʊnd/",
+      "note": "缠绕；wrapped them around the tree，-ed 读 /t/"
+    },
+    {
+      "word": "plugged in",
+      "phonetic": "/plʌɡd ɪn/",
+      "note": "插上电源；plugged them in，-ed 读 /d/"
+    },
+    {
+      "word": "came on",
+      "phonetic": "/keɪm ɒn/",
+      "note": "（灯）亮起来；the little lights came on"
+    },
+    {
+      "word": "hung up",
+      "phonetic": "/hʌŋ ʌp/",
+      "note": "挂上；hung up the red balls"
+    },
+    {
+      "word": "slipped out",
+      "phonetic": "/slɪpt aʊt/",
+      "note": "滑落；slipped out of her hand，-ed 读 /t/"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "捡起来；picked it up，-ed 读 /t/"
+    },
+    {
+      "word": "lifted up",
+      "phonetic": "/ˈlɪftɪd ʌp/",
+      "note": "举起来；lifted her up，-ed 读 /ɪd/"
+    },
+    {
+      "word": "turned off",
+      "phonetic": "/tɜːnd ɒf/",
+      "note": "关掉；turned off the big lamp，-ed 读 /d/"
+    }
+  ]
+}
