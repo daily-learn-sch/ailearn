@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>精听训练 · AI Learn</title>
+<title>听力 · 精听</title>
 <link rel="stylesheet" href="style.css">
 <style>
 .ielts-track{position:relative;height:12px;background:#e9e9ee;border-radius:6px;margin:30px 2px 4px}
@@ -17,17 +17,30 @@
 .ielts-tick.last{transform:translateX(-100%)}
 .ielts-note{font-size:13px;color:#555;margin-top:6px;line-height:1.6}
 .ielts-sub{color:#999;font-size:12px}
+.sources{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.sources a{display:block;background:#fff;border-radius:12px;padding:.9rem 1rem;text-decoration:none;color:#1d1d1f;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.sources a b{display:block;font-size:1rem}
+.sources a span{display:block;margin-top:4px;color:#666;font-size:.82rem;line-height:1.45}
+.sources a:hover{outline:1px solid #4a90d9}
+@media(max-width:420px){.sources{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
-  <a href="../" class="back">← 主页</a>
-  <h1>🎧 精听训练</h1>
-  <p class="subtitle">每天 15 分钟，解决“认识单词但听不出来”</p>
+  <a href="../english/index.html" class="back">← 英语</a>
+  <h1>🎧 听力</h1>
+  <p class="subtitle">每天的精听，也可以换 EnglishPod 或 test-english 的 A2 听力</p>
 </header>
 
 <main id="app">
   <section id="view-home" class="view">
+    <nav class="sources" aria-label="听力材料">
+      <a href="#today-card"><b>每日精听</b><span>按当前水平每天推送，就在下面</span></a>
+      <a href="englishpod.html"><b>EnglishPod</b><span>站内每日一课</span></a>
+      <a href="https://test-english.com/listening/a2/" target="_blank" rel="noopener noreferrer"><b>test-english A2</b><span>A2 听力练习，在 test-english.com 打开</span></a>
+      <a href="shadowing.html"><b>跟读</b><span>跟着精听材料读</span></a>
+    </nav>
+
     <!-- IELTS 7.0 进度条 -->
     <div id="ielts-bar" class="card"><div class="meta">加载中…</div></div>
 
@@ -40,10 +53,6 @@
     <!-- 为你推荐 -->
     <h2 style="margin:14px 0 8px;font-size:1rem">为你推荐</h2>
     <div id="rec-list"></div>
-    <a href="englishpod.html" style="display:flex;justify-content:space-between;align-items:center;text-decoration:none;background:linear-gradient(135deg,#1d1d1f,#3a3a3c);color:#fff;border-radius:12px;padding:1.1rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,.15)">
-      <div><div style="font-size:1.05rem;font-weight:bold">📻 EnglishPod365 每日一课</div><div style="font-size:.85rem;color:#ccc;margin-top:4px">换个材料练耳朵：每天一章，对话 + 生词 + 跟读</div></div>
-      <div style="font-size:1rem;color:#7dd3fc;white-space:nowrap">去上课 →</div>
-    </a>
 
     <h2 style="margin:14px 0 8px;font-size:1rem">历史记录</h2>
     <div id="history-list"></div>
