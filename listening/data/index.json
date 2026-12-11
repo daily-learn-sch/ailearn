@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-12",
+      "topic": "A Saturday morning ice-skating lesson with my daughter",
+      "topic_cn": "周六早上带女儿去滑冰",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-12.mp3",
+      "data": "data/2026-12-12.json"
+    },
+    {
       "date": "2026-12-11",
       "topic": "Putting up the Christmas tree at home",
       "topic_cn": "在家布置圣诞树",
@@ -576,5 +585,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-11"
+  "updated": "2026-12-12"
 }
