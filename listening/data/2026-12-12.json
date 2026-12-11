@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-12",
+  "topic": "A Saturday morning ice-skating lesson with my daughter",
+  "topic_cn": "周六早上带女儿去滑冰",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-12.mp3",
+  "passage": "Last Saturday morning, my daughter asked me to take her to the city ice rink. We got up early and packed a pair of thick socks. The bus pulled up at the corner, and we got on near the park. At the rink, a coach handed us two pairs of skates and pointed out the benches by the wall. We sat down and tied the laces carefully. My daughter stood up and held on to the rail. She stepped onto the ice and slipped a little, but she did not fall down. I walked beside her and held her hand. After a few slow laps, she let go of my hand and moved forward on her own. A little boy skated past and waved at her. She smiled and waved back. Later she lost her balance and sat down on the ice. I bent down and helped her up. She laughed and tried again. Before we left, we turned in the skates and picked up two cups of hot chocolate. On the way home, she talked about the cold air and asked when we could come back.",
+  "sentences": [
+    {
+      "text": "At the rink, a coach handed us two pairs of skates and pointed out the benches by the wall.",
+      "hint_cn": "教练递来两双冰鞋，并指出墙边的长凳",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-12-s0.mp3"
+    },
+    {
+      "text": "After a few slow laps, she let go of my hand and moved forward on her own.",
+      "hint_cn": "几圈慢滑之后，她松开我的手自己往前滑",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-12-s1.mp3"
+    },
+    {
+      "text": "Before we left, we turned in the skates and picked up two cups of hot chocolate.",
+      "hint_cn": "离开前还了冰鞋，又拿了两杯热巧克力",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-12-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "We sat down and tied the laces carefully.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-12-sh0.mp3"
+    },
+    {
+      "text": "My daughter stood up and held on to the rail.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-12-sh1.mp3"
+    },
+    {
+      "text": "Later she lost her balance and sat down on the ice.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-12-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周六早上带女儿去滑冰」是全新的休闲话题，短文里有 asked/packed/pulled/handed/pointed/sat/tied/stood/stepped/slipped/walked/held/moved/skated/waved/smiled/lost/bent/helped/laughed/tried/turned/picked/talked 等过去式；got up、pulled up、got on、handed us、pointed out、sat down、stood up、held on、fall down、let go、moved forward、waved back、bent down、helped her up、turned in、picked up 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "got up",
+      "phonetic": "/ɡɒt ʌp/",
+      "note": "起床；We got up early"
+    },
+    {
+      "word": "pulled up",
+      "phonetic": "/pʊld ʌp/",
+      "note": "（车）停下；The bus pulled up，-ed 读 /d/"
+    },
+    {
+      "word": "got on",
+      "phonetic": "/ɡɒt ɒn/",
+      "note": "上车；we got on near the park"
+    },
+    {
+      "word": "handed us",
+      "phonetic": "/ˈhændɪd ʌs/",
+      "note": "递给；handed us two pairs of skates，-ed 读 /ɪd/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out the benches，-ed 读 /ɪd/"
+    },
+    {
+      "word": "sat down",
+      "phonetic": "/sæt daʊn/",
+      "note": "坐下；We sat down"
+    },
+    {
+      "word": "stood up",
+      "phonetic": "/stʊd ʌp/",
+      "note": "站起来；My daughter stood up"
+    },
+    {
+      "word": "held on",
+      "phonetic": "/held ɒn/",
+      "note": "抓住；held on to the rail"
+    },
+    {
+      "word": "slipped",
+      "phonetic": "/slɪpt/",
+      "note": "滑了一下；slipped a little，-ed 读 /t/"
+    },
+    {
+      "word": "let go",
+      "phonetic": "/let ɡəʊ/",
+      "note": "松开；she let go of my hand"
+    },
+    {
+      "word": "moved forward",
+      "phonetic": "/muːvd ˈfɔːwəd/",
+      "note": "向前移动；moved forward on her own，-ed 读 /d/"
+    },
+    {
+      "word": "waved back",
+      "phonetic": "/weɪvd bæk/",
+      "note": "挥手回应；waved back，-ed 读 /d/"
+    },
+    {
+      "word": "bent down",
+      "phonetic": "/bent daʊn/",
+      "note": "弯下腰；I bent down"
+    },
+    {
+      "word": "helped up",
+      "phonetic": "/helpt ʌp/",
+      "note": "扶起来；helped her up，-ed 读 /t/"
+    },
+    {
+      "word": "turned in",
+      "phonetic": "/tɜːnd ɪn/",
+      "note": "归还；turned in the skates，-ed 读 /d/"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿取；picked up two cups，-ed 读 /t/"
+    }
+  ]
+}
