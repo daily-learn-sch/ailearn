@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-13",
+  "topic": "Checking in at the airport on Sunday morning",
+  "topic_cn": "周日早上去机场值机",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13.mp3",
+  "passage": "Last Sunday morning, I checked in at the airport. I arrived early and walked over to the self-service machine. It printed my boarding pass, and I stuck the tag on my suitcase. A staff member weighed the bag and pushed it onto the belt. Then she handed back my passport and pointed out the security line. I joined the line and took off my coat. I placed my laptop and my keys in a tray, and the tray moved through the scanner. After that, I picked up my things and looked for the departure board. My flight showed up on the screen, so I walked toward gate twelve. On the way, I stopped and bought a bottle of water. I sat down near the window and watched the planes land. A young man next to me dropped his phone, and I bent down and passed it back. He thanked me and asked where I was going. We chatted for a few minutes. Then the staff called our flight. I stood up, lined up at the gate, and handed over my boarding pass. The plane took off on time, and I looked out at the clouds.",
+  "sentences": [
+    {
+      "text": "A staff member weighed the bag and pushed it onto the belt.",
+      "hint_cn": "工作人员称了行李，又把箱子推上传送带",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-s0.mp3"
+    },
+    {
+      "text": "After that, I picked up my things and looked for the departure board.",
+      "hint_cn": "取回物品后，接着寻找出发航班屏",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-s1.mp3"
+    },
+    {
+      "text": "A young man next to me dropped his phone, and I bent down and passed it back.",
+      "hint_cn": "邻座手机掉了，我弯腰捡起递还",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I joined the line and took off my coat.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-sh0.mp3"
+    },
+    {
+      "text": "I sat down near the window and watched the planes land.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-sh1.mp3"
+    },
+    {
+      "text": "The plane took off on time, and I looked out at the clouds.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周日早上去机场值机」是全新的旅行话题，短文里有 checked/arrived/walked/printed/stuck/weighed/pushed/handed/pointed/joined/took/placed/moved/picked/looked/showed/stopped/bought/sat/watched/dropped/bent/passed/thanked/asked/chatted/called/stood/lined 等过去式；checked in、walked over、handed back、pointed out、took off、picked up、looked for、showed up、sat down、bent down、passed it back、stood up、lined up、handed over、looked out 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "checked in",
+      "phonetic": "/tʃekt ɪn/",
+      "note": "办理登机手续；checked in at the airport，-ed 读 /t/"
+    },
+    {
+      "word": "walked over",
+      "phonetic": "/wɔːkt ˈəʊvə/",
+      "note": "走过去；walked over to the machine，-ed 读 /t/"
+    },
+    {
+      "word": "printed",
+      "phonetic": "/ˈprɪntɪd/",
+      "note": "打印；printed my boarding pass，-ed 读 /ɪd/"
+    },
+    {
+      "word": "weighed",
+      "phonetic": "/weɪd/",
+      "note": "称重；weighed the bag，-ed 读 /d/"
+    },
+    {
+      "word": "pushed onto",
+      "phonetic": "/pʊʃt ˈɒntə/",
+      "note": "推上；pushed it onto the belt，-ed 读 /t/"
+    },
+    {
+      "word": "handed back",
+      "phonetic": "/ˈhændɪd bæk/",
+      "note": "交还；handed back my passport，-ed 读 /ɪd/"
+    },
+    {
+      "word": "pointed out",
+      "phonetic": "/ˈpɔɪntɪd aʊt/",
+      "note": "指出；pointed out the security line，-ed 读 /ɪd/"
+    },
+    {
+      "word": "took off",
+      "phonetic": "/tʊk ɒf/",
+      "note": "脱下；也指起飞：The plane took off"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起、取回；picked up my things，-ed 读 /t/"
+    },
+    {
+      "word": "looked for",
+      "phonetic": "/lʊkt fɔː/",
+      "note": "寻找；looked for the departure board，-ed 读 /t/"
+    },
+    {
+      "word": "showed up",
+      "phonetic": "/ʃəʊd ʌp/",
+      "note": "出现；showed up on the screen"
+    },
+    {
+      "word": "sat down",
+      "phonetic": "/sæt daʊn/",
+      "note": "坐下；I sat down near the window"
+    },
+    {
+      "word": "bent down",
+      "phonetic": "/bent daʊn/",
+      "note": "弯下腰；I bent down"
+    },
+    {
+      "word": "passed back",
+      "phonetic": "/pɑːst bæk/",
+      "note": "递还；passed it back，-ed 读 /t/"
+    },
+    {
+      "word": "lined up",
+      "phonetic": "/laɪnd ʌp/",
+      "note": "排队；lined up at the gate，-ed 读 /d/"
+    },
+    {
+      "word": "handed over",
+      "phonetic": "/ˈhændɪd ˈəʊvə/",
+      "note": "递交；handed over my boarding pass，-ed 读 /ɪd/"
+    }
+  ]
+}
