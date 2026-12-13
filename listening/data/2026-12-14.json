@@ -1,0 +1,134 @@
+{
+  "date": "2026-12-14",
+  "topic": "Sending a parcel at the post office on Monday morning",
+  "topic_cn": "周一早上去邮局寄包裹",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14.mp3",
+  "passage": "Last Monday morning, I went to the post office to send a parcel to my sister. I packed a warm scarf and a small book into a box and taped it up at home. When I walked in, a guard pointed me to the counter on the left. I picked up a number ticket and sat down on a bench. I looked around at the shelves. Soon my number showed up on the screen, and I stood up and walked over to the counter. The clerk asked me to fill in a form with my sister's address. I wrote it down carefully and handed the form back. She weighed the box and typed the details into her computer. Then she printed a label and stuck it on the top of the box. I paid for the postage, and she gave me a receipt. Before I left, I asked when the parcel would arrive. She looked up the delivery time and said it would get there in three days. I put the receipt away in my wallet and thanked her. On the way out, I called my sister and told her to look out for the box.",
+  "sentences": [
+    {
+      "text": "The clerk asked me to fill in a form with my sister's address.",
+      "hint_cn": "店员请我填表，写上姐姐的地址",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-s0.mp3"
+    },
+    {
+      "text": "Then she printed a label and stuck it on the top of the box.",
+      "hint_cn": "店员打印标签，贴在箱子顶部",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-s1.mp3"
+    },
+    {
+      "text": "She looked up the delivery time and said it would get there in three days.",
+      "hint_cn": "查询送达时间，说三天后能到",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I picked up a number ticket and sat down on a bench.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-sh0.mp3"
+    },
+    {
+      "text": "Soon my number showed up on the screen, and I stood up.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-sh1.mp3"
+    },
+    {
+      "text": "I put the receipt away in my wallet and thanked her.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周一早上去邮局给姐姐寄包裹」是全新的日常话题，短文里有 packed/taped/walked/pointed/picked/sat/waited/looked/showed/stood/asked/filled/wrote/handed/weighed/typed/printed/stuck/paid/gave/arrived/said/put/thanked/called/told 等过去式；taped it up、pointed me to、picked up、sat down、looked around、showed up、stood up、walked over、fill in、wrote it down、handed the form back、looked up、put the receipt away、look out for 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "packed",
+      "phonetic": "/pækt/",
+      "note": "打包；packed a warm scarf into a box，-ed 读 /t/"
+    },
+    {
+      "word": "taped up",
+      "phonetic": "/teɪpt ʌp/",
+      "note": "用胶带封好；taped it up，-ed 读 /t/"
+    },
+    {
+      "word": "pointed",
+      "phonetic": "/ˈpɔɪntɪd/",
+      "note": "指向；pointed me to the counter，-ed 读 /ɪd/"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起、领取；picked up a number ticket，-ed 读 /t/"
+    },
+    {
+      "word": "sat down",
+      "phonetic": "/sæt daʊn/",
+      "note": "坐下；sat down on a bench"
+    },
+    {
+      "word": "looked around",
+      "phonetic": "/lʊkt əˈraʊnd/",
+      "note": "环顾；looked around at the shelves，-ed 读 /t/"
+    },
+    {
+      "word": "showed up",
+      "phonetic": "/ʃəʊd ʌp/",
+      "note": "出现；showed up on the screen，-ed 读 /d/"
+    },
+    {
+      "word": "stood up",
+      "phonetic": "/stʊd ʌp/",
+      "note": "站起来；I stood up"
+    },
+    {
+      "word": "walked over",
+      "phonetic": "/wɔːkt ˈəʊvə/",
+      "note": "走过去；walked over to the counter，-ed 读 /t/"
+    },
+    {
+      "word": "fill in",
+      "phonetic": "/fɪl ɪn/",
+      "note": "填写；fill in a form"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote it down"
+    },
+    {
+      "word": "handed back",
+      "phonetic": "/ˈhændɪd bæk/",
+      "note": "交还；handed the form back，-ed 读 /ɪd/"
+    },
+    {
+      "word": "weighed",
+      "phonetic": "/weɪd/",
+      "note": "称重；weighed the box，-ed 读 /d/"
+    },
+    {
+      "word": "printed",
+      "phonetic": "/ˈprɪntɪd/",
+      "note": "打印；printed a label，-ed 读 /ɪd/"
+    },
+    {
+      "word": "stuck",
+      "phonetic": "/stʌk/",
+      "note": "贴；stuck it on the top"
+    },
+    {
+      "word": "looked up",
+      "phonetic": "/lʊkt ʌp/",
+      "note": "查询；looked up the delivery time，-ed 读 /t/"
+    },
+    {
+      "word": "put away",
+      "phonetic": "/pʊt əˈweɪ/",
+      "note": "收好；put the receipt away"
+    },
+    {
+      "word": "look out for",
+      "phonetic": "/lʊk aʊt fɔː/",
+      "note": "留意、注意查收；look out for the box"
+    }
+  ]
+}
