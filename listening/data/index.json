@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-15",
+      "topic": "Doing laundry in the building laundry room on Tuesday evening",
+      "topic_cn": "周二晚上去楼里的洗衣房洗衣服",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15.mp3",
+      "data": "data/2026-12-15.json"
+    },
+    {
       "date": "2026-12-14",
       "topic": "Sending a parcel at the post office on Monday morning",
       "topic_cn": "周一早上去邮局寄包裹",
@@ -603,5 +612,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-14"
+  "updated": "2026-12-15"
 }
