@@ -1,0 +1,144 @@
+{
+  "date": "2026-12-15",
+  "topic": "Doing laundry in the building laundry room on Tuesday evening",
+  "topic_cn": "周二晚上去楼里的洗衣房洗衣服",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15.mp3",
+  "passage": "Last Tuesday evening, I carried a basket of dirty clothes down to the laundry room in our building. I opened the door and looked around. Two machines were free, so I picked one and loaded the clothes in. I poured a little detergent into the drawer and closed the lid. Then I pressed the start button and waited.\n\nThe machine filled with water and started to spin. I sat down on a small stool and read a book. After a while, the machine beeped and stopped. I took the wet clothes out and moved them to the dryer. I set the timer and hung a clean towel on the rail.\n\nWhile the dryer ran, a neighbor walked in with a bag of sheets. She smiled and asked if the other machine was free. I nodded and pointed to it. We chatted for a few minutes about the cold weather.\n\nWhen my clothes were dry, I pulled them out and folded them on the table. I put the folded clothes back into the basket and switched off the light. On the way upstairs, I held the basket close. The laundry was done, and the evening felt quiet and easy.",
+  "sentences": [
+    {
+      "text": "I poured a little detergent into the drawer and closed the lid.",
+      "hint_cn": "我倒了点洗衣液，合上盖子",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-s0.mp3"
+    },
+    {
+      "text": "I took the wet clothes out and moved them to the dryer.",
+      "hint_cn": "把湿衣服拿出来，放进烘干机",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-s1.mp3"
+    },
+    {
+      "text": "I put the folded clothes back into the basket and switched off the light.",
+      "hint_cn": "把叠好的衣服放回篮子，关灯",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "Two machines were free, so I picked one and loaded the clothes in.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-sh0.mp3"
+    },
+    {
+      "text": "I sat down on a small stool and read a book.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-sh1.mp3"
+    },
+    {
+      "text": "She smiled and asked if the other machine was free.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周二晚上去楼里的洗衣房洗衣服」是全新的日常话题，短文里有 carried/opened/looked/picked/loaded/poured/closed/pressed/waited/filled/started/sat/beeped/stopped/moved/hung/walked/smiled/asked/nodded/pointed/chatted/turned/pulled/folded/switched/held/finished 等过去式；looked around、loaded the clothes in、took the wet clothes out、moved them to、sat down、walked in、pointed to、pulled them out、put the folded clothes back、switched off 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "carried",
+      "phonetic": "/ˈkærɪd/",
+      "note": "搬、提；carried a basket of dirty clothes，-ed 读 /d/"
+    },
+    {
+      "word": "looked around",
+      "phonetic": "/lʊkt əˈraʊnd/",
+      "note": "环顾；looked around，-ed 读 /t/"
+    },
+    {
+      "word": "picked",
+      "phonetic": "/pɪkt/",
+      "note": "挑选；picked one，-ed 读 /t/"
+    },
+    {
+      "word": "loaded",
+      "phonetic": "/ˈləʊdɪd/",
+      "note": "装入；loaded the clothes in，-ed 读 /ɪd/"
+    },
+    {
+      "word": "poured",
+      "phonetic": "/pɔːd/",
+      "note": "倒；poured a little detergent，-ed 读 /d/"
+    },
+    {
+      "word": "closed",
+      "phonetic": "/kləʊzd/",
+      "note": "关上；closed the lid，-ed 读 /d/"
+    },
+    {
+      "word": "pressed",
+      "phonetic": "/prest/",
+      "note": "按；pressed the start button，-ed 读 /t/"
+    },
+    {
+      "word": "filled",
+      "phonetic": "/fɪld/",
+      "note": "充满；filled with water，-ed 读 /d/"
+    },
+    {
+      "word": "sat down",
+      "phonetic": "/sæt daʊn/",
+      "note": "坐下；sat down on a small stool"
+    },
+    {
+      "word": "beeped",
+      "phonetic": "/biːpt/",
+      "note": "发出哔声；the machine beeped，-ed 读 /t/"
+    },
+    {
+      "word": "stopped",
+      "phonetic": "/stɒpt/",
+      "note": "停下；stopped，-ed 读 /t/"
+    },
+    {
+      "word": "took out",
+      "phonetic": "/tʊk aʊt/",
+      "note": "拿出；took the wet clothes out"
+    },
+    {
+      "word": "moved",
+      "phonetic": "/muːvd/",
+      "note": "移动；moved them to the dryer，-ed 读 /d/"
+    },
+    {
+      "word": "hung",
+      "phonetic": "/hʌŋ/",
+      "note": "挂；hung a clean towel"
+    },
+    {
+      "word": "walked in",
+      "phonetic": "/wɔːkt ɪn/",
+      "note": "走进来；a neighbor walked in，-ed 读 /t/"
+    },
+    {
+      "word": "pointed to",
+      "phonetic": "/ˈpɔɪntɪd tə/",
+      "note": "指向；pointed to it，-ed 读 /ɪd/"
+    },
+    {
+      "word": "pulled out",
+      "phonetic": "/pʊld aʊt/",
+      "note": "拉出、取出；pulled them out，-ed 读 /d/"
+    },
+    {
+      "word": "folded",
+      "phonetic": "/ˈfəʊldɪd/",
+      "note": "折叠；folded them on the table，-ed 读 /ɪd/"
+    },
+    {
+      "word": "put back",
+      "phonetic": "/pʊt bæk/",
+      "note": "放回；put the folded clothes back"
+    },
+    {
+      "word": "switched off",
+      "phonetic": "/swɪtʃt ɒf/",
+      "note": "关掉；switched off the light，-ed 读 /t/"
+    }
+  ]
+}
