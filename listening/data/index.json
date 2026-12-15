@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-16",
+      "topic": "A yearly check-up at the hospital on Wednesday morning",
+      "topic_cn": "周三早上去医院做年度体检",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16.mp3",
+      "data": "data/2026-12-16.json"
+    },
+    {
       "date": "2026-12-15",
       "topic": "Doing laundry in the building laundry room on Tuesday evening",
       "topic_cn": "周二晚上去楼里的洗衣房洗衣服",
@@ -612,5 +621,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-15"
+  "updated": "2026-12-16"
 }
