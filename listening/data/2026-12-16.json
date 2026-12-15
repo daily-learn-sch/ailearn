@@ -1,0 +1,174 @@
+{
+  "date": "2026-12-16",
+  "topic": "A yearly check-up at the hospital on Wednesday morning",
+  "topic_cn": "周三早上去医院做年度体检",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16.mp3",
+  "passage": "Last Wednesday morning, I went to the hospital for a yearly check-up. I booked the appointment online two weeks ago. At the entrance, a nurse greeted me and handed me a small card with a number. She pointed to the waiting area, and I sat down nearby.\n\nAfter ten minutes, a speaker called out my number. I walked into a bright room, and a doctor asked me about my sleep and my diet. She listened to my heart and checked my blood pressure. Then she asked me to roll up my sleeve, and a nurse took a small blood sample.\n\nNext, I moved on to the eye test. A young technician turned on a screen and asked me to read the letters at the bottom. After that, I put on a pair of headphones for the hearing test and pressed a button whenever I heard a soft sound.\n\nWhen all the tests were finished, I picked up my results at the front desk. The doctor looked through the report and told me that everything looked fine. She suggested that I drink more water and go to bed earlier. I thanked her and headed home, feeling relieved.",
+  "sentences": [
+    {
+      "text": "At the entrance, a nurse greeted me and handed me a small card with a number.",
+      "hint_cn": "护士递给我一张带号码的小卡片",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-s0.mp3"
+    },
+    {
+      "text": "After that, I put on a pair of headphones for the hearing test and pressed a button whenever I heard a soft sound.",
+      "hint_cn": "听力测试戴上耳机，听到声音就按键",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-s1.mp3"
+    },
+    {
+      "text": "The doctor looked through the report and told me that everything looked fine.",
+      "hint_cn": "医生看完报告，说一切正常",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "She pointed to the waiting area, and I sat down nearby.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-sh0.mp3"
+    },
+    {
+      "text": "She listened to my heart and checked my blood pressure.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-sh1.mp3"
+    },
+    {
+      "text": "When all the tests were finished, I picked up my results at the front desk.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；今日未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周三早上去医院做年度体检」是全新的健康话题，短文里有 booked/greeted/handed/pointed/called/walked/asked/listened/checked/moved/turned/pressed/finished/picked/looked/suggested/thanked/headed 等过去式；handed me、pointed to、sat down、called out、roll up、moved on、turned on、put on、picked up、looked through、go to bed、headed home 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "booked",
+      "phonetic": "/bʊkt/",
+      "note": "预订；booked the appointment online，-ed 读 /t/"
+    },
+    {
+      "word": "check-up",
+      "phonetic": "/ˈtʃekʌp/",
+      "note": "体检；a yearly check-up"
+    },
+    {
+      "word": "greeted",
+      "phonetic": "/ˈɡriːtɪd/",
+      "note": "打招呼、迎接；a nurse greeted me，-ed 读 /ɪd/"
+    },
+    {
+      "word": "handed",
+      "phonetic": "/ˈhændɪd/",
+      "note": "递给；handed me a small card，-ed 读 /ɪd/"
+    },
+    {
+      "word": "pointed to",
+      "phonetic": "/ˈpɔɪntɪd tə/",
+      "note": "指向；pointed to the waiting area，-ed 读 /ɪd/"
+    },
+    {
+      "word": "sat down",
+      "phonetic": "/sæt daʊn/",
+      "note": "坐下；I sat down nearby"
+    },
+    {
+      "word": "called out",
+      "phonetic": "/kɔːld aʊt/",
+      "note": "喊出、叫号；a speaker called out my number，-ed 读 /d/"
+    },
+    {
+      "word": "listened to",
+      "phonetic": "/ˈlɪsnd tə/",
+      "note": "听；listened to my heart，-ed 读 /d/"
+    },
+    {
+      "word": "checked",
+      "phonetic": "/tʃekt/",
+      "note": "检查；checked my blood pressure，-ed 读 /t/"
+    },
+    {
+      "word": "blood pressure",
+      "phonetic": "/ˈblʌd ˌpreʃə/",
+      "note": "血压"
+    },
+    {
+      "word": "roll up",
+      "phonetic": "/rəʊl ʌp/",
+      "note": "卷起；roll up my sleeve"
+    },
+    {
+      "word": "sleeve",
+      "phonetic": "/sliːv/",
+      "note": "袖子"
+    },
+    {
+      "word": "sample",
+      "phonetic": "/ˈsɑːmpl/",
+      "note": "样本；a small blood sample"
+    },
+    {
+      "word": "moved on",
+      "phonetic": "/muːvd ɒn/",
+      "note": "接着去做下一项；moved on to the eye test，-ed 读 /d/"
+    },
+    {
+      "word": "technician",
+      "phonetic": "/tekˈnɪʃn/",
+      "note": "技术员"
+    },
+    {
+      "word": "turned on",
+      "phonetic": "/tɜːnd ɒn/",
+      "note": "打开（设备）；turned on a screen，-ed 读 /d/"
+    },
+    {
+      "word": "put on",
+      "phonetic": "/pʊt ɒn/",
+      "note": "戴上；put on a pair of headphones"
+    },
+    {
+      "word": "headphones",
+      "phonetic": "/ˈhedfəʊnz/",
+      "note": "耳机"
+    },
+    {
+      "word": "pressed",
+      "phonetic": "/prest/",
+      "note": "按；pressed a button，-ed 读 /t/"
+    },
+    {
+      "word": "finished",
+      "phonetic": "/ˈfɪnɪʃt/",
+      "note": "完成；all the tests were finished，-ed 读 /t/"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "领取、拿起；picked up my results，-ed 读 /t/"
+    },
+    {
+      "word": "looked through",
+      "phonetic": "/lʊkt θruː/",
+      "note": "仔细看、翻看；looked through the report，-ed 读 /t/"
+    },
+    {
+      "word": "suggested",
+      "phonetic": "/səˈdʒestɪd/",
+      "note": "建议；suggested that I drink more water，-ed 读 /ɪd/"
+    },
+    {
+      "word": "thanked",
+      "phonetic": "/θæŋkt/",
+      "note": "感谢；I thanked her，-ed 读 /t/"
+    },
+    {
+      "word": "headed home",
+      "phonetic": "/ˈhedɪd həʊm/",
+      "note": "回家；headed home，-ed 读 /ɪd/"
+    },
+    {
+      "word": "relieved",
+      "phonetic": "/rɪˈliːvd/",
+      "note": "松了口气的；feeling relieved，-ed 读 /d/"
+    }
+  ]
+}
