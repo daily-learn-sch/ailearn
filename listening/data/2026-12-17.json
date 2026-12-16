@@ -1,0 +1,164 @@
+{
+  "date": "2026-12-17",
+  "topic": "Opening a savings account at the bank on Thursday morning",
+  "topic_cn": "周四早上去银行开储蓄账户",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17.mp3",
+  "passage": "Last Thursday morning, I went to the bank near my office to open a savings account. I booked an appointment online the night before, so I did not wait long. At the door, a guard checked my ID and pointed to the service counter. I walked over and sat down across from a clerk.\n\nThe clerk asked me to fill out a simple form. I wrote down my name and my phone number. Then she checked the form and asked me to sign at the bottom. She handed me a small card and explained the daily limit. I listened carefully and wrote the limit down.\n\nNext, she turned on the card reader and asked me to set a password. I typed it twice and pressed the green button. She printed out a receipt and looked through it before she gave it to me. I picked up the card and the receipt, thanked her, and headed back.\n\nOn the way out, I dropped by the machine near the door and checked the balance. It showed zero, which was fine for a new account. I put the card away and walked out. The visit took about twenty minutes, and I felt glad.",
+  "sentences": [
+    {
+      "text": "At the door, a guard checked my ID and pointed to the service counter.",
+      "hint_cn": "门口保安核对证件，指向柜台",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-s0.mp3"
+    },
+    {
+      "text": "She printed out a receipt and looked through it before she gave it to me.",
+      "hint_cn": "柜员打印回单，看过后交给我",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-s1.mp3"
+    },
+    {
+      "text": "On the way out, I dropped by the machine near the door and checked the balance.",
+      "hint_cn": "出门前顺路到门口机器查余额",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I walked over and sat down across from a clerk.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-sh0.mp3"
+    },
+    {
+      "text": "She handed me a small card and explained the daily limit.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-sh1.mp3"
+    },
+    {
+      "text": "I picked up the card and the receipt, thanked her, and headed back.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；Mac 上 EnglishPod365 笔记最后修改仍是 10-16，没有新的手写错题，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周四早上去银行开储蓄账户」是全新的日常话题，短文里有 went/booked/waited/checked/pointed/walked/sat/asked/wrote/handed/explained/listened/turned/typed/pressed/printed/looked/gave/picked/thanked/headed/dropped/showed/put/took/felt 等过去式；pointed to、walked over、sat down、fill out、wrote down、turned on、printed out、looked through、picked up、headed back、dropped by、put away 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "booked",
+      "phonetic": "/bʊkt/",
+      "note": "预订；booked an appointment，-ed 读 /t/"
+    },
+    {
+      "word": "savings account",
+      "phonetic": "/ˈseɪvɪŋz əˌkaʊnt/",
+      "note": "储蓄账户"
+    },
+    {
+      "word": "checked",
+      "phonetic": "/tʃekt/",
+      "note": "核对、检查；checked my ID，-ed 读 /t/"
+    },
+    {
+      "word": "pointed to",
+      "phonetic": "/ˈpɔɪntɪd tə/",
+      "note": "指向；pointed to the service counter，-ed 读 /ɪd/"
+    },
+    {
+      "word": "walked over",
+      "phonetic": "/wɔːkt ˈəʊvə/",
+      "note": "走过去；walked over，-ed 读 /t/"
+    },
+    {
+      "word": "sat down",
+      "phonetic": "/sæt daʊn/",
+      "note": "坐下；sat down across from a clerk"
+    },
+    {
+      "word": "clerk",
+      "phonetic": "/klɑːk/",
+      "note": "柜员、职员"
+    },
+    {
+      "word": "fill out",
+      "phonetic": "/fɪl aʊt/",
+      "note": "填写；fill out a simple form"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote down my name"
+    },
+    {
+      "word": "handed",
+      "phonetic": "/ˈhændɪd/",
+      "note": "递给；handed me a small card，-ed 读 /ɪd/"
+    },
+    {
+      "word": "explained",
+      "phonetic": "/ɪkˈspleɪnd/",
+      "note": "解释；explained the daily limit，-ed 读 /d/"
+    },
+    {
+      "word": "listened",
+      "phonetic": "/ˈlɪsnd/",
+      "note": "听；listened carefully，-ed 读 /d/"
+    },
+    {
+      "word": "turned on",
+      "phonetic": "/tɜːnd ɒn/",
+      "note": "打开（设备）；turned on the card reader，-ed 读 /d/"
+    },
+    {
+      "word": "typed",
+      "phonetic": "/taɪpt/",
+      "note": "输入；typed it twice，-ed 读 /t/"
+    },
+    {
+      "word": "pressed",
+      "phonetic": "/prest/",
+      "note": "按；pressed the green button，-ed 读 /t/"
+    },
+    {
+      "word": "printed out",
+      "phonetic": "/ˈprɪntɪd aʊt/",
+      "note": "打印出来；printed out a receipt，-ed 读 /ɪd/"
+    },
+    {
+      "word": "looked through",
+      "phonetic": "/lʊkt θruː/",
+      "note": "仔细看、翻看；looked through it，-ed 读 /t/"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起；picked up the card，-ed 读 /t/"
+    },
+    {
+      "word": "thanked",
+      "phonetic": "/θæŋkt/",
+      "note": "感谢；thanked her，-ed 读 /t/"
+    },
+    {
+      "word": "headed back",
+      "phonetic": "/ˈhedɪd bæk/",
+      "note": "往回走；headed back，-ed 读 /ɪd/"
+    },
+    {
+      "word": "dropped by",
+      "phonetic": "/drɒpt baɪ/",
+      "note": "顺路去一下；dropped by the machine，-ed 读 /t/"
+    },
+    {
+      "word": "balance",
+      "phonetic": "/ˈbæləns/",
+      "note": "余额"
+    },
+    {
+      "word": "put away",
+      "phonetic": "/pʊt əˈweɪ/",
+      "note": "收好；put the card away"
+    },
+    {
+      "word": "receipt",
+      "phonetic": "/rɪˈsiːt/",
+      "note": "回单、收据"
+    }
+  ]
+}
