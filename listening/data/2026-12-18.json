@@ -1,0 +1,144 @@
+{
+  "date": "2026-12-18",
+  "topic": "Buying flowers at the corner flower shop on Friday morning",
+  "topic_cn": "周五早上去街角花店买花",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-18.mp3",
+  "passage": "Last Friday morning, I walked to the flower shop on the corner to buy a bunch for the living room. The shop opened at eight, and I arrived a few minutes later. A woman behind the counter looked up and smiled. She asked what I wanted, and I pointed to the yellow tulips near the window.\n\nShe picked up a bunch and counted the stems. Then she trimmed the ends and wrapped them in brown paper. I asked her to tie a blue ribbon around the paper. She tied it carefully and handed the bunch to me. I paid at the counter and thanked her.\n\nBefore I left, she wrote down a short note about how to keep the flowers fresh. She told me to change the water every day and to cut the stems again at home. I folded the note and put it in my pocket.\n\nOn the way back, I stopped by the bakery next door and bought two warm rolls. I carried the flowers home and set them in a glass vase by the window. My daughter looked at them and clapped her hands. The morning felt calm, and I was glad I went out early.",
+  "sentences": [
+    {
+      "text": "She picked up a bunch and counted the stems.",
+      "hint_cn": "她拿起一束花，数了数花茎",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-18-s0.mp3"
+    },
+    {
+      "text": "She tied it carefully and handed the bunch to me.",
+      "hint_cn": "她仔细系好丝带，把花递给我",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-18-s1.mp3"
+    },
+    {
+      "text": "I carried the flowers home and set them in a glass vase by the window.",
+      "hint_cn": "我把花带回家，插进窗边玻璃瓶",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-18-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "A woman behind the counter looked up and smiled.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-18-sh0.mp3"
+    },
+    {
+      "text": "I paid at the counter and thanked her.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-18-sh1.mp3"
+    },
+    {
+      "text": "My daughter looked at them and clapped her hands.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-18-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；Mac 上 EnglishPod365 笔记最后修改仍是 10-16，没有新的手写错题，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周五早上去街角花店买花」是全新的日常话题，短文里有 walked/opened/arrived/looked/asked/pointed/picked/counted/trimmed/wrapped/tied/handed/paid/thanked/wrote/told/folded/put/stopped/bought/carried/set/clapped/felt/went 等过去式；looked up、pointed to、picked up、wrote down、put it in、stopped by、carried the flowers home 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "bunch",
+      "phonetic": "/bʌntʃ/",
+      "note": "一束；a bunch for the living room"
+    },
+    {
+      "word": "corner",
+      "phonetic": "/ˈkɔːnə/",
+      "note": "街角；the flower shop on the corner"
+    },
+    {
+      "word": "looked up",
+      "phonetic": "/lʊkt ʌp/",
+      "note": "抬头看；looked up and smiled，-ed 读 /t/"
+    },
+    {
+      "word": "pointed to",
+      "phonetic": "/ˈpɔɪntɪd tə/",
+      "note": "指向；pointed to the yellow tulips，-ed 读 /ɪd/"
+    },
+    {
+      "word": "tulips",
+      "phonetic": "/ˈtjuːlɪps/",
+      "note": "郁金香"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起；picked up a bunch，-ed 读 /t/"
+    },
+    {
+      "word": "counted",
+      "phonetic": "/ˈkaʊntɪd/",
+      "note": "数；counted the stems，-ed 读 /ɪd/"
+    },
+    {
+      "word": "stems",
+      "phonetic": "/stemz/",
+      "note": "花茎"
+    },
+    {
+      "word": "trimmed",
+      "phonetic": "/trɪmd/",
+      "note": "修剪；trimmed the ends，-ed 读 /d/"
+    },
+    {
+      "word": "wrapped",
+      "phonetic": "/ræpt/",
+      "note": "包裹；wrapped them in brown paper，-ed 读 /t/"
+    },
+    {
+      "word": "ribbon",
+      "phonetic": "/ˈrɪbən/",
+      "note": "丝带；a blue ribbon"
+    },
+    {
+      "word": "tied",
+      "phonetic": "/taɪd/",
+      "note": "系；tied it carefully，-ed 读 /d/"
+    },
+    {
+      "word": "handed",
+      "phonetic": "/ˈhændɪd/",
+      "note": "递给；handed the bunch to me，-ed 读 /ɪd/"
+    },
+    {
+      "word": "thanked",
+      "phonetic": "/θæŋkt/",
+      "note": "感谢；thanked her，-ed 读 /t/"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote down a short note"
+    },
+    {
+      "word": "folded",
+      "phonetic": "/ˈfəʊldɪd/",
+      "note": "折叠；folded the note，-ed 读 /ɪd/"
+    },
+    {
+      "word": "stopped by",
+      "phonetic": "/stɒpt baɪ/",
+      "note": "顺路去；stopped by the bakery，-ed 读 /t/"
+    },
+    {
+      "word": "carried",
+      "phonetic": "/ˈkærid/",
+      "note": "拿着、带着；carried the flowers home，-ed 读 /d/"
+    },
+    {
+      "word": "vase",
+      "phonetic": "/vɑːz/",
+      "note": "花瓶；a glass vase"
+    },
+    {
+      "word": "clapped",
+      "phonetic": "/klæpt/",
+      "note": "拍手；clapped her hands，-ed 读 /t/"
+    }
+  ]
+}
