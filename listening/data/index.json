@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-18",
+      "topic": "Buying flowers at the corner flower shop on Friday morning",
+      "topic_cn": "周五早上去街角花店买花",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-18.mp3",
+      "data": "data/2026-12-18.json"
+    },
+    {
       "date": "2026-12-17",
       "topic": "Opening a savings account at the bank on Thursday morning",
       "topic_cn": "周四早上去银行开储蓄账户",
@@ -630,5 +639,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-17"
+  "updated": "2026-12-18"
 }
