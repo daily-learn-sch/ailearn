@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-19",
+      "topic": "A Saturday morning at the city zoo with my daughter",
+      "topic_cn": "周六早上带女儿去动物园",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19.mp3",
+      "data": "data/2026-12-19.json"
+    },
+    {
       "date": "2026-12-18",
       "topic": "Buying flowers at the corner flower shop on Friday morning",
       "topic_cn": "周五早上去街角花店买花",
@@ -639,5 +648,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-18"
+  "updated": "2026-12-19"
 }
