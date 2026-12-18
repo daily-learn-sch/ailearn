@@ -1,0 +1,144 @@
+{
+  "date": "2026-12-19",
+  "topic": "A Saturday morning at the city zoo with my daughter",
+  "topic_cn": "周六早上带女儿去动物园",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19.mp3",
+  "passage": "Last Saturday morning, I took my daughter to the city zoo. We left home at eight and walked to the bus stop near our building. The bus arrived soon, and we sat by the window.\n\nAt the gate, I bought two tickets and picked up a small map. A keeper stood by the entrance and checked our tickets. He smiled and told us the panda house opened at nine. We walked along the main path and stopped by the bird area first. Colorful birds flew from branch to branch, and my daughter clapped her hands.\n\nThen we headed for the elephant yard. A large elephant lifted its trunk and sprayed water. My daughter laughed and stepped back. After that, we watched the monkeys climb up the rocks and jump down again.\n\nAt noon, we sat on a bench and ate the sandwiches we brought. She finished hers quickly and asked for a drink. I handed her a bottle of water. Before we left, we stopped by the gift shop, and she chose a small toy panda. We took the bus home in the afternoon. She fell asleep on my shoulder, and I was glad we went out early.",
+  "sentences": [
+    {
+      "text": "At the gate, I bought two tickets and picked up a small map.",
+      "hint_cn": "门口买了两张票，又拿了地图",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-s0.mp3"
+    },
+    {
+      "text": "Then we headed for the elephant yard.",
+      "hint_cn": "接着我们走向大象活动区",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-s1.mp3"
+    },
+    {
+      "text": "I handed her a bottle of water.",
+      "hint_cn": "我递给她一瓶水",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "We left home at eight and walked to the bus stop near our building.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-sh0.mp3"
+    },
+    {
+      "text": "Colorful birds flew from branch to branch, and my daughter clapped her hands.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-sh1.mp3"
+    },
+    {
+      "text": "She fell asleep on my shoulder, and I was glad we went out early.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；Mac 本轮不在线，未读 EnglishPod365 笔记，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周六早上带女儿去动物园」是全新的文化亲子话题，短文里有 took/left/walked/arrived/sat/bought/picked/stood/checked/smiled/told/opened/stopped/flew/clapped/headed/lifted/sprayed/laughed/stepped/watched/finished/asked/handed/chose/fell/went 等过去式；picked up、stopped by、headed for、stepped back、asked for 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "zoo",
+      "phonetic": "/zuː/",
+      "note": "动物园；the city zoo"
+    },
+    {
+      "word": "took",
+      "phonetic": "/tʊk/",
+      "note": "带；took my daughter to the city zoo"
+    },
+    {
+      "word": "bus stop",
+      "phonetic": "/bʌs stɒp/",
+      "note": "公交站"
+    },
+    {
+      "word": "arrived",
+      "phonetic": "/əˈraɪvd/",
+      "note": "到达；arrived soon，-ed 读 /d/"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起；picked up a small map，-ed 读 /t/"
+    },
+    {
+      "word": "keeper",
+      "phonetic": "/ˈkiːpə/",
+      "note": "饲养员"
+    },
+    {
+      "word": "entrance",
+      "phonetic": "/ˈentrəns/",
+      "note": "入口"
+    },
+    {
+      "word": "checked",
+      "phonetic": "/tʃekt/",
+      "note": "检查；checked our tickets，-ed 读 /t/"
+    },
+    {
+      "word": "stopped by",
+      "phonetic": "/stɒpt baɪ/",
+      "note": "顺路去；stopped by the bird area，-ed 读 /t/"
+    },
+    {
+      "word": "branch",
+      "phonetic": "/brɑːntʃ/",
+      "note": "树枝；from branch to branch"
+    },
+    {
+      "word": "clapped",
+      "phonetic": "/klæpt/",
+      "note": "拍手；clapped her hands，-ed 读 /t/"
+    },
+    {
+      "word": "headed for",
+      "phonetic": "/ˈhedɪd fə/",
+      "note": "走向；headed for the elephant yard，-ed 读 /ɪd/"
+    },
+    {
+      "word": "trunk",
+      "phonetic": "/trʌŋk/",
+      "note": "象鼻"
+    },
+    {
+      "word": "sprayed",
+      "phonetic": "/spreɪd/",
+      "note": "喷；sprayed water，-ed 读 /d/"
+    },
+    {
+      "word": "stepped back",
+      "phonetic": "/stept bæk/",
+      "note": "往后退；-ed 读 /t/"
+    },
+    {
+      "word": "bench",
+      "phonetic": "/bentʃ/",
+      "note": "长椅"
+    },
+    {
+      "word": "asked for",
+      "phonetic": "/ɑːskt fə/",
+      "note": "要；asked for a drink，-ed 读 /t/"
+    },
+    {
+      "word": "handed",
+      "phonetic": "/ˈhændɪd/",
+      "note": "递给；handed her a bottle of water，-ed 读 /ɪd/"
+    },
+    {
+      "word": "gift shop",
+      "phonetic": "/ɡɪft ʃɒp/",
+      "note": "礼品店"
+    },
+    {
+      "word": "chose",
+      "phonetic": "/tʃəʊz/",
+      "note": "挑选；chose a small toy panda"
+    }
+  ]
+}
