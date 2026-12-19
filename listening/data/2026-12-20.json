@@ -1,0 +1,149 @@
+{
+  "date": "2026-12-20",
+  "topic": "A Sunday morning bowling game with my daughter",
+  "topic_cn": "周日早上带女儿去打保龄球",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-20.mp3",
+  "passage": "Last Sunday morning, I went bowling with my daughter. We left home at nine and took the subway to a sports centre near the river.\n\nAt the front desk, a young man checked our booking and handed us two pairs of bowling shoes. My daughter put on her shoes. She picked up a pink ball and carried it to our lane. I showed her how to hold the ball with three fingers.\n\nHer first throw rolled into the side channel, and she looked a little upset. I told her to try again and pointed to the middle of the lane. This time the ball knocked down six pins, and she jumped up and cheered. On her next turn, she knocked down all ten pins and gave me a big smile.\n\nWe played two games in about an hour. I wrote down the scores on a small screen beside the lane. She won the second game by eight points, and we laughed about it together. After the games, we stopped by the snack bar and asked for two cups of hot chocolate. Then we changed back into our own shoes and headed home before lunch.",
+  "sentences": [
+    {
+      "text": "At the front desk, a young man checked our booking and handed us two pairs of bowling shoes.",
+      "hint_cn": "前台核对预约，递来两双鞋",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-20-s0.mp3"
+    },
+    {
+      "text": "This time the ball knocked down six pins, and she jumped up and cheered.",
+      "hint_cn": "这次撞倒六只瓶，她跳起来欢呼",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-20-s1.mp3"
+    },
+    {
+      "text": "After the games, we stopped by the snack bar and asked for two cups of hot chocolate.",
+      "hint_cn": "打完后去小吃吧要了热巧克力",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-20-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "She picked up a pink ball and carried it to our lane.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-20-sh0.mp3"
+    },
+    {
+      "text": "I wrote down the scores on a small screen beside the lane.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-20-sh1.mp3"
+    },
+    {
+      "text": "Then we changed back into our own shoes and headed home before lunch.",
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-20-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今早直查了 drill_sessions：有分听写仍是 7 次（69/81/85/86/97/97/86），最近一次仍是 10-22，样本未增加。EnglishPod365 仍无带 error_types 的新记录，库里只有 C0013 打卡、B0014 未完成；Mac 在线，但 EnglishPod365 笔记仍停在第 7 周 EP0012，没有新的漏听记录，按日志错题模式出题，弱项还是短语动词连读和过去式听辨，所以今天继续把这两类靶子埋进短文。这篇「周日早上第一次带女儿去打保龄球」是全新的休闲运动话题，短文里有 went/left/took/opened/waited/checked/handed/looked/picked/carried/showed/rolled/told/pointed/knocked/jumped/cheered/turned/gave/played/wrote/won/laughed/stopped/asked/changed/headed/fell 等过去式；picked up、knocked down、jumped up、turned around、wrote down、stopped by、asked for 是今天的短语动词连读靶子。难度保持听写 B1、跟读 A2。",
+  "vocab": [
+    {
+      "word": "bowling",
+      "phonetic": "/ˈbəʊlɪŋ/",
+      "note": "保龄球；went bowling"
+    },
+    {
+      "word": "went",
+      "phonetic": "/went/",
+      "note": "去；went bowling with my daughter"
+    },
+    {
+      "word": "subway",
+      "phonetic": "/ˈsʌbweɪ/",
+      "note": "地铁；took the subway"
+    },
+    {
+      "word": "checked",
+      "phonetic": "/tʃekt/",
+      "note": "核对；checked our booking，-ed 读 /t/"
+    },
+    {
+      "word": "booking",
+      "phonetic": "/ˈbʊkɪŋ/",
+      "note": "预约"
+    },
+    {
+      "word": "handed",
+      "phonetic": "/ˈhændɪd/",
+      "note": "递给；handed us two pairs of bowling shoes，-ed 读 /ɪd/"
+    },
+    {
+      "word": "picked up",
+      "phonetic": "/pɪkt ʌp/",
+      "note": "拿起；picked up a pink ball，-ed 读 /t/"
+    },
+    {
+      "word": "carried",
+      "phonetic": "/ˈkærid/",
+      "note": "搬；carried it to our lane，-ed 读 /d/"
+    },
+    {
+      "word": "lane",
+      "phonetic": "/leɪn/",
+      "note": "球道"
+    },
+    {
+      "word": "throw",
+      "phonetic": "/θrəʊ/",
+      "note": "投球"
+    },
+    {
+      "word": "rolled",
+      "phonetic": "/rəʊld/",
+      "note": "滚；rolled into the side channel，-ed 读 /d/"
+    },
+    {
+      "word": "upset",
+      "phonetic": "/ʌpˈset/",
+      "note": "难过的"
+    },
+    {
+      "word": "pointed to",
+      "phonetic": "/ˈpɔɪntɪd tə/",
+      "note": "指向；pointed to the middle of the lane，-ed 读 /ɪd/"
+    },
+    {
+      "word": "knocked down",
+      "phonetic": "/nɒkt daʊn/",
+      "note": "撞倒；knocked down six pins，-ed 读 /t/"
+    },
+    {
+      "word": "pins",
+      "phonetic": "/pɪnz/",
+      "note": "球瓶"
+    },
+    {
+      "word": "jumped up",
+      "phonetic": "/dʒʌmpt ʌp/",
+      "note": "跳起来；-ed 读 /t/"
+    },
+    {
+      "word": "cheered",
+      "phonetic": "/tʃɪəd/",
+      "note": "欢呼；-ed 读 /d/"
+    },
+    {
+      "word": "wrote down",
+      "phonetic": "/rəʊt daʊn/",
+      "note": "写下；wrote down the scores"
+    },
+    {
+      "word": "stopped by",
+      "phonetic": "/stɒpt baɪ/",
+      "note": "顺路去；stopped by the snack bar，-ed 读 /t/"
+    },
+    {
+      "word": "asked for",
+      "phonetic": "/ɑːskt fə/",
+      "note": "要；asked for two cups of hot chocolate，-ed 读 /t/"
+    },
+    {
+      "word": "headed home",
+      "phonetic": "/ˈhedɪd həʊm/",
+      "note": "回家；-ed 读 /ɪd/"
+    }
+  ]
+}
