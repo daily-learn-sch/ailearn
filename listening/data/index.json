@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-20",
+      "topic": "A Sunday morning bowling game with my daughter",
+      "topic_cn": "周日早上带女儿去打保龄球",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-20.mp3",
+      "data": "data/2026-12-20.json"
+    },
+    {
       "date": "2026-12-19",
       "topic": "A Saturday morning at the city zoo with my daughter",
       "topic_cn": "周六早上带女儿去动物园",
@@ -648,5 +657,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-19"
+  "updated": "2026-12-20"
 }
