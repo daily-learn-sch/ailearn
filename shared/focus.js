@@ -111,7 +111,7 @@ export function stopFocusBlock({ completed = false } = {}) {
     }
   }
   saveActive(null);
-  document.body.classList.remove("al-focus-mode");
+  document.body.classList.remove("al-focus-mode", "al-focus-active");
   renderBar();
 }
 
@@ -155,14 +155,17 @@ function showDriftPullback(awaySec, st) {
   setTimeout(() => driftBanner?.classList.add("hidden"), 9000);
 }
 
-function renderBar() {
+let barKey = "";
+function renderBar(forceRebuild = false) {
   const st = loadActive();
   if (!st) {
     if (barEl) barEl.classList.add("hidden");
-    document.body.classList.remove("al-focus-mode");
+    document.body.classList.remove("al-focus-mode", "al-focus-active");
+    barKey = "";
     return;
   }
 
+  document.body.classList.add("al-focus-active");
   document.body.classList.toggle("al-focus-mode", !!st.zen);
 
   if (!barEl) {
@@ -177,41 +180,57 @@ function renderBar() {
   const total = (st.focusedSec || 0) + (st.awaySec || 0);
   const rate = total > 0 ? Math.round(((st.focusedSec || 0) / total) * 100) : 100;
   const pct = Math.min(100, Math.round(((st.focusedSec || 0) / st.targetSec) * 100));
+  const nextKey = `${st.id}|${st.title}|${st.zen ? 1 : 0}`;
 
-  barEl.innerHTML = `
-    <div class="al-focus-inner">
-      <div style="min-width:0;flex:1">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="mission-tag">🎯 专注舱</span>
-          <b style="font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(st.title)}</b>
+  if (forceRebuild || barKey !== nextKey || !barEl.querySelector("#alFocusRemain")) {
+    barKey = nextKey;
+    barEl.innerHTML = `
+      <div class="al-focus-inner">
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="mission-tag">🎯 专注舱</span>
+            <b style="font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(st.title)}</b>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:4px;font-size:.76rem;color:rgba(255,255,255,.82)">
+            <span class="tabular" id="alFocusRemain">⏱️ 剩 <b>${fmtClock(remain)}</b></span>
+            <span class="tabular" id="alFocusRate">专注率 <b>${rate}%</b>${st.distractions ? ` · 分心 ${st.distractions} 次` : ""}</span>
+          </div>
+          <div style="height:4px;border-radius:999px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden">
+            <span id="alFocusProg" style="display:block;height:100%;width:${pct}%;background:#34d399;transition:width .4s"></span>
+          </div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:4px;font-size:.76rem;color:rgba(255,255,255,.82)">
-          <span class="tabular">⏱️ 剩 <b>${fmtClock(remain)}</b></span>
-          <span class="tabular">专注率 <b>${rate}%</b>${st.distractions ? ` · 分心 ${st.distractions} 次` : ""}</span>
+        <div style="display:flex;gap:5px;flex:none;flex-wrap:nowrap;align-items:center">
+          <button type="button" class="btn sm secondary" id="alFocusZen" title="开关零干扰禅模式" style="min-height:32px;padding:4px 8px;font-size:.75rem">${st.zen ? "退出免打扰" : "免打扰"}</button>
+          <button type="button" class="btn sm amber" id="alFocusShrink" title="状态不好？先降成 5 分钟启动" style="min-height:32px;padding:4px 8px;font-size:.75rem">🛟 5m</button>
+          <button type="button" class="btn sm" id="alFocusDone" title="完成并记入今日战绩" style="min-height:32px;padding:4px 9px;font-size:.75rem;background:#10b981;color:#052e16">✅ 完成</button>
+          <button type="button" class="btn sm ghost" id="alFocusCancel" title="关闭专注舱（不标记完成）" aria-label="退出专注舱" style="min-height:32px;padding:4px 7px;font-size:.78rem;color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.22)">✕</button>
         </div>
-        <div style="height:4px;border-radius:999px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden">
-          <span style="display:block;height:100%;width:${pct}%;background:#34d399;transition:width .4s"></span>
-        </div>
-      </div>
-      <div style="display:flex;gap:6px;flex:none;flex-wrap:wrap">
-        <button type="button" class="btn sm secondary" id="alFocusZen" title="开关零干扰禅模式" style="min-height:32px;padding:4px 9px;font-size:.76rem">${st.zen ? "退出免打扰" : "免打扰"}</button>
-        <button type="button" class="btn sm amber" id="alFocusShrink" style="min-height:32px;padding:4px 9px;font-size:.76rem">🛟 5m</button>
-        <button type="button" class="btn sm" id="alFocusDone" style="min-height:32px;padding:4px 10px;font-size:.76rem;background:#10b981;color:#052e16">✅ 完成</button>
-      </div>
-    </div>`;
+      </div>`;
 
-  barEl.querySelector("#alFocusZen").onclick = () => {
-    const cur = loadActive();
-    if (!cur) return;
-    cur.zen = !cur.zen;
-    saveActive(cur);
-    renderBar();
-  };
-  barEl.querySelector("#alFocusShrink").onclick = () => shrinkToFiveMin();
-  barEl.querySelector("#alFocusDone").onclick = () => {
-    stopFocusBlock({ completed: true });
-    if (window.dispatchEvent) window.dispatchEvent(new CustomEvent("ailearn:focus-completed"));
-  };
+    barEl.querySelector("#alFocusZen").onclick = () => {
+      const cur = loadActive();
+      if (!cur) return;
+      cur.zen = !cur.zen;
+      saveActive(cur);
+      renderBar(true);
+    };
+    barEl.querySelector("#alFocusShrink").onclick = () => shrinkToFiveMin();
+    barEl.querySelector("#alFocusDone").onclick = () => {
+      stopFocusBlock({ completed: true });
+      if (window.dispatchEvent) window.dispatchEvent(new CustomEvent("ailearn:focus-completed"));
+    };
+    barEl.querySelector("#alFocusCancel").onclick = () => {
+      stopFocusBlock({ completed: false });
+      if (window.dispatchEvent) window.dispatchEvent(new CustomEvent("ailearn:focus-updated", { detail: getTodayFocusStats() }));
+    };
+  } else {
+    const rEl = barEl.querySelector("#alFocusRemain");
+    const rateEl = barEl.querySelector("#alFocusRate");
+    const pEl = barEl.querySelector("#alFocusProg");
+    if (rEl) rEl.innerHTML = `⏱️ 剩 <b>${fmtClock(remain)}</b>`;
+    if (rateEl) rateEl.innerHTML = `专注率 <b>${rate}%</b>${st.distractions ? ` · 分心 ${st.distractions} 次` : ""}`;
+    if (pEl) pEl.style.width = `${pct}%`;
+  }
 }
 
 let mounted = false;
