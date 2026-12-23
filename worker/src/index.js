@@ -255,12 +255,30 @@ async function synthesizeToR2(env, text, key) {
   return { url: `${env.R2_PUBLIC_BASE}/${key}`, bytes: bytes.byteLength };
 }
 
-function extractJsonObject(raw) {
-  const s = String(raw || "").trim();
-  const start = s.indexOf("{");
-  const end = s.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("LLM did not return JSON object");
-  return JSON.parse(s.slice(start, end + 1));
+function extractJsonObject(llmOut) {
+  const candidates = [
+    llmOut?.response,
+    llmOut?.result?.response,
+    llmOut?.choices?.[0]?.message?.content,
+    llmOut
+  ];
+  for (const cand of candidates) {
+    if (!cand) continue;
+    if (typeof cand === "object" && !Array.isArray(cand)) {
+      if (cand.topic || cand.passage || cand.title || cand.sections) return cand;
+      continue;
+    }
+    if (typeof cand === "string") {
+      const s = cand.replace(/```json\s*/gi, "").replace(/```/g, "").trim();
+      const start = s.indexOf("{");
+      const end = s.lastIndexOf("}");
+      if (start >= 0 && end > start) {
+        return JSON.parse(s.slice(start, end + 1));
+      }
+    }
+  }
+  const preview = JSON.stringify(llmOut || null).slice(0, 220);
+  throw new Error(`LLM did not return JSON object (preview: ${preview})`);
 }
 
 async function runMorningContentPipeline(env, { force = false } = {}) {
@@ -320,11 +338,15 @@ Return STRICT valid JSON only (no markdown code fence):
 Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences, 8-12 items in vocab.`;
 
   const llmDrill = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
-    messages: [{ role: "user", content: drillPrompt }],
+    messages: [
+      { role: "system", content: "You are a precise IELTS listening coach. Output ONLY valid JSON matching the requested schema." },
+      { role: "user", content: drillPrompt }
+    ],
+    response_format: { type: "json_object" },
     max_tokens: 1800,
     temperature: 0.7
   });
-  const gen = extractJsonObject(llmDrill?.response || llmDrill?.result?.response || "");
+  const gen = extractJsonObject(llmDrill);
 
   // 4. 合成 7 条 MP3 音频并直写 R2（零 VPS / 零 scp！）
   const audioSizes = {};
@@ -427,11 +449,15 @@ Return STRICT valid JSON only (no markdown fence):
 Requirements: 3-4 sections, 18-28 vocab entries (at least 6 multi-word phrases with pos="词组" that appear verbatim in sections), and exactly 4 quiz questions (answer is 0-3).`;
 
     const llmRead = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
-      messages: [{ role: "user", content: readPrompt }],
+      messages: [
+        { role: "system", content: "You are a precise English reading coach. Output ONLY valid JSON matching the requested schema." },
+        { role: "user", content: readPrompt }
+      ],
+      response_format: { type: "json_object" },
       max_tokens: 2400,
       temperature: 0.7
     });
-    const rg = extractJsonObject(llmRead?.response || llmRead?.result?.response || "");
+    const rg = extractJsonObject(llmRead);
     const allText = (rg.sections || []).flatMap((s) => s.paragraphs || []).join(" ");
     const wordCount = allText.split(/\s+/).filter(Boolean).length;
     const artId = `${String(rg.slug || "daily-article").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 48)}-${today}`;
