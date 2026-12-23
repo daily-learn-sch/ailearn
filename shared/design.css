@@ -570,6 +570,24 @@ textarea.input:focus, input.input:focus, select.input:focus {
   color: #0369a1;
   white-space: nowrap;
 }
+.ai-engine-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+  border-radius: 999px;
+  padding: 4px 24px 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+  max-width: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230369a1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+.ai-engine-select:hover { border-color: #38bdf8; background-color: #e0f2fe; }
+.ai-engine-select.compact { font-size: 0.73rem; padding: 3px 22px 3px 8px; }
 .ai-q-chip {
   border: 1px solid var(--line);
   background: var(--surface-soft);

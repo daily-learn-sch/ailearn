@@ -142,8 +142,8 @@
   <!-- 顶部教练驾驶舱 Hero（使命置顶 + 连胜 + Stage 1 毕业硬证据） -->
   <section class="card hero" id="heroCard">
     <div class="mission-banner" id="missionBanner">
-      <span class="mission-tag">🎯 使命</span>
-      <span id="missionText">用 AI 教练替你做学习决策，把每天 3–15 分钟的碎片训练，稳步转化为 IELTS 7.0 与海外远程 Java 实战力。</span>
+      <span class="mission-tag">🎯 当前主攻</span>
+      <span id="missionText">根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。</span>
     </div>
 
     <div class="hero-top">
@@ -167,6 +167,7 @@
       <div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <h2>🤖 AI 私人教练处方</h2>
+          <span id="coachEngineSlot"></span>
           <span class="ai-model-tag hidden" id="coachModelTag"></span>
         </div>
         <div class="muted" id="coachMeta" style="font-size:.78rem;margin-top:2px">基于你的真实听写、错词、阅读与口语记录生成</div>
@@ -277,11 +278,14 @@ import {
 } from "./shared/config.js";
 import { sbGet } from "./shared/supabase.js";
 import { loadReviewDeck, loadDailyCheckins } from "./shared/srs.js";
-import { callCoachApi, formatModelBadge } from "./shared/coach.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect } from "./shared/coach.js";
 import { mountShell, showToast } from "./shared/shell.js";
 
 mountShell({ active: "today" });
 document.getElementById("missionText").textContent = SYSTEM_MISSION;
+mountEngineSelect(document.getElementById("coachEngineSlot"), {
+  onChange: () => showToast("已切换 AI 引擎，点击刷新诊断或问教练即生效")
+});
 
 const today = shanghaiToday();
 const params = new URLSearchParams(location.search);
@@ -415,11 +419,11 @@ async function runDiagnose() {
   btn.disabled = true;
   btn.textContent = "诊断中…";
   try {
-    const res = await callCoachApi("/api/coach/diagnose", {}, { timeoutMs: 55000 });
+    const res = await callCoachApi("/api/coach/diagnose", {}, { timeoutMs: 95000 });
     if (res.report) {
       try { localStorage.setItem(COACH_CACHE_KEY, JSON.stringify(res.report)); } catch {}
       renderCoachReport(res.report, res.provider, res.model);
-      showToast(`✅ 教练诊断已更新 (${formatModelBadge(res.provider, res.model)})`);
+      showToast(`✅ 教练诊断已更新 (${formatModelBadge(res.provider, res.model, res.latencyMs)})`);
     }
   } catch (e) {
     showToast(e.message || "诊断失败，请先登录");
@@ -440,7 +444,7 @@ async function askCoach(question) {
   btn.textContent = "思考中…";
   out.innerHTML = `<div class="ai-panel muted">🤖 教练正在结合你的历史成绩和错题记录思考…</div>`;
   try {
-    const res = await callCoachApi("/api/coach/ask", { question: q }, { timeoutMs: 45000 });
+    const res = await callCoachApi("/api/coach/ask", { question: q }, { timeoutMs: 95000 });
     const act = res.next_action && res.next_action.path
       ? `<div style="margin-top:8px"><a class="btn sm ghost" href="${esc(res.next_action.path)}">${esc(res.next_action.label || "立即去练 →")}</a></div>`
       : "";
@@ -448,7 +452,7 @@ async function askCoach(question) {
       <div class="ai-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
           <b>🤖 教练回复</b>
-          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model))}</span>
+          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
         </div>
         <div style="white-space:pre-line">${esc(res.answer_cn || "")}</div>
         ${act}

@@ -1,8 +1,8 @@
-// AI Learn 多模型智能路由层（OpenRouter Claude Fable 5.2 / OpenAI GPT / Gemini / Workers AI 兜底）
+// AI Learn 多模型智能路由层（默认主力：Gemini 4 Neon XHIGH；可选切换 OpenAI GPT-6.3 Astra / OpenRouter Claude Fable 5.2 / Workers AI）
 // 所有 API Key 均保存在 Cloudflare Worker Secret，永不暴露到前端。
 
-export const SYSTEM_MISSION =
-  "用 AI 教练替你做学习决策，把每天 3–15 分钟的碎片训练，稳步转化为 IELTS 7.0 与海外远程 Java 实战力。";
+export const CURRENT_GOAL_FOCUS =
+  "根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。";
 
 function parseList(raw, fallback) {
   const s = String(raw || "").trim();
@@ -11,55 +11,44 @@ function parseList(raw, fallback) {
 }
 
 export function getProviderConfig(env) {
+  const geminiModels = parseList(env.GEMINI_MODELS, [
+    "gemini-4-neon",
+    "gemini-4-carbon",
+    "gemini-4-hydrogen",
+    "gemini-flash-latest"
+  ]);
+  const openaiModels = parseList(env.OPENAI_MODELS, [
+    "gpt-6.3-astra",
+    "gpt-6.2-sol",
+    "gpt-4o"
+  ]);
+  const openrouterModels = parseList(env.OPENROUTER_MODELS, [
+    "anthropic/claude-fable-5.2",
+    "google/gemini-4-neon",
+    "openai/gpt-6.3-astra"
+  ]);
+
   return {
-    openrouter: {
-      enabled: !!env.OPENROUTER_API_KEY,
-      deep: parseList(env.OPENROUTER_MODELS, [
-        "anthropic/claude-fable-5.2",
-        "openai/gpt-6.2-sol",
-        "google/gemini-4-hydrogen"
-      ]),
-      fast: parseList(env.OPENROUTER_FAST_MODELS || env.OPENROUTER_MODELS, [
-        "anthropic/claude-fable-5.2",
-        "google/gemini-3.7-flash",
-        "openai/gpt-6-luna"
-      ])
+    gemini: {
+      enabled: !!env.GEMINI_API_KEY,
+      label: "Gemini Neon (XHIGH)",
+      thinkingLevel: String(env.GEMINI_THINKING_LEVEL || "XHIGH").toUpperCase(),
+      models: geminiModels
     },
     openai: {
       enabled: !!env.OPENAI_API_KEY,
-      deep: parseList(env.OPENAI_DEEP_MODELS || env.OPENAI_MODELS, [
-        "gpt-6.2-sol",
-        "gpt-6.3-astra",
-        "gpt-4o",
-        "gpt-4o-mini"
-      ]),
-      fast: parseList(env.OPENAI_FAST_MODELS || env.OPENAI_MODELS, [
-        "gpt-6-luna",
-        "gpt-6.1-terra",
-        "gpt-6.2-sol",
-        "gpt-4o-mini"
-      ])
+      label: "OpenAI Astra 6.3",
+      models: openaiModels
     },
-    gemini: {
-      enabled: !!env.GEMINI_API_KEY,
-      deep: parseList(env.GEMINI_DEEP_MODELS || env.GEMINI_MODELS, [
-        "gemini-4-hydrogen",
-        "gemini-4-carbon",
-        "gemini-flash-latest",
-        "gemini-2.5-pro",
-        "gemini-2.5-flash"
-      ]),
-      fast: parseList(env.GEMINI_FAST_MODELS || env.GEMINI_MODELS, [
-        "gemini-flash-latest",
-        "gemini-3.7-flash",
-        "gemini-4-hydrogen",
-        "gemini-2.5-flash"
-      ])
+    openrouter: {
+      enabled: !!env.OPENROUTER_API_KEY,
+      label: "OpenRouter Fable 5.2",
+      models: openrouterModels
     },
     workersAi: {
       enabled: !!env.AI,
-      deep: ["@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
-      fast: ["@cf/meta/llama-3.3-70b-instruct-fp8-fast"]
+      label: "Workers AI (免费兜底)",
+      models: ["@cf/meta/llama-3.3-70b-instruct-fp8-fast"]
     }
   };
 }
@@ -80,7 +69,7 @@ export function extractJsonFromText(raw) {
   throw new Error(`Model did not return valid JSON (preview: ${s.slice(0, 180)})`);
 }
 
-async function fetchWithTimeout(url, opts, timeoutMs = 35000) {
+async function fetchWithTimeout(url, opts, timeoutMs = 85000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -90,24 +79,35 @@ async function fetchWithTimeout(url, opts, timeoutMs = 35000) {
   }
 }
 
-async function callOpenAICompatible({ url, apiKey, model, messages, jsonMode, maxTokens, temperature, extraHeaders = {}, timeoutMs = 35000 }) {
+function isOpenAiReasoningModel(model) {
+  return /^(gpt-6|gpt-5|o1|o3|o4)/i.test(String(model || "").trim());
+}
+
+async function callOpenAI({ apiKey, model, messages, jsonMode, maxTokens, temperature, effort = "", timeoutMs = 85000 }) {
+  const reasoning = isOpenAiReasoningModel(model);
   const payload = {
     model,
-    messages,
-    temperature,
-    max_tokens: maxTokens
+    messages
   };
+  if (reasoning) {
+    // 推理模型（如 gpt-6.3-astra）使用 max_completion_tokens 且省略 temperature
+    payload.max_completion_tokens = Math.max(maxTokens * 3, 6000);
+    if (effort) payload.reasoning_effort = effort;
+  } else {
+    payload.max_tokens = maxTokens;
+    payload.temperature = temperature;
+  }
   if (jsonMode) {
     payload.response_format = { type: "json_object" };
   }
+
   const resp = await fetchWithTimeout(
-    url,
+    "https://api.openai.com/v1/chat/completions",
     {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        ...extraHeaders
+        "Content-Type": "application/json"
       },
       body: JSON.stringify(payload)
     },
@@ -119,13 +119,48 @@ async function callOpenAICompatible({ url, apiKey, model, messages, jsonMode, ma
   }
   const data = await resp.json();
   const content = data?.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new Error(`Empty response content from ${model}`);
-  }
+  if (!content) throw new Error(`Empty response content from ${model}`);
   return typeof content === "string" ? content : JSON.stringify(content);
 }
 
-async function callGemini({ apiKey, model, messages, jsonMode, maxTokens, temperature, timeoutMs = 35000 }) {
+async function callOpenRouter({ apiKey, model, messages, jsonMode, maxTokens, temperature, siteUrl, timeoutMs = 85000 }) {
+  const payload = {
+    model,
+    messages,
+    max_tokens: Math.max(maxTokens, 2000)
+  };
+  if (!/fable|o1|o3|gpt-6/i.test(model)) {
+    payload.temperature = temperature;
+  }
+  if (jsonMode && !/anthropic\//i.test(model)) {
+    payload.response_format = { type: "json_object" };
+  }
+
+  const resp = await fetchWithTimeout(
+    "https://openrouter.ai/api/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": siteUrl || "https://learn.xiaohaixiong.com",
+        "X-Title": "AI Learn Coach"
+      },
+      body: JSON.stringify(payload)
+    },
+    timeoutMs
+  );
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => "");
+    throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 220)}`);
+  }
+  const data = await resp.json();
+  const content = data?.choices?.[0]?.message?.content;
+  if (!content) throw new Error(`Empty response content from ${model}`);
+  return typeof content === "string" ? content : JSON.stringify(content);
+}
+
+async function callGemini({ apiKey, model, messages, jsonMode, maxTokens, temperature, thinkingLevel = "XHIGH", timeoutMs = 95000 }) {
   const sysParts = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
   const contents = messages
     .filter((m) => m.role !== "system")
@@ -134,19 +169,32 @@ async function callGemini({ apiKey, model, messages, jsonMode, maxTokens, temper
       parts: [{ text: String(m.content || "") }]
     }));
 
+  const cleanModel = String(model || "").replace(/^models\//, "");
+  const isNeonOrThinking = /neon|carbon|hydrogen|2\.5|3\.|4-/i.test(cleanModel);
+
+  const generationConfig = {
+    // 思考模型的思考 token 也计入 maxOutputTokens，因此放宽上限避免截断 JSON
+    maxOutputTokens: isNeonOrThinking ? Math.max(maxTokens * 4, 8192) : maxTokens,
+    ...(jsonMode ? { responseMimeType: "application/json" } : {})
+  };
+
+  if (/neon/i.test(cleanModel)) {
+    // Gemini 4 Neon 忽略自定义 temperature，支持 thinkingConfig.thinkingLevel = LOW | MEDIUM | HIGH | XHIGH
+    generationConfig.thinkingConfig = {
+      thinkingLevel: thinkingLevel || "XHIGH"
+    };
+  } else {
+    generationConfig.temperature = temperature;
+  }
+
   const body = {
     contents,
-    generationConfig: {
-      temperature,
-      maxOutputTokens: maxTokens,
-      ...(jsonMode ? { responseMimeType: "application/json" } : {})
-    }
+    generationConfig
   };
   if (sysParts) {
     body.systemInstruction = { parts: [{ text: sysParts }] };
   }
 
-  const cleanModel = model.replace(/^models\//, "");
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const resp = await fetchWithTimeout(
     url,
@@ -159,11 +207,14 @@ async function callGemini({ apiKey, model, messages, jsonMode, maxTokens, temper
   );
   if (!resp.ok) {
     const errText = await resp.text().catch(() => "");
-    throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 220)}`);
+    throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 240)}`);
   }
   const data = await resp.json();
   const parts = data?.candidates?.[0]?.content?.parts || [];
-  const text = parts.map((p) => p.text || "").join("").trim();
+  // 过滤思考过程片段（thought: true），仅取最终输出文本
+  const visible = parts.filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("").trim();
+  const fallbackAll = parts.map((p) => p.text || "").join("").trim();
+  const text = visible || fallbackAll;
   if (!text) {
     throw new Error(`Empty Gemini candidate from ${cleanModel}`);
   }
@@ -186,44 +237,18 @@ async function callWorkersAi({ env, model, messages, jsonMode, maxTokens, temper
   return text;
 }
 
-async function tryProvider(env, provider, tier, opts) {
+async function tryProvider(env, provider, opts) {
   const cfg = getProviderConfig(env)[provider];
   if (!cfg || !cfg.enabled) {
     throw new Error(`${provider} not configured`);
   }
-  const models = opts.explicitModel ? [opts.explicitModel] : (cfg[tier] || cfg.fast);
+  const models = opts.explicitModel ? [opts.explicitModel] : cfg.models;
   let lastErr = null;
   for (const model of models) {
     const t0 = Date.now();
     try {
       let text = "";
-      if (provider === "openrouter") {
-        text = await callOpenAICompatible({
-          url: "https://openrouter.ai/api/v1/chat/completions",
-          apiKey: env.OPENROUTER_API_KEY,
-          model,
-          messages: opts.messages,
-          jsonMode: opts.jsonMode,
-          maxTokens: opts.maxTokens,
-          temperature: opts.temperature,
-          timeoutMs: opts.timeoutMs,
-          extraHeaders: {
-            "HTTP-Referer": env.SITE_URL || "https://learn.xiaohaixiong.com",
-            "X-Title": "AI Learn Coach"
-          }
-        });
-      } else if (provider === "openai") {
-        text = await callOpenAICompatible({
-          url: "https://api.openai.com/v1/chat/completions",
-          apiKey: env.OPENAI_API_KEY,
-          model,
-          messages: opts.messages,
-          jsonMode: opts.jsonMode,
-          maxTokens: opts.maxTokens,
-          temperature: opts.temperature,
-          timeoutMs: opts.timeoutMs
-        });
-      } else if (provider === "gemini") {
+      if (provider === "gemini") {
         text = await callGemini({
           apiKey: env.GEMINI_API_KEY,
           model,
@@ -231,6 +256,29 @@ async function tryProvider(env, provider, tier, opts) {
           jsonMode: opts.jsonMode,
           maxTokens: opts.maxTokens,
           temperature: opts.temperature,
+          thinkingLevel: opts.thinkingLevel || cfg.thinkingLevel || "XHIGH",
+          timeoutMs: opts.timeoutMs
+        });
+      } else if (provider === "openai") {
+        text = await callOpenAI({
+          apiKey: env.OPENAI_API_KEY,
+          model,
+          messages: opts.messages,
+          jsonMode: opts.jsonMode,
+          maxTokens: opts.maxTokens,
+          temperature: opts.temperature,
+          effort: opts.openaiEffort || "",
+          timeoutMs: opts.timeoutMs
+        });
+      } else if (provider === "openrouter") {
+        text = await callOpenRouter({
+          apiKey: env.OPENROUTER_API_KEY,
+          model,
+          messages: opts.messages,
+          jsonMode: opts.jsonMode,
+          maxTokens: opts.maxTokens,
+          temperature: opts.temperature,
+          siteUrl: env.SITE_URL,
           timeoutMs: opts.timeoutMs
         });
       } else if (provider === "workersAi") {
@@ -247,14 +295,15 @@ async function tryProvider(env, provider, tier, opts) {
       const parsed = opts.jsonMode ? extractJsonFromText(text) : null;
       return {
         provider,
-        model,
+        model: provider === "gemini" && /neon/i.test(model)
+          ? `${model} (${opts.thinkingLevel || cfg.thinkingLevel || "XHIGH"})`
+          : model,
         text,
         json: parsed,
         latencyMs: Date.now() - t0
       };
     } catch (e) {
       lastErr = new Error(`${provider}/${model}: ${e.message || e}`);
-      // 如果是鉴权/余额错误（401/402/403），跳过该厂商剩余候选模型直接切下一厂商
       if (/HTTP 401|HTTP 402|HTTP 403/i.test(String(e.message || ""))) {
         break;
       }
@@ -263,18 +312,18 @@ async function tryProvider(env, provider, tier, opts) {
   throw lastErr || new Error(`${provider} failed`);
 }
 
-// tier: "deep" (OpenRouter Fable 5.2 -> OpenAI -> Gemini -> Workers AI)
-//       "fast" (Gemini Flash -> OpenAI -> OpenRouter -> Workers AI)
+// 全局默认引擎：Gemini（gemini-4-neon XHIGH） -> OpenAI（gpt-6.3-astra） -> OpenRouter（claude-fable-5.2） -> Workers AI
+// 当用户在前端选择器里切换引擎时，preferredProvider 优先执行，失败仍自动容灾兜底。
 export async function callLlm(env, {
-  tier = "fast",
+  tier = "deep",
   preferredProvider = "",
   system = "",
   user = "",
   messages = null,
   jsonMode = false,
   maxTokens = 1600,
-  temperature = 0.6,
-  timeoutMs = 35000
+  temperature = 0.55,
+  timeoutMs = 95000
 }) {
   const finalMessages = messages
     ? messages
@@ -283,25 +332,29 @@ export async function callLlm(env, {
         { role: "user", content: user }
       ];
 
-  let order =
-    tier === "deep"
-      ? ["openrouter", "openai", "gemini", "workersAi"]
-      : ["gemini", "openai", "openrouter", "workersAi"];
+  const defaultProvider = String(env.DEFAULT_AI_PROVIDER || "gemini").trim();
+  const baseOrder = ["gemini", "openai", "openrouter", "workersAi"];
+  let order = baseOrder.includes(defaultProvider)
+    ? [defaultProvider, ...baseOrder.filter((p) => p !== defaultProvider)]
+    : baseOrder;
 
-  if (preferredProvider && order.includes(preferredProvider)) {
+  if (preferredProvider && baseOrder.includes(preferredProvider)) {
     order = [preferredProvider, ...order.filter((p) => p !== preferredProvider)];
   }
 
+  const thinkingLevel = String(env.GEMINI_THINKING_LEVEL || "XHIGH").toUpperCase();
   const errors = [];
   for (const provider of order) {
     const cfg = getProviderConfig(env)[provider];
     if (!cfg || !cfg.enabled) continue;
     try {
-      return await tryProvider(env, provider, tier, {
+      return await tryProvider(env, provider, {
         messages: finalMessages,
         jsonMode,
         maxTokens,
         temperature,
+        thinkingLevel,
+        openaiEffort: tier === "fast" ? "low" : "medium",
         timeoutMs
       });
     } catch (e) {
@@ -313,7 +366,7 @@ export async function callLlm(env, {
 
 export async function probeAllProviders(env) {
   const cfg = getProviderConfig(env);
-  const providers = ["openrouter", "openai", "gemini", "workersAi"];
+  const providers = ["gemini", "openai", "openrouter", "workersAi"];
   const results = {};
   await Promise.all(
     providers.map(async (p) => {
@@ -322,16 +375,17 @@ export async function probeAllProviders(env) {
         return;
       }
       try {
-        const tier = p === "openrouter" ? "deep" : "fast";
-        const out = await tryProvider(env, p, tier, {
+        const out = await tryProvider(env, p, {
           messages: [
             { role: "system", content: "Reply with strict JSON only." },
             { role: "user", content: 'Return {"pong":true}' }
           ],
           jsonMode: true,
-          maxTokens: 60,
+          maxTokens: 120,
           temperature: 0,
-          timeoutMs: 18000
+          thinkingLevel: p === "gemini" ? cfg.gemini.thinkingLevel : "",
+          openaiEffort: "low",
+          timeoutMs: 35000
         });
         results[p] = {
           configured: true,

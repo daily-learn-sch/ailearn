@@ -192,6 +192,7 @@
   <div class="card-head" style="margin-bottom:8px">
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
       <b>🔍 AI 长难句拆解</b>
+      <span id="readEngineSlot"></span>
       <span class="ai-model-tag hidden" id="sentAiTag"></span>
     </div>
     <button type="button" class="btn sm secondary" id="sentModalClose">关闭</button>
@@ -219,9 +220,19 @@ import { sbGet, sbPost, sbUpsert } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { speakEnglish } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, playCoachTts } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from "../shared/coach.js";
 
 mountShell({ active: "reading", subtitle: "阅读" });
+let lastAnalyzedSentence = "";
+mountEngineSelect(document.getElementById("readEngineSlot"), {
+  compact: true,
+  onChange: () => {
+    showToast("已切换长难句拆解 AI 引擎");
+    if (lastAnalyzedSentence && !document.getElementById("sentModal").classList.contains("hidden")) {
+      analyzeSentenceWithAi(lastAnalyzedSentence);
+    }
+  }
+});
 
 const TARGET_SEC = 10 * 60; // 正向激励目标环：10 分钟（不再硬锁）
 let article = null;
@@ -581,6 +592,7 @@ document.getElementById("sentModalClose").onclick = () => document.getElementByI
 async function analyzeSentenceWithAi(sentenceText) {
   const clean = normText(sentenceText);
   if (clean.length < 8) return;
+  lastAnalyzedSentence = clean;
   document.getElementById("lookup").classList.add("hidden");
   const modal = document.getElementById("sentModal");
   const body = document.getElementById("sentModalBody");
@@ -596,7 +608,7 @@ async function analyzeSentenceWithAi(sentenceText) {
     const a = res.analysis || {};
     const clauses = Array.isArray(a.clauses) ? a.clauses : [];
     const rp = a.reusable_pattern || {};
-    tag.textContent = formatModelBadge(res.provider, res.model);
+    tag.textContent = formatModelBadge(res.provider, res.model, res.latencyMs);
     tag.classList.remove("hidden");
     body.innerHTML = `
       <div style="padding:9px 11px;border-radius:10px;background:var(--brand-soft);color:var(--brand-ink);margin-bottom:10px">

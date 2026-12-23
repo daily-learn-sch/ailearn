@@ -92,7 +92,10 @@
     <div class="card">
       <div class="card-head">
         <div>
-          <span class="badge amber">✍️ 输出激活 · 2 句微写作</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="badge amber">✍️ 输出激活 · 2 句微写作</span>
+            <span id="writeEngineSlot"></span>
+          </div>
           <h2 style="margin-top:6px">用你的错词写 2 句英文，AI 秒批并升级到 Band 7.0</h2>
         </div>
         <button type="button" class="btn sm secondary" id="btnRollWriteWords">🎲 换一组词</button>
@@ -126,9 +129,13 @@ import { esc, shanghaiToday } from "../shared/config.js";
 import { loadReviewDeck, saveSrsCard, scheduleNext, addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { speakEnglish } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, playCoachTts } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from "../shared/coach.js";
 
 mountShell({ active: "review", subtitle: "错词本" });
+mountEngineSelect(document.getElementById("writeEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换微写作批改 AI 引擎")
+});
 
 const isQuick = new URLSearchParams(location.search).get("mode") === "quick";
 const SESSION_LIMIT = isQuick ? 5 : 10;
@@ -393,7 +400,7 @@ document.getElementById("btnSubmitWrite").onclick = async () => {
       <div class="ai-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <span class="badge ${res.score >= 80 ? "ok" : "amber"}">✍️ 微写作得分 ${esc(res.score)} 分</span>
-          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model))}</span>
+          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
         </div>
         ${fb.corrected ? `<div style="margin-bottom:8px"><b>✅ 语法修正版：</b><br>${esc(fb.corrected)}</div>` : ""}
         ${fb.band7_upgrade ? `

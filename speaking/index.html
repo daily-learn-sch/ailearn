@@ -108,13 +108,14 @@
     <p class="sub">补齐 IELTS 7.0 与海外远程 Java 面试最大短板：开口说 60 秒 → AI 四维点评 → 听 7.0 地道改写原声跟读。</p>
   </div>
 
-  <!-- 场景选择 + 换题 -->
+  <!-- 场景选择 + 换题 + AI 引擎选择 -->
   <div class="btn-row" style="margin-bottom:12px" id="catRow">
     <button type="button" class="btn sm" data-cat="auto">🎯 智能推荐</button>
     <button type="button" class="btn sm secondary" data-cat="java_remote">💼 海外 Java 面试</button>
     <button type="button" class="btn sm secondary" data-cat="ielts_part1">🎓 IELTS Part 1</button>
     <button type="button" class="btn sm secondary" data-cat="ielts_part2">🗣️ IELTS Part 2</button>
     <button type="button" class="btn sm ghost" id="btnNextPrompt">✨ AI 换一题</button>
+    <span id="speakEngineSlot"></span>
   </div>
 
   <!-- 题目卡 -->
@@ -182,10 +183,13 @@ import {
   canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
 } from "../shared/audio-guard.js";
-import { callCoachApi, formatModelBadge, playCoachTts } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "speaking", subtitle: "微口语" });
+mountEngineSelect(document.getElementById("speakEngineSlot"), {
+  onChange: () => showToast("已切换口语批改 AI 引擎")
+});
 
 // 内置精选开场题库（页面打开秒出题，不阻塞；点 AI 换题随时生成定制新题）
 const STARTER_PROMPTS = {
@@ -532,7 +536,7 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
       transcript,
       seconds: recState.seconds || Math.max(20, Math.round(transcript.split(/\s+/).length * 0.6)),
       audio_url: recState.audio_url || null
-    }, { timeoutMs: 55000 });
+    }, { timeoutMs: 95000 });
 
     const fb = res.feedback || {};
     const sc = fb.scores || {};
@@ -545,7 +549,7 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
           <h2>🎯 AI 雅思口语批改报告</h2>
           <span class="badge ok">粗估 Band ${esc(res.band_est)}</span>
         </div>
-        <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model))}</span>
+        <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
       </div>
 
       <div class="dim-grid">

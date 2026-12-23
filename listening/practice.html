@@ -220,7 +220,7 @@ import {
   inspectRecBlob, retryMsgText, enqueueOfflineRec, transcribeViaWorker
 } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect } from "../shared/coach.js";
 
 mountShell({ active: "listening", subtitle: "精听" });
 
@@ -618,13 +618,19 @@ function advanceOrFinish() {
 }
 
 function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes }) {
+  const row = document.createElement("div");
+  row.className = "btn-row";
+  row.style.marginTop = "10px";
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "btn sm ghost";
-  btn.style.marginTop = "10px";
   btn.textContent = mode === "shadowing" ? "🤖 AI 纠音微点评" : "🤖 为什么这句没听清？";
+  const slot = document.createElement("span");
+  mountEngineSelect(slot, { compact: true });
+  row.appendChild(btn);
+  row.appendChild(slot);
   const box = document.createElement("div");
-  containerEl.appendChild(btn);
+  containerEl.appendChild(row);
   containerEl.appendChild(box);
   btn.onclick = async () => {
     btn.disabled = true;
@@ -641,13 +647,14 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes 
         <div class="ai-panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
             <span class="badge amber">🔍 ${esc(res.root_cause_tag || "听辨微解析")}</span>
-            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model))}</span>
+            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
           </div>
           <div>${esc(res.why_cn || "")}</div>
           ${res.linking_tip ? `<div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:#fff;border:1px dashed #b7e2ce;font-size:.86rem"><b>🎧 连读/尾音拆解：</b>${esc(res.linking_tip)}</div>` : ""}
           ${res.drill_10s ? `<div style="margin-top:6px;color:var(--brand-ink);font-weight:600;font-size:.86rem">⚡ 10 秒模仿口诀：${esc(res.drill_10s)}</div>` : ""}
         </div>`;
-      btn.textContent = "🤖 已解析";
+      btn.disabled = false;
+      btn.textContent = "🤖 换引擎再析";
     } catch (e) {
       box.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "解析失败")}</div>`;
       btn.disabled = false;

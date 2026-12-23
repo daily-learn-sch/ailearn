@@ -1,12 +1,62 @@
-// AI Learn v3.5 前端 AI 教练客户端（鉴权调用 Worker 多模型接口 + 工作室级 TTS 朗读）
+// AI Learn v3.5.1 前端 AI 教练客户端（全局可切换引擎：默认 Gemini Neon XHIGH / OpenAI Astra 6.3 / OpenRouter Fable 5.2 / Workers AI）
 import { getApiBase } from "./config.js";
 import { getAccessToken, isSignedIn } from "./auth.js";
 import { speakEnglish, pauseAllPageAudio } from "./audio-guard.js";
 
+const PROVIDER_LS_KEY = "ailearn_ai_provider_v1";
 const ttsCache = new Map();
 let activeCoachAudio = null;
 
-export async function callCoachApi(path, body = {}, { timeoutMs = 45000 } = {}) {
+export const AI_ENGINES = [
+  { id: "gemini", label: "✨ Gemini Neon (XHIGH · 默认)" },
+  { id: "openai", label: "🧠 OpenAI Astra 6.3" },
+  { id: "openrouter", label: "🎭 OpenRouter Fable 5.2" },
+  { id: "workersAi", label: "⚡ Workers AI (免费)" }
+];
+
+export function getPreferredProvider() {
+  try {
+    const v = localStorage.getItem(PROVIDER_LS_KEY);
+    if (v && AI_ENGINES.some((e) => e.id === v)) return v;
+  } catch {}
+  return "gemini";
+}
+
+export function setPreferredProvider(id) {
+  const valid = AI_ENGINES.some((e) => e.id === id) ? id : "gemini";
+  try {
+    localStorage.setItem(PROVIDER_LS_KEY, valid);
+  } catch {}
+  window.dispatchEvent(new CustomEvent("ailearn:provider-changed", { detail: valid }));
+  return valid;
+}
+
+export function mountEngineSelect(container, { onChange, compact = false } = {}) {
+  if (!container) return null;
+  const sel = document.createElement("select");
+  sel.className = `ai-engine-select${compact ? " compact" : ""}`;
+  sel.setAttribute("aria-label", "选择 AI 引擎");
+  sel.innerHTML = AI_ENGINES.map(
+    (e) => `<option value="${e.id}">${e.label}</option>`
+  ).join("");
+  sel.value = getPreferredProvider();
+
+  sel.onchange = () => {
+    const v = setPreferredProvider(sel.value);
+    onChange?.(v);
+  };
+  const sync = (ev) => {
+    const v = ev?.detail || getPreferredProvider();
+    if (sel.value !== v) sel.value = v;
+  };
+  window.addEventListener("ailearn:provider-changed", sync);
+
+  container.innerHTML = "";
+  container.appendChild(sel);
+  return sel;
+}
+
+export async function callCoachApi(path, body = {}, { timeoutMs = 95000 } = {}) {
   const apiBase = getApiBase();
   if (!apiBase) throw new Error("Worker API 未配置");
   if (!isSignedIn()) {
@@ -14,6 +64,7 @@ export async function callCoachApi(path, body = {}, { timeoutMs = 45000 } = {}) 
     throw new Error("请先登录你的个人账号再使用 AI 教练");
   }
   const token = await getAccessToken();
+  const payload = { provider: getPreferredProvider(), ...(body || {}) };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -23,7 +74,7 @@ export async function callCoachApi(path, body = {}, { timeoutMs = 45000 } = {}) 
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify(body || {}),
+      body: JSON.stringify(payload),
       signal: ctrl.signal
     });
     const data = await resp.json().catch(() => ({}));
@@ -37,7 +88,7 @@ export async function callCoachApi(path, body = {}, { timeoutMs = 45000 } = {}) 
     return data;
   } catch (e) {
     if (e && e.name === "AbortError") {
-      throw new Error("AI 思考超时，请重试一次");
+      throw new Error("AI 深度思考超时，请重试或临时切换另一引擎");
     }
     throw e;
   } finally {
@@ -45,17 +96,18 @@ export async function callCoachApi(path, body = {}, { timeoutMs = 45000 } = {}) 
   }
 }
 
-export function formatModelBadge(provider, model) {
+export function formatModelBadge(provider, model, latencyMs = 0) {
   if (!provider && !model) return "";
   const m = String(model || "").split("/").pop();
   const pMap = {
-    openrouter: "OpenRouter",
-    openai: "OpenAI",
     gemini: "Gemini",
+    openai: "OpenAI",
+    openrouter: "OpenRouter",
     workersAi: "Workers AI"
   };
   const pName = pMap[provider] || provider || "AI";
-  return m ? `${pName} · ${m}` : pName;
+  const base = m ? `${pName} · ${m}` : pName;
+  return latencyMs > 0 ? `${base} · ${(latencyMs / 1000).toFixed(1)}s` : base;
 }
 
 export async function playCoachTts(text, { rate = 1.0, onState } = {}) {

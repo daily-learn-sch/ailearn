@@ -1,7 +1,8 @@
 // AI Learn 全局共享配置与纯函数工具（单一数据源）
-export const SITE_VERSION = "20261223-2320";
-export const SYSTEM_MISSION =
-  "用 AI 教练替你做学习决策，把每天 3–15 分钟的碎片训练，稳步转化为 IELTS 7.0 与海外远程 Java 实战力。";
+export const SITE_VERSION = "20261223-2332";
+export const CURRENT_GOAL_FOCUS =
+  "根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。";
+export const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
 export const SUPABASE_URL = "https://qydtzdewqkzonzwmxapa.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_979g0z6Xf84og_vjDliW-Q_Jyia_y4N";
 export const R2_BASE = "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev";

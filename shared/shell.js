@@ -2,6 +2,7 @@
 import { SITE_VERSION, resolveRoot, esc, getApiBase } from "./config.js";
 import { isSignedIn, getUserEmail, getAccessToken, signInWithPassword, signOut, onAuthChange } from "./auth.js";
 import { flushOfflineRecs } from "./audio-guard.js";
+import { getPreferredProvider, mountEngineSelect } from "./coach.js";
 
 let toastTimer = null;
 
@@ -51,9 +52,12 @@ export function openAuthModal(reason = "") {
         </div>
         <p class="muted" style="margin:6px 0 12px">当前已登录：<b>${esc(getUserEmail())}</b><br>会话自动续期，所有听写、阅读、跟读和错词进度均通过 RLS 安全同步。</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px">
-          <div style="font-size:.84rem;font-weight:700;margin-bottom:8px">⚙️ AI 教练与自动化工具箱（仅本人鉴权可用）</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <span style="font-size:.84rem;font-weight:700">⚙️ AI 教练引擎与工具箱</span>
+            <span id="alModalEngineSlot"></span>
+          </div>
           <div class="grid-2">
-            <button class="btn sm ghost full" id="alTestProvidersBtn" type="button">🧪 检测 AI 模型</button>
+            <button class="btn sm ghost full" id="alTestProvidersBtn" type="button">🧪 检测 3 家模型</button>
             <button class="btn sm secondary full" id="alTestRemindBtn" type="button">📧 测试保底邮件</button>
           </div>
           <div style="margin-top:8px">
@@ -69,7 +73,11 @@ export function openAuthModal(reason = "") {
     backdrop.querySelector("#alAuthClose").onclick = () => backdrop.remove();
     backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
 
-    async function callWorkerTool(path, btn, label) {
+    mountEngineSelect(backdrop.querySelector("#alModalEngineSlot"), {
+      onChange: (p) => showToast(`已切换默认 AI 引擎：${p}`)
+    });
+
+    async function callWorkerTool(path, btn, label, bodyObj = null) {
       const out = backdrop.querySelector("#alToolResult");
       btn.disabled = true;
       btn.textContent = "执行中…";
@@ -78,7 +86,11 @@ export function openAuthModal(reason = "") {
         const token = await getAccessToken();
         const resp = await fetch(`${getApiBase()}${path}`, {
           method: "POST",
-          headers: { Authorization: `Bearer ${token}` }
+          headers: {
+            Authorization: `Bearer ${token}`,
+            ...(bodyObj ? { "Content-Type": "application/json" } : {})
+          },
+          body: bodyObj ? JSON.stringify(bodyObj) : undefined
         });
         const data = await resp.json().catch(() => ({}));
         out.textContent = `HTTP ${resp.status}: ${JSON.stringify(data)}`;
@@ -92,11 +104,11 @@ export function openAuthModal(reason = "") {
     }
 
     backdrop.querySelector("#alTestProvidersBtn").onclick = (e) =>
-      callWorkerTool("/api/coach/test-providers", e.currentTarget, "🧪 检测 AI 模型");
+      callWorkerTool("/api/coach/test-providers", e.currentTarget, "🧪 检测 3 家模型");
     backdrop.querySelector("#alTestRemindBtn").onclick = (e) =>
       callWorkerTool("/api/test-reminder", e.currentTarget, "📧 测试保底邮件");
     backdrop.querySelector("#alTestMorningBtn").onclick = (e) =>
-      callWorkerTool("/api/test-morning", e.currentTarget, "⚡ 手动触发今日自适应出题");
+      callWorkerTool("/api/test-morning", e.currentTarget, "⚡ 手动触发今日自适应出题", { provider: getPreferredProvider() });
     backdrop.querySelector("#alLogoutBtn").onclick = async () => {
       await signOut();
       backdrop.remove();

@@ -21,7 +21,8 @@
 //  - 10 23 * * * (北京 07:10)  -> 动态自适应晨间出题（听读同主题联动 + 14 天双去重 + R2 TTS + 单 Commit）
 //  - 30 12 * * 0 (北京周日20:30)-> 每周自动生成一次 AI 教练周报并写入 coach_reports
 
-import { SYSTEM_MISSION, getProviderConfig, callLlm, probeAllProviders } from "./llm.js";
+import { CURRENT_GOAL_FOCUS, getProviderConfig, callLlm, probeAllProviders } from "./llm.js";
+const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
 
 const ALLOWED_ORIGINS = new Set([
   "https://learn.xiaohaixiong.com",
@@ -604,8 +605,10 @@ async function handleExplainMistake(req, env) {
 学员${mode === "shadowing" ? "跟读转写" : "听写结果"}：${actual || "(未写/未识别)"}
 错词明细：${JSON.stringify((body?.mistakes || []).slice(0, 6))}`;
 
+  const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
     tier: "fast",
+    preferredProvider,
     system: sys,
     user: userMsg,
     jsonMode: true,
@@ -657,8 +660,10 @@ async function handleSpeakingPrompt(req, env) {
 尽量自然融入学员最近 1-2 个真实待巩固词汇：${targetSample.join(", ") || "deadline, figure out, reliable"}
 避免重复最近练过的题目：${profile.recentSpeakingTopics.join(" | ") || "无"}`;
 
+  const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
     tier: "fast",
+    preferredProvider,
     system: sys,
     user: userMsg,
     jsonMode: true,
@@ -717,8 +722,10 @@ async function handleSpeakingEval(req, env) {
 学员口语转写：
 ${transcript}`;
 
+  const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
     tier: "deep",
+    preferredProvider,
     system: sys,
     user: userMsg,
     jsonMode: true,
@@ -795,8 +802,10 @@ async function handleWritingEval(req, env) {
 学员英文：
 ${userText}`;
 
+  const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
     tier: wordCount > 55 ? "deep" : "fast",
+    preferredProvider,
     system: sys,
     user: userMsg,
     jsonMode: true,
@@ -861,8 +870,10 @@ async function handleAnalyzeSentence(req, env) {
   }
 }`;
 
+  const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
     tier: "fast",
+    preferredProvider,
     system: sys,
     user: `${title ? `文章标题：${title}\n` : ""}待拆解句子：\n${sentence}`,
     jsonMode: true,
@@ -962,7 +973,7 @@ async function ghApi(env, path, { method = "GET", body = null } = {}) {
   return resp.json();
 }
 
-async function runMorningContentPipeline(env, { force = false } = {}) {
+async function runMorningContentPipeline(env, { force = false, preferredProvider = "" } = {}) {
   const missing = [];
   if (!env.GITHUB_PAT) missing.push("GITHUB_PAT");
   if (!env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
@@ -1027,6 +1038,7 @@ Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences,
 
   const drillOut = await callLlm(env, {
     tier: "deep",
+    preferredProvider,
     system: "You are a precise IELTS 7.0 listening coach. Output ONLY strict valid JSON matching the requested schema.",
     user: drillPrompt,
     jsonMode: true,
@@ -1142,6 +1154,7 @@ Requirements: 3-4 sections, 20-28 vocab entries (at least 7 multi-word phrases w
 
     const readOut = await callLlm(env, {
       tier: "deep",
+      preferredProvider,
       system: "You are a precise IELTS & engineering English reading coach. Output ONLY strict valid JSON.",
       user: readPrompt,
       jsonMode: true,
@@ -1203,8 +1216,9 @@ export default {
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v3.5",
-        mission: SYSTEM_MISSION,
+        version: "v3.5.1",
+        defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
+        focus: SYSTEM_MISSION,
         today: shanghaiToday(),
         configured: {
           authCheck: !!env.SUPABASE_ANON_KEY,
@@ -1212,15 +1226,16 @@ export default {
           resend: !!(env.RESEND_API_KEY && env.REMINDER_TO_EMAIL),
           telegram: !!(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),
           githubPush: !!env.GITHUB_PAT,
-          openrouter: pcfg.openrouter.enabled,
-          openai: pcfg.openai.enabled,
           gemini: pcfg.gemini.enabled,
+          openai: pcfg.openai.enabled,
+          openrouter: pcfg.openrouter.enabled,
           workersAi: pcfg.workersAi.enabled
         },
         models: {
-          openrouter: pcfg.openrouter.deep[0],
-          openai: pcfg.openai.deep[0],
-          gemini: pcfg.gemini.fast[0]
+          gemini: `${pcfg.gemini.models[0]} (${pcfg.gemini.thinkingLevel})`,
+          openai: pcfg.openai.models[0],
+          openrouter: pcfg.openrouter.models[0],
+          workersAi: pcfg.workersAi.models[0]
         }
       });
     }
@@ -1278,7 +1293,11 @@ export default {
       const user = await verifySupabaseJwt(req, env);
       if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
       try {
-        const res = await runMorningContentPipeline(env, { force: true });
+        const body = await req.json().catch(() => ({}));
+        const res = await runMorningContentPipeline(env, {
+          force: true,
+          preferredProvider: String(body?.provider || "")
+        });
         return jsonResp(req, res, res.ok ? 200 : 500);
       } catch (e) {
         return jsonResp(req, { ok: false, error: e.message || String(e) }, 500);
