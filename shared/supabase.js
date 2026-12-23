@@ -27,10 +27,8 @@ export function isMissingTableError(err) {
 
 async function buildHeaders(extra = {}, { forceRefresh = false, json = true } = {}) {
   const token = await getAccessToken({ forceRefresh });
-  const h = {
-    apikey: SUPABASE_KEY,
-    Authorization: `Bearer ${token || SUPABASE_KEY}`
-  };
+  const h = { apikey: SUPABASE_KEY };
+  if (token) h.Authorization = `Bearer ${token}`;
   if (json) h["Content-Type"] = "application/json";
   return Object.assign(h, extra);
 }

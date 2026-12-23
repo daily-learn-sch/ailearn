@@ -104,14 +104,21 @@ async function handleTranscribe(req, env) {
   return jsonResp(req, { ok: true, text });
 }
 
+function sbAdminHeaders(env, extra = {}) {
+  const key = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const h = { apikey: key };
+  // 新版 sb_secret_* 非 JWT，PostgREST 必须只放 apikey，不可放 Authorization Bearer；旧版 JWT service_role 才带 Bearer
+  if (key && !key.startsWith("sb_secret_")) {
+    h.Authorization = `Bearer ${key}`;
+  }
+  return Object.assign(h, extra);
+}
+
 // ---------- Supabase Service Role 查询（仅服务端 Cron/管理操作使用） ----------
 async function sbAdminGet(env, table, query) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return [];
   const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${query}`, {
-    headers: {
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-    }
+    headers: sbAdminHeaders(env)
   });
   if (!resp.ok) return [];
   return resp.json().catch(() => []);
@@ -122,12 +129,10 @@ async function sbAdminUpsert(env, table, body, onConflict = "") {
   const q = onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : "";
   const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}${q}`, {
     method: "POST",
-    headers: {
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    headers: sbAdminHeaders(env, {
       "Content-Type": "application/json",
       Prefer: "resolution=merge-duplicates,return=minimal"
-    },
+    }),
     body: JSON.stringify(body)
   });
   return { ok: resp.ok, status: resp.status, text: resp.ok ? "" : await resp.text().catch(() => "") };
