@@ -1,0 +1,1 @@
+DO $$ DECLARE p RECORD; BEGIN FOR p IN SELECT policyname FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname NOT LIKE 'shadowing_owner_%' AND cmd IN ('INSERT','UPDATE','DELETE','ALL') LOOP EXECUTE format('DROP POLICY IF EXISTS %I ON storage.objects', p.policyname); END LOOP; END $$;
