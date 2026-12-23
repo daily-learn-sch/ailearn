@@ -195,19 +195,37 @@ async function callGemini({ apiKey, model, messages, jsonMode, maxTokens, temper
     body.systemInstruction = { parts: [{ text: sysParts }] };
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const resp = await fetchWithTimeout(
-    url,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    },
-    timeoutMs
-  );
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => "");
-    throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 240)}`);
+  const isVertexExpress = apiKey.startsWith("AQ.");
+  const endpoints = isVertexExpress
+    ? [
+        `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(cleanModel)}:generateContent`,
+        `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${encodeURIComponent(cleanModel)}:generateContent`
+      ]
+    : [
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
+      ];
+
+  let resp = null;
+  let lastErrText = "";
+  for (const url of endpoints) {
+    resp = await fetchWithTimeout(
+      url,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(isVertexExpress ? { "x-goog-api-key": apiKey } : {})
+        },
+        body: JSON.stringify(body)
+      },
+      timeoutMs
+    );
+    if (resp.ok) break;
+    lastErrText = await resp.text().catch(() => "");
+    if (!isVertexExpress || resp.status === 401 || resp.status === 403) break;
+  }
+  if (!resp || !resp.ok) {
+    throw new Error(`HTTP ${resp ? resp.status : 0}: ${lastErrText.slice(0, 240)}`);
   }
   const data = await resp.json();
   const parts = data?.candidates?.[0]?.content?.parts || [];
