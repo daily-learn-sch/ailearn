@@ -195,37 +195,46 @@ async function callGemini({ apiKey, model, messages, jsonMode, maxTokens, temper
     body.systemInstruction = { parts: [{ text: sysParts }] };
   }
 
-  const isVertexExpress = apiKey.startsWith("AQ.");
-  const endpoints = isVertexExpress
+  const isAqKey = apiKey.startsWith("AQ.");
+  const endpoints = isAqKey
     ? [
-        `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(cleanModel)}:generateContent`,
-        `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${encodeURIComponent(cleanModel)}:generateContent`
+        {
+          name: "ai-studio",
+          url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`,
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+        },
+        {
+          name: "vertex-express",
+          url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(cleanModel)}:generateContent`,
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+        }
       ]
     : [
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
+        {
+          name: "ai-studio",
+          url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`,
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+        }
       ];
 
   let resp = null;
-  let lastErrText = "";
-  for (const url of endpoints) {
+  const errParts = [];
+  for (const ep of endpoints) {
     resp = await fetchWithTimeout(
-      url,
+      ep.url,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(isVertexExpress ? { "x-goog-api-key": apiKey } : {})
-        },
+        headers: ep.headers,
         body: JSON.stringify(body)
       },
       timeoutMs
     );
     if (resp.ok) break;
-    lastErrText = await resp.text().catch(() => "");
-    if (!isVertexExpress || resp.status === 401 || resp.status === 403) break;
+    const errText = await resp.text().catch(() => "");
+    errParts.push(`${ep.name} HTTP ${resp.status}: ${errText.replace(/\s+/g, " ").slice(0, 260)}`);
   }
   if (!resp || !resp.ok) {
-    throw new Error(`HTTP ${resp ? resp.status : 0}: ${lastErrText.slice(0, 240)}`);
+    throw new Error(`[len=${apiKey.length},prefix=${apiKey.slice(0, 3)}] ${errParts.join(" || ")}`);
   }
   const data = await resp.json();
   const parts = data?.candidates?.[0]?.content?.parts || [];
@@ -415,7 +424,7 @@ export async function probeAllProviders(env) {
         results[p] = {
           configured: true,
           ok: false,
-          error: String(e.message || e).slice(0, 220)
+          error: String(e.message || e).slice(0, 420)
         };
       }
     })
