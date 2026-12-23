@@ -61,6 +61,37 @@
   background: var(--danger);
   animation: pulseRec 1.2s ease-in-out infinite;
 }
+.mic-bar-wrap {
+  width: min(100%, 300px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.mic-meter {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.mic-meter > span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #f59e0b);
+  transition: width 0.08s linear;
+}
+.mic-select-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
 @keyframes pulseRec {
   0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
   50% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
@@ -139,7 +170,17 @@
     </div>
 
     <div class="rec-stage">
+      <div class="mic-select-row">
+        <span>🎙️ 麦克风：</span>
+        <select class="ai-engine-select compact" id="micSelect" aria-label="选择麦克风" style="max-width:240px">
+          <option value="">系统默认麦克风</option>
+        </select>
+      </div>
       <button type="button" class="btn rec-big" id="btnSpeakRec">🎤 点击开始录音</button>
+      <div class="mic-bar-wrap hidden" id="micMeterWrap">
+        <div class="mic-meter"><span id="micMeterFill"></span></div>
+        <div class="muted" id="micLiveLabel" style="font-size:.76rem"></div>
+      </div>
       <div class="muted" id="recHint" style="font-size:.84rem">按下即可开口说，说完点停止，系统自动调用 Whisper 秒速转成文字。</div>
       <div class="btn-row hidden" id="recActions">
         <button type="button" class="btn sm secondary" id="btnReplayMine">▶ 回放我的录音</button>
@@ -180,7 +221,7 @@ import { sbGet, sbUploadStorage } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin, loadReviewDeck } from "../shared/srs.js";
 import {
   REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
-  canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
+  isIOSDevice, canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
 } from "../shared/audio-guard.js";
 import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from "../shared/coach.js";
@@ -241,6 +282,87 @@ let currentCat = "auto";
 let currentPrompt = null;
 let recState = { recording: false, starting: false, gen: 0, blob: null, url: null, audio_url: null, seconds: 0 };
 let clockTimer = null;
+let meterRaf = null;
+let meterCtx = null;
+
+async function refreshMicDevices(preferredId = "") {
+  const sel = document.getElementById("micSelect");
+  if (!sel || !navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+    if (!devs.length) return;
+    const saved = preferredId || localStorage.getItem("ailearn_mic_device_id") || "";
+    // 默认避开易断连的 iPhone 连续互通麦克风，优先选 MacBook 内置麦
+    let autoPick = saved;
+    if (!autoPick) {
+      const builtin = devs.find((d) => /built-in|macbook|内置/i.test(d.label || ""));
+      if (builtin) autoPick = builtin.deviceId;
+    }
+    sel.innerHTML = `<option value="">系统默认麦克风</option>` + devs
+      .map((d, idx) => `<option value="${esc(d.deviceId)}">${esc(d.label || `麦克风 ${idx + 1}`)}</option>`)
+      .join("");
+    if (autoPick && devs.some((d) => d.deviceId === autoPick)) {
+      sel.value = autoPick;
+    }
+  } catch {}
+}
+
+document.getElementById("micSelect").onchange = (e) => {
+  try { localStorage.setItem("ailearn_mic_device_id", e.target.value || ""); } catch {}
+};
+
+function stopMicMeter() {
+  if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
+  if (meterCtx) { try { meterCtx.close(); } catch {} meterCtx = null; }
+  document.getElementById("micMeterWrap")?.classList.add("hidden");
+  const fill = document.getElementById("micMeterFill");
+  if (fill) fill.style.width = "0%";
+}
+
+function startMicMeter(stream, trackLabel) {
+  const wrap = document.getElementById("micMeterWrap");
+  const fill = document.getElementById("micMeterFill");
+  const lbl = document.getElementById("micLiveLabel");
+  const hint = document.getElementById("recHint");
+  wrap.classList.remove("hidden");
+  lbl.textContent = `当前收音设备：${trackLabel || "系统默认麦克风"}`;
+
+  // iOS Safari 保持 0945 零额外 AudioContext 护栏，仅桌面端开实时声波条与 4 秒无声预警
+  if (isIOSDevice()) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    meterCtx = new Ctx();
+    const src = meterCtx.createMediaStreamSource(stream);
+    const analyser = meterCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const data = new Uint8Array(analyser.fftSize);
+    let maxSeen = 0;
+    let warned = false;
+    const tStart = Date.now();
+    const tick = () => {
+      if (!recState.recording) return;
+      analyser.getByteTimeDomainData(data);
+      let peak = 0;
+      for (let k = 0; k < data.length; k++) {
+        const v = Math.abs(data[k] - 128) / 128;
+        if (v > peak) peak = v;
+      }
+      if (peak > maxSeen) maxSeen = peak;
+      const pct = Math.min(100, Math.round(peak * 320));
+      fill.style.width = `${pct}%`;
+      if (!warned && Date.now() - tStart > 4000 && maxSeen < 0.015) {
+        warned = true;
+        hint.innerHTML = `<span style="color:var(--danger);font-weight:700">⚠️ 已录音 4 秒但几乎没收到声音！（当前麦：${esc(trackLabel || "未知")}）——请先点停止，在上方切换为 MacBook 内置麦克风，别白说！</span>`;
+      } else if (warned && peak >= 0.03) {
+        hint.textContent = "🎙️ 已检测到清晰人声，继续自然说完就行！";
+      }
+      meterRaf = requestAnimationFrame(tick);
+    };
+    meterRaf = requestAnimationFrame(tick);
+  } catch {}
+}
 
 function renderPrompt(p) {
   currentPrompt = p;
@@ -323,6 +445,7 @@ function stopClock() {
 }
 function cleanupMic() {
   stopClock();
+  stopMicMeter();
   recState.recording = false;
   recState.starting = false;
   releaseOwnedStream(recState);
@@ -364,17 +487,30 @@ async function startOrStopRec() {
   hint.textContent = "正在等待麦克风就绪…";
 
   let stream;
+  const pickedMicId = document.getElementById("micSelect")?.value || "";
+  const audioConstraints = {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+    ...(pickedMicId ? { deviceId: { exact: pickedMicId } } : {})
+  };
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-    });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
   } catch {
-    recState.starting = false;
-    btn.disabled = false;
-    btn.textContent = "🎤 点击开始录音";
-    hint.textContent = "⚠️ 无法访问麦克风，请允许权限或直接在下方手打英文试答。";
-    return;
+    // 若指定设备已断连（如 iPhone 连续互通麦），自动回退系统默认麦
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+    } catch {
+      recState.starting = false;
+      btn.disabled = false;
+      btn.textContent = "🎤 点击开始录音";
+      hint.textContent = "⚠️ 无法访问麦克风，请允许权限或直接在下方手打英文试答。";
+      return;
+    }
   }
+  refreshMicDevices(pickedMicId);
   if (recState.gen !== gen) { releaseOwnedStream(null, stream); return; }
   recState.stream = stream;
   const track = stream.getAudioTracks()[0];
@@ -444,7 +580,11 @@ async function startOrStopRec() {
   btn.disabled = false;
   btn.textContent = "⏹ 说完了，停止并转写";
   btn.classList.add("recording");
-  hint.textContent = "🎙️ 录音中… 不用追求完美，顺着上面 3 个思路说完就行（建议 30–60 秒）";
+  const trackLabel = (track && track.label) || "";
+  hint.textContent = /iphone/i.test(trackLabel)
+    ? `⚠️ 当前连的是「${trackLabel}」（连续互通麦易断连静音），如音量条不动请换 MacBook 内置麦！`
+    : "🎙️ 录音中… 看到绿条随声音跳动即收音正常（建议 30–60 秒）";
+  startMicMeter(stream, trackLabel);
 
   document.getElementById("recClock").textContent = "00:00";
   clockTimer = setInterval(() => {
@@ -458,6 +598,7 @@ function stopRec() {
   if (!recState.recording) return;
   recState.recording = false;
   stopClock();
+  stopMicMeter();
   recState.seconds = recState.recStart ? (Date.now() - recState.recStart) / 1000 : 0;
   const btn = document.getElementById("btnSpeakRec");
   btn.disabled = true;
@@ -481,7 +622,16 @@ async function finalizeRec(gen, chunks, mime) {
   btn.textContent = "🎤 重新录音";
 
   if (!info.ok || !blob.size) {
-    hint.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}</span>`;
+    // 即使音量偏低，只要录到了字节也保留回放和手动强制转写入口，不让用户白录！
+    if (blob.size > 1200) {
+      recState.blob = blob;
+      recState.seconds = Math.round(info.sec || recState.seconds || 0);
+      recState.url = URL.createObjectURL(blob);
+      document.getElementById("recActions").classList.remove("hidden");
+      hint.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}（可点下方「▶ 回放我的录音」自查或点「⚡ 重新转写」强试；Mac 上请检查上方麦克风是否误连了 iPhone）</span>`;
+    } else {
+      hint.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}</span>`;
+    }
     return;
   }
   recState.blob = blob;
@@ -682,6 +832,7 @@ async function init() {
     }
   } catch {}
   renderPrompt(starter);
+  refreshMicDevices();
   loadHistory();
 }
 
