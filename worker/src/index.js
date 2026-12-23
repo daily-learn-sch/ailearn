@@ -41,6 +41,7 @@ function corsHeaders(req) {
     "Access-Control-Allow-Origin": allow,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Expose-Headers": "X-TTS-Engine",
     Vary: "Origin"
   };
 }
@@ -370,14 +371,113 @@ async function collectLearnerProfile(env) {
   };
 }
 
-// ---------- 音频工具（Deepgram Aura TTS + Whisper ASR） ----------
-async function synthesizeAudioBytes(env, text, speaker = "asteria") {
-  const audioResp = await env.AI.run(
-    "@cf/deepgram/aura-1",
-    { text, speaker, encoding: "mp3" },
-    { returnRawResponse: true }
-  );
+// ---------- 音频工具（真人级 Gemini TTS -> Deepgram Aura-2 -> Aura-1 + Whisper ASR） ----------
+function base64ToUint8Array(b64) {
+  const bin = atob(String(b64 || "").replace(/\s+/g, ""));
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
 
+function wrapPcm16ToWav(pcmBytes, sampleRate = 24000, channels = 1) {
+  const dataLen = pcmBytes.byteLength;
+  const buf = new ArrayBuffer(44 + dataLen);
+  const v = new DataView(buf);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF");
+  v.setUint32(4, 36 + dataLen, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, channels, true);
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * channels * 2, true);
+  v.setUint16(32, channels * 2, true);
+  v.setUint16(34, 16, true);
+  writeStr(36, "data");
+  v.setUint32(40, dataLen, true);
+  new Uint8Array(buf, 44).set(pcmBytes);
+  return buf;
+}
+
+async function synthesizeGeminiHumanTts(env, text, voiceName = "Kore") {
+  const apiKey = String(env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) throw new Error("no gemini key");
+  const models = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"];
+  const body = {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: `Speak the following English aloud naturally like a warm, clear native English speaker and IELTS coach, with authentic rhythm and subtle pauses. Read ONLY the text verbatim:\n\n${text}`
+          }
+        ]
+      }
+    ],
+    generationConfig: {
+      responseModalities: ["AUDIO"],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: { voiceName }
+        }
+      }
+    }
+  };
+
+  let lastErr = "gemini tts failed";
+  for (const model of models) {
+    const eps = apiKey.startsWith("AQ.")
+      ? [
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent`
+        ]
+      : [`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`];
+
+    for (const url of eps) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 22000);
+      try {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify(body),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (!resp.ok) {
+          lastErr = `${model} HTTP ${resp.status}`;
+          continue;
+        }
+        const data = await resp.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const audioPart = parts.find((p) => p?.inlineData?.data);
+        if (!audioPart) continue;
+        const mime = String(audioPart.inlineData.mimeType || "audio/L16;codec=pcm;rate=24000");
+        const raw = base64ToUint8Array(audioPart.inlineData.data);
+        if (raw.byteLength < 1000) continue;
+
+        if (/mpeg|mp3|wav|ogg/i.test(mime)) {
+          return { bytes: raw.buffer, contentType: mime.split(";")[0], engine: `gemini/${model}` };
+        }
+        const mRate = mime.match(/rate=(\d+)/i);
+        const rate = mRate ? Number(mRate[1]) : 24000;
+        return {
+          bytes: wrapPcm16ToWav(raw, rate, 1),
+          contentType: "audio/wav",
+          engine: `gemini/${model}`
+        };
+      } catch (e) {
+        clearTimeout(timer);
+        lastErr = String(e.message || e);
+      }
+    }
+  }
+  throw new Error(lastErr);
+}
+
+async function extractWorkersAiAudio(audioResp) {
   let bytes;
   if (audioResp instanceof Response) {
     if (!audioResp.ok) throw new Error(`TTS HTTP ${audioResp.status}`);
@@ -389,29 +489,56 @@ async function synthesizeAudioBytes(env, text, speaker = "asteria") {
   } else if (ArrayBuffer.isView(audioResp)) {
     bytes = audioResp.buffer.slice(audioResp.byteOffset, audioResp.byteOffset + audioResp.byteLength);
   } else if (audioResp && typeof audioResp.audio === "string") {
-    const bin = atob(audioResp.audio);
-    const u8 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    bytes = u8.buffer;
+    bytes = base64ToUint8Array(audioResp.audio).buffer;
   } else {
     throw new Error("unexpected TTS output format");
   }
-
   if (!bytes || bytes.byteLength < 1200) {
     throw new Error(`TTS audio too small (${bytes ? bytes.byteLength : 0} bytes)`);
   }
   return bytes;
 }
 
+async function synthesizeWorkersMp3(env, text, speaker = "thalia") {
+  // 优先二代自然美式人声 Aura-2，不可用时无缝回落 Aura-1
+  try {
+    const r2 = await env.AI.run(
+      "@cf/deepgram/aura-2-en",
+      { text, speaker: speaker === "asteria" ? "thalia" : speaker, encoding: "mp3" },
+      { returnRawResponse: true }
+    );
+    const bytes = await extractWorkersAiAudio(r2);
+    return { bytes, contentType: "audio/mpeg", engine: "deepgram/aura-2-en" };
+  } catch {
+    const r1 = await env.AI.run(
+      "@cf/deepgram/aura-1",
+      { text, speaker: "asteria", encoding: "mp3" },
+      { returnRawResponse: true }
+    );
+    const bytes = await extractWorkersAiAudio(r1);
+    return { bytes, contentType: "audio/mpeg", engine: "deepgram/aura-1" };
+  }
+}
+
+async function synthesizeHumanTts(env, text, { preferMp3 = false, voice = "Kore" } = {}) {
+  if (!preferMp3 && env.GEMINI_API_KEY) {
+    try {
+      return await synthesizeGeminiHumanTts(env, text, voice);
+    } catch {}
+  }
+  return synthesizeWorkersMp3(env, text, "thalia");
+}
+
 async function synthesizeToR2(env, text, key) {
-  const bytes = await synthesizeAudioBytes(env, text, "asteria");
-  await env.AUDIO_BUCKET.put(key, bytes, {
+  // R2 精听文件使用体积轻巧的 MP3（优先二代更自然的 Aura-2-en）
+  const out = await synthesizeWorkersMp3(env, text, "thalia");
+  await env.AUDIO_BUCKET.put(key, out.bytes, {
     httpMetadata: {
       contentType: "audio/mpeg",
       cacheControl: "public, max-age=31536000, immutable"
     }
   });
-  return { url: `${env.R2_PUBLIC_BASE}/${key}`, bytes: bytes.byteLength };
+  return { url: `${env.R2_PUBLIC_BASE}/${key}`, bytes: out.bytes.byteLength, engine: out.engine };
 }
 
 async function handleTranscribe(req, env) {
@@ -450,13 +577,14 @@ async function handleTts(req, env) {
   const body = await req.json().catch(() => null);
   const text = String(body?.text || "").trim().slice(0, 950);
   if (!text) return jsonResp(req, { ok: false, error: "missing text" }, 400);
-  const speaker = String(body?.speaker || "asteria").slice(0, 32);
+  const voice = String(body?.voice || "Kore").slice(0, 32);
   try {
-    const bytes = await synthesizeAudioBytes(env, text, speaker);
-    return new Response(bytes, {
+    const out = await synthesizeHumanTts(env, text, { preferMp3: false, voice });
+    return new Response(out.bytes, {
       status: 200,
       headers: {
-        "Content-Type": "audio/mpeg",
+        "Content-Type": out.contentType,
+        "X-TTS-Engine": out.engine,
         "Cache-Control": "private, max-age=3600",
         ...corsHeaders(req)
       }

@@ -110,19 +110,20 @@ export function formatModelBadge(provider, model, latencyMs = 0) {
   return latencyMs > 0 ? `${base} · ${(latencyMs / 1000).toFixed(1)}s` : base;
 }
 
-export async function playCoachTts(text, { rate = 1.0, onState } = {}) {
+export async function playCoachTts(text, { rate = 1.0, onState, onFallback } = {}) {
   const clean = String(text || "").trim();
   if (!clean) return false;
   pauseAllPageAudio(activeCoachAudio);
 
   const key = clean.slice(0, 400);
   let url = ttsCache.get(key);
-  if (!url && isSignedIn() && getApiBase()) {
+  let signed = isSignedIn();
+  if (!url && signed && getApiBase()) {
     try {
       onState?.("loading");
       const token = await getAccessToken();
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 16000);
+      const timer = setTimeout(() => ctrl.abort(), 24000);
       const resp = await fetch(`${getApiBase()}/api/tts`, {
         method: "POST",
         headers: {
@@ -156,6 +157,7 @@ export async function playCoachTts(text, { rate = 1.0, onState } = {}) {
     } catch {}
   }
 
+  onFallback?.(signed ? "offline" : "unauthenticated");
   onState?.("playing");
   const ok = speakEnglish(clean, Math.min(1.1, Math.max(0.75, rate * 0.92)));
   setTimeout(() => onState?.("idle"), 1500);

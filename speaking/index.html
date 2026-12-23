@@ -299,7 +299,21 @@ document.querySelectorAll("#catRow [data-cat]").forEach((b) => {
 });
 document.getElementById("btnNextPrompt").onclick = () => fetchAiPrompt(currentCat);
 document.getElementById("btnPlayPrompt").onclick = () => {
-  if (currentPrompt?.prompt_en) playCoachTts(currentPrompt.prompt_en, { rate: 0.95 });
+  if (!currentPrompt?.prompt_en) return;
+  const btn = document.getElementById("btnPlayPrompt");
+  playCoachTts(currentPrompt.prompt_en, {
+    rate: 0.96,
+    onState: (s) => {
+      if (s === "loading") btn.textContent = "⏳ 合成人声…";
+      else if (s === "playing") btn.textContent = "🔊 播放中…";
+      else btn.textContent = "🔊 听题干";
+    },
+    onFallback: (why) => {
+      if (why === "unauthenticated") {
+        showToast("当前未登录，已临时用系统机械音；点右上角「登录」即可听真人级高清 AI 原声", 4200);
+      }
+    }
+  });
 };
 
 // ---------- 0945 iPhone 录音护栏 ----------
@@ -596,8 +610,19 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
 
     const slowBtn = document.getElementById("btnPlayBand7Slow");
     const normBtn = document.getElementById("btnPlayBand7");
-    if (slowBtn) slowBtn.onclick = () => playCoachTts(fb.band7_rewrite, { rate: 0.85 });
-    if (normBtn) normBtn.onclick = () => playCoachTts(fb.band7_rewrite, { rate: 1.0 });
+    const bindTtsBtn = (el, rate, idleLabel) => {
+      if (!el) return;
+      el.onclick = () => playCoachTts(fb.band7_rewrite, {
+        rate,
+        onState: (s) => {
+          if (s === "loading") el.textContent = "⏳ 合成人声…";
+          else if (s === "playing") el.textContent = "🔊 播放中…";
+          else el.textContent = idleLabel;
+        }
+      });
+    };
+    bindTtsBtn(slowBtn, 0.85, "🔊 0.85x 慢听");
+    bindTtsBtn(normBtn, 1.0, "▶ 原声示范");
     card.querySelectorAll(".add-phrase").forEach((b) => {
       b.onclick = async () => {
         const ph = phrases[Number(b.dataset.idx)];
