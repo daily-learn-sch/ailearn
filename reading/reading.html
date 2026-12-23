@@ -34,8 +34,24 @@
 .sec p .w.phrase { border-bottom: 2px solid var(--accent); background: var(--accent-soft); padding: 0 3px; }
 .sec p .w.marked, .sec p .w.phrase.marked { background: #fef08a; border-bottom: 2px solid #eab308; }
 .sec p .sent.marked { background: #fef9c3; border-radius: 4px; }
-.sent-mark { background: none; border: none; cursor: pointer; font-size: 0.72rem; opacity: 0.35; padding: 0 2px; }
-.sent-mark.on, .sent-mark:hover { opacity: 1; }
+.sent-mark, .sent-ai { background: none; border: none; cursor: pointer; font-size: 0.74rem; opacity: 0.42; padding: 0 2px; }
+.sent-mark.on, .sent-mark:hover, .sent-ai:hover { opacity: 1; }
+#sentModal {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
+  width: min(94vw, 600px);
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid #b7e2ce;
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: var(--shadow-lg);
+  z-index: 65;
+}
 #lookup {
   position: fixed;
   left: 50%;
@@ -90,7 +106,7 @@
 <main class="al-main">
   <div class="al-page-head">
     <h1>📖 阅读训练</h1>
-    <p class="sub">离线点词发音 · 词组高亮 · 重点词直通错词本 · 随时测试打卡（已取消 30 分钟硬锁）</p>
+    <p class="sub">离线点词发音 · 词组高亮 · 句尾 🔍 一键 AI 拆长难句 · 重点词直通错词本</p>
   </div>
 
   <!-- 正向沉浸计时卡 -->
@@ -171,6 +187,18 @@
   </section>
 </main>
 
+<!-- AI 长难句拆解弹层 -->
+<div id="sentModal" class="hidden">
+  <div class="card-head" style="margin-bottom:8px">
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <b>🔍 AI 长难句拆解</b>
+      <span class="ai-model-tag hidden" id="sentAiTag"></span>
+    </div>
+    <button type="button" class="btn sm secondary" id="sentModalClose">关闭</button>
+  </div>
+  <div id="sentModalBody" class="muted">分析中…</div>
+</div>
+
 <!-- 离线查词 + 发音 + 加错词本弹层 -->
 <div id="lookup" class="hidden">
   <button class="lx" id="lookupClose" type="button" aria-label="关闭">×</button>
@@ -191,6 +219,7 @@ import { sbGet, sbPost, sbUpsert } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { speakEnglish } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
+import { callCoachApi, formatModelBadge, playCoachTts } from "../shared/coach.js";
 
 mountShell({ active: "reading", subtitle: "阅读" });
 
@@ -216,7 +245,7 @@ function cleanWord(w) {
   return String(w || "").toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, "");
 }
 function normText(s) {
-  return String(s == null ? "" : s).replace(/📌/g, "").replace(/\s+/g, " ").trim();
+  return String(s == null ? "" : s).replace(/[📌🔍]/g, "").replace(/\s+/g, " ").trim();
 }
 function timerKey() {
   return article ? `reading_timer:${article.id}:${article.read_date || shanghaiToday()}` : null;
@@ -360,7 +389,7 @@ function wordSpans(text) {
 
 function paraHtml(p) {
   return splitSentences(p)
-    .map((s) => `<span class="sent">${wordSpans(s)}<button class="sent-mark" type="button" title="标为重点句">📌</button></span>`)
+    .map((s) => `<span class="sent">${wordSpans(s)}<button class="sent-mark" type="button" title="标为重点句">📌</button><button class="sent-ai" type="button" title="AI 拆解长难句">🔍</button></span>`)
     .join("");
 }
 
@@ -547,7 +576,63 @@ document.getElementById("lkMark").onclick = () => {
   if (lkCtx) toggleMark(lkCtx.kind, lkCtx.text);
 };
 document.getElementById("lookupClose").onclick = () => document.getElementById("lookup").classList.add("hidden");
+document.getElementById("sentModalClose").onclick = () => document.getElementById("sentModal").classList.add("hidden");
+
+async function analyzeSentenceWithAi(sentenceText) {
+  const clean = normText(sentenceText);
+  if (clean.length < 8) return;
+  document.getElementById("lookup").classList.add("hidden");
+  const modal = document.getElementById("sentModal");
+  const body = document.getElementById("sentModalBody");
+  const tag = document.getElementById("sentAiTag");
+  modal.classList.remove("hidden");
+  tag.classList.add("hidden");
+  body.innerHTML = `<div style="margin-bottom:8px;font-weight:600;color:var(--ink)">${esc(clean)}</div><div class="muted">🤖 AI 正在拆解主谓宾主干、从句结构与可复用句型…</div>`;
+  try {
+    const res = await callCoachApi("/api/coach/analyze-sentence", {
+      sentence: clean,
+      article_title: article ? article.title : ""
+    });
+    const a = res.analysis || {};
+    const clauses = Array.isArray(a.clauses) ? a.clauses : [];
+    const rp = a.reusable_pattern || {};
+    tag.textContent = formatModelBadge(res.provider, res.model);
+    tag.classList.remove("hidden");
+    body.innerHTML = `
+      <div style="padding:9px 11px;border-radius:10px;background:var(--brand-soft);color:var(--brand-ink);margin-bottom:10px">
+        <div style="font-size:.76rem;font-weight:700">🎯 核心主干（先看这一句就懂）</div>
+        <div style="font-weight:700;margin-top:2px">${esc(a.core_structure || clean)}</div>
+      </div>
+      ${clauses.length ? `
+        <div style="margin-bottom:10px">
+          <div style="font-size:.82rem;font-weight:700;margin-bottom:4px">🧩 意群切分</div>
+          ${clauses.map((c) => `<div style="padding:5px 0;border-bottom:1px dashed var(--line);font-size:.86rem"><b>${esc(c.text)}</b> <span class="badge gray" style="margin-left:4px">${esc(c.role_cn || "")}</span></div>`).join("")}
+        </div>` : ""}
+      ${a.translation_cn ? `<div style="margin-bottom:10px;font-size:.9rem"><b>💬 自然意译：</b>${esc(a.translation_cn)}</div>` : ""}
+      ${rp.template ? `
+        <div class="fix-item" style="border-left-color:var(--brand);margin-bottom:0">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <b>✍️ 可复用写作句型</b>
+            <button type="button" class="btn sm secondary" id="btnSpeakTpl">🔊 听例句</button>
+          </div>
+          <div style="font-weight:700;color:var(--brand-ink);margin-top:4px">${esc(rp.template)}</div>
+          ${rp.example_en ? `<div style="margin-top:4px;font-size:.86rem">${esc(rp.example_en)}</div>` : ""}
+          ${rp.note_cn ? `<div class="muted" style="font-size:.8rem;margin-top:2px">${esc(rp.note_cn)}</div>` : ""}
+        </div>` : ""}`;
+    const sp = document.getElementById("btnSpeakTpl");
+    if (sp && rp.example_en) sp.onclick = () => playCoachTts(rp.example_en, { rate: 0.95 });
+  } catch (e) {
+    body.innerHTML = `<div style="color:var(--danger)">${esc(e.message || "长难句拆解失败")}</div>`;
+  }
+}
+
 document.addEventListener("click", (e) => {
+  const sai = e.target.closest?.(".sent-ai");
+  if (sai) {
+    const sent = sai.closest(".sent");
+    if (sent) analyzeSentenceWithAi(sent.textContent);
+    return;
+  }
   const sm = e.target.closest?.(".sent-mark");
   if (sm) {
     const sent = sm.closest(".sent");
@@ -562,6 +647,10 @@ document.addEventListener("click", (e) => {
   const box = document.getElementById("lookup");
   if (!box.classList.contains("hidden") && !e.target.closest?.("#lookup")) {
     box.classList.add("hidden");
+  }
+  const smodal = document.getElementById("sentModal");
+  if (!smodal.classList.contains("hidden") && !e.target.closest?.("#sentModal")) {
+    smodal.classList.add("hidden");
   }
 });
 

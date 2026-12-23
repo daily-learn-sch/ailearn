@@ -220,6 +220,7 @@ import {
   inspectRecBlob, retryMsgText, enqueueOfflineRec, transcribeViaWorker
 } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
+import { callCoachApi, formatModelBadge } from "../shared/coach.js";
 
 mountShell({ active: "listening", subtitle: "精听" });
 
@@ -616,17 +617,60 @@ function advanceOrFinish() {
   }
 }
 
-function renderGradeFeedback(targetId, scored, expected) {
+function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes }) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn sm ghost";
+  btn.style.marginTop = "10px";
+  btn.textContent = mode === "shadowing" ? "🤖 AI 纠音微点评" : "🤖 为什么这句没听清？";
+  const box = document.createElement("div");
+  containerEl.appendChild(btn);
+  containerEl.appendChild(box);
+  btn.onclick = async () => {
+    btn.disabled = true;
+    btn.textContent = "分析中…";
+    box.innerHTML = `<div class="ai-panel muted">🤖 AI 正在分析连读、弱读与错因…</div>`;
+    try {
+      const res = await callCoachApi("/api/coach/explain-mistake", {
+        mode,
+        expected,
+        actual,
+        mistakes: (mistakes || []).slice(0, 6)
+      });
+      box.innerHTML = `
+        <div class="ai-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+            <span class="badge amber">🔍 ${esc(res.root_cause_tag || "听辨微解析")}</span>
+            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model))}</span>
+          </div>
+          <div>${esc(res.why_cn || "")}</div>
+          ${res.linking_tip ? `<div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:#fff;border:1px dashed #b7e2ce;font-size:.86rem"><b>🎧 连读/尾音拆解：</b>${esc(res.linking_tip)}</div>` : ""}
+          ${res.drill_10s ? `<div style="margin-top:6px;color:var(--brand-ink);font-weight:600;font-size:.86rem">⚡ 10 秒模仿口诀：${esc(res.drill_10s)}</div>` : ""}
+        </div>`;
+      btn.textContent = "🤖 已解析";
+    } catch (e) {
+      box.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "解析失败")}</div>`;
+      btn.disabled = false;
+      btn.textContent = "🤖 重试 AI 解析";
+    }
+  };
+}
+
+function renderGradeFeedback(targetId, scored, expected, actual = "") {
   const mistHtml = scored.mistakes.length
     ? `<ul class="mistake-ul">${scored.mistakes.slice(0, 6).map((m) => `<li>应为 <b>${esc(m.expected)}</b>，你选/写 <b>${esc(m.actual)}</b></li>`).join("")}</ul>`
     : `<div class="badge ok" style="margin-top:8px">🎉 本句全对！</div>`;
-  document.getElementById(targetId).innerHTML = `
+  const el = document.getElementById(targetId);
+  el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <b>本句得分：${scored.score} 分</b>
       <span class="muted" style="font-size:.8rem">看清错点再进下一句</span>
     </div>
     <div class="diff-box">${scored.html}</div>
     ${mistHtml}`;
+  if (scored.score < 100 || scored.mistakes.length > 0) {
+    renderAiMistakeTrigger(el, { mode: "dictation", expected, actual, mistakes: scored.mistakes });
+  }
 }
 
 // 模式 A 判分
@@ -651,7 +695,7 @@ document.getElementById("btnClozeAction").onclick = async () => {
   const scored = scoreText(s.text, built);
   senGraded = true;
   renderClozeUI();
-  renderGradeFeedback("clozeResult", scored, s.text);
+  renderGradeFeedback("clozeResult", scored, s.text, built);
   await saveDictationResult(senIdx, s.text, built, scored);
   document.getElementById("btnClozeAction").textContent =
     senIdx === drill.sentences.length - 1
@@ -679,7 +723,7 @@ document.getElementById("btnBlocksAction").onclick = async () => {
   const actual = blocksModel.picked.map((b) => b.text).join(" ");
   const scored = scoreText(s.text, actual);
   senGraded = true;
-  renderGradeFeedback("blocksResult", scored, s.text);
+  renderGradeFeedback("blocksResult", scored, s.text, actual);
   await saveDictationResult(senIdx, s.text, actual, scored);
   document.getElementById("btnBlocksAction").textContent =
     senIdx === drill.sentences.length - 1 ? "✅ 完成听写" : "下一句 →";
@@ -699,7 +743,7 @@ document.getElementById("btnSenAction").onclick = async () => {
   const s = drill.sentences[senIdx];
   const scored = scoreText(s.text, actual);
   senGraded = true;
-  renderGradeFeedback("senResult", scored, s.text);
+  renderGradeFeedback("senResult", scored, s.text, actual);
   await saveDictationResult(senIdx, s.text, actual, scored);
   document.getElementById("btnSenAction").textContent =
     senIdx === drill.sentences.length - 1 ? "✅ 完成听写" : "下一句 →";
@@ -730,7 +774,7 @@ document.getElementById("btnKeyCheck").onclick = async () => {
     }
     const s = drill.sentences[i];
     const scored = scoreText(s.text, actual);
-    renderGradeFeedback("keyRes" + i, scored, s.text);
+    renderGradeFeedback("keyRes" + i, scored, s.text, actual);
     await saveDictationResult(i, s.text, actual, scored);
   }
   finishDictationStep();
@@ -842,12 +886,16 @@ function renderShadowScore(i, saidText) {
   const scored = scoreText(s.text, saidText);
   const st = shRec[i] || (shRec[i] = {});
   st.result = scored;
-  document.getElementById("shScore" + i).innerHTML = `
+  const el = document.getElementById("shScore" + i);
+  el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <span class="badge ${scored.score >= 80 ? "ok" : "amber"}">跟读得分 ${scored.score} 分</span>
       <span class="muted" style="font-size:.78rem">识别：${esc(saidText)}</span>
     </div>
     <div class="diff-box">${scored.html}</div>`;
+  if (scored.score < 98 || scored.mistakes.length > 0) {
+    renderAiMistakeTrigger(el, { mode: "shadowing", expected: s.text, actual: saidText, mistakes: scored.mistakes });
+  }
 }
 
 async function toggleRec(i) {

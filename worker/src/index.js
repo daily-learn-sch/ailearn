@@ -1,9 +1,27 @@
-// AI Learn Cloudflare Worker:
-// 1) POST /api/transcribe    -> Workers AI Whisper 秒级跟读转写（2-4s，校验 Supabase Auth JWT）
-// 2) POST /api/test-reminder -> 鉴权手动验收晚间保底提醒
-// 3) POST /api/test-morning  -> 鉴权手动触发并验收晨间出题 + R2 TTS + 单 Commit 推送 + 阅读入库
-// 4) Cron 0 13 * * * (北京 21:00) -> 未完成今日 3 分钟保底时发 Resend 邮件 / Telegram 提醒
-// 5) Cron 10 23 * * * (北京 07:10) -> 读取真实 sentence_dictations + reading_marks 自动出题 + 音频直传 R2 + 单 Commit 推送 GitHub
+// AI Learn Cloudflare Worker v3.5（AI 私人教练版）
+// 核心使命：用 AI 教练替你做学习决策，把每天 3–15 分钟的碎片训练，稳步转化为 IELTS 7.0 与海外远程 Java 实战力。
+//
+// 路由总览（除 /api/health 外全部强制校验 Supabase Auth JWT）：
+//  1) GET  /api/health                -> 健康检查与多模型配置状态（绝不返回密钥）
+//  2) POST /api/transcribe            -> Workers AI Whisper 秒级录音转写（2–4s）
+//  3) POST /api/tts                   -> Workers AI Deepgram Aura 按需合成 MP3（用于 7.0 口语改写原声示范）
+//  4) POST /api/coach/diagnose        -> 读取全量学习数据 + Stage 1 毕业证据 -> 旗舰 AI 诊断与动态处方
+//  5) POST /api/coach/ask             -> 带着完整学习画像随时「问教练」
+//  6) POST /api/coach/explain-mistake -> 听写 / 跟读错句按需微解析（连读/弱读/-ed/10 秒口诀）
+//  7) POST /api/coach/speaking-prompt -> 结合当日主题与错词生成 60 秒微口语题（IELTS / 海外 Java 面试）
+//  8) POST /api/coach/speaking-eval   -> 雅思 4 维批改 + 中式表达纠偏 + Band 7.0 地道改写 + 入库打卡
+//  9) POST /api/coach/writing-eval    -> 错词造句微写作秒批 + Band 7.0 升级 + 入库打卡
+// 10) POST /api/coach/analyze-sentence-> 阅读页一键 AI 拆解长难句 + 可复用写作模板
+// 11) POST /api/coach/test-providers  -> 一键实测 OpenRouter / OpenAI / Gemini / Workers AI 连通性
+// 12) POST /api/test-reminder         -> 鉴权手动验收 21:00 保底提醒
+// 13) POST /api/test-morning          -> 鉴权手动触发自适应晨间出题 + R2 音频 + 单 Commit + 阅读入库
+//
+// Cron 定时任务：
+//  - 0 13 * * *  (北京 21:00)  -> 未完成今日打卡时发 Resend / Telegram 3 分钟保底提醒
+//  - 10 23 * * * (北京 07:10)  -> 动态自适应晨间出题（听读同主题联动 + 14 天双去重 + R2 TTS + 单 Commit）
+//  - 30 12 * * 0 (北京周日20:30)-> 每周自动生成一次 AI 教练周报并写入 coach_reports
+
+import { SYSTEM_MISSION, getProviderConfig, callLlm, probeAllProviders } from "./llm.js";
 
 const ALLOWED_ORIGINS = new Set([
   "https://learn.xiaohaixiong.com",
@@ -14,14 +32,15 @@ const ALLOWED_ORIGINS = new Set([
 
 function corsHeaders(req) {
   const origin = req.headers.get("Origin") || "";
-  const allow = ALLOWED_ORIGINS.has(origin) || /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin)
-    ? origin
-    : "https://learn.xiaohaixiong.com";
+  const allow =
+    ALLOWED_ORIGINS.has(origin) || /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin)
+      ? origin
+      : "https://learn.xiaohaixiong.com";
   return {
     "Access-Control-Allow-Origin": allow,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Vary": "Origin"
+    Vary: "Origin"
   };
 }
 
@@ -39,6 +58,13 @@ function shanghaiToday() {
     month: "2-digit",
     day: "2-digit"
   }).format(new Date());
+}
+
+function addDaysYmd(ymd, n) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + n);
+  return dt.toISOString().slice(0, 10);
 }
 
 function decodeBase64Utf8(b64) {
@@ -72,12 +98,325 @@ async function verifySupabaseJwt(req, env) {
   return resp.json().catch(() => null);
 }
 
-// ---------- 1. 秒级跟读转写 ----------
+function sbAdminHeaders(env, extra = {}) {
+  const key = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const h = { apikey: key };
+  if (key && !key.startsWith("sb_secret_")) {
+    h.Authorization = `Bearer ${key}`;
+  }
+  return Object.assign(h, extra);
+}
+
+async function sbAdminGet(env, table, query) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return [];
+  const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${query}`, {
+    headers: sbAdminHeaders(env)
+  });
+  if (!resp.ok) return [];
+  return resp.json().catch(() => []);
+}
+
+async function sbAdminInsert(env, table, body) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false, status: 0 };
+  const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}`, {
+    method: "POST",
+    headers: sbAdminHeaders(env, {
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    }),
+    body: JSON.stringify(body)
+  });
+  const text = await resp.text().catch(() => "");
+  let data = null;
+  try { data = JSON.parse(text); } catch {}
+  return { ok: resp.ok, status: resp.status, data, text };
+}
+
+async function sbAdminUpsert(env, table, body, onConflict = "") {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false, status: 0 };
+  const q = onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : "";
+  const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}${q}`, {
+    method: "POST",
+    headers: sbAdminHeaders(env, {
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=minimal"
+    }),
+    body: JSON.stringify(body)
+  });
+  return { ok: resp.ok, status: resp.status, text: resp.ok ? "" : await resp.text().catch(() => "") };
+}
+
+async function recordServerCheckin(env, { activity, seconds = 60, score = null, mode = "quick_3min" }) {
+  const today = shanghaiToday();
+  try {
+    const existing = await sbAdminGet(env, "daily_checkins", `checkin_date=eq.${today}&limit=1`);
+    const cur = existing[0] || {
+      checkin_date: today,
+      mode,
+      activities: [],
+      total_seconds: 0,
+      best_score: null
+    };
+    const acts = Array.isArray(cur.activities) ? [...cur.activities] : [];
+    if (activity && !acts.includes(activity)) acts.push(activity);
+    const totalSec = (cur.total_seconds || 0) + Math.max(20, Math.round(seconds || 60));
+    const bestScore =
+      score != null
+        ? cur.best_score != null
+          ? Math.max(cur.best_score, score)
+          : score
+        : cur.best_score;
+    await sbAdminUpsert(
+      env,
+      "daily_checkins",
+      {
+        checkin_date: today,
+        mode: totalSec >= 600 || cur.mode === "standard_15min" ? "standard_15min" : mode,
+        activities: acts,
+        total_seconds: totalSec,
+        best_score: bestScore,
+        updated_at: new Date().toISOString()
+      },
+      "checkin_date"
+    );
+  } catch {}
+}
+
+// ---------- 错题薄弱点归类（与前端 shared/config.js 同口径） ----------
+const WK_ARTICLES = new Set(["a", "an", "the"]);
+const WK_IRREG = new Set([
+  "went", "saw", "took", "got", "made", "came", "gave", "found", "thought", "told",
+  "said", "left", "felt", "knew", "heard", "began", "brought", "became", "ran", "sat",
+  "stood", "wrote", "was", "were", "had", "did", "lost", "woke", "slept", "kept",
+  "spent", "built", "sent", "paid", "met", "read", "grew", "drove", "spoke", "broke",
+  "chose", "forgot", "understood", "won", "held", "bought", "caught", "taught", "fell"
+]);
+const WK_PREPS = new Set([
+  "in", "on", "at", "to", "of", "for", "with", "from", "by", "about", "into", "over",
+  "under", "after", "before", "between", "through", "during", "behind", "near", "up", "down", "off", "out"
+]);
+
+function wkClassify(word) {
+  const w = String(word || "").toLowerCase().replace(/[^a-z']/g, "");
+  if (!w) return null;
+  if (WK_ARTICLES.has(w)) return "articles";
+  if (WK_IRREG.has(w) || (w.length > 3 && w.endsWith("ed") && !/^(bed|red|fed|led|wed|shed|fled|need|seed|feed|speed|bleed|breed|hundred)$/.test(w))) {
+    return "ed";
+  }
+  if (WK_PREPS.has(w)) return "prep";
+  if (w.length > 3 && w.endsWith("s") && !/(ss|us|is|as|os|this|was|has|his|its|yes|thus|plus)$/.test(w)) {
+    return "s";
+  }
+  return "content";
+}
+
+// ---------- 聚合真实学习画像 + 计算 Stage 1 毕业证据 + 自适应难度 ----------
+async function collectLearnerProfile(env) {
+  const today = shanghaiToday();
+  const d7 = addDaysYmd(today, -6);
+  const d14 = addDaysYmd(today, -13);
+
+  const [
+    drills,
+    sdRows,
+    readSess,
+    readMarks,
+    epSess,
+    srsRows,
+    checkins,
+    grammarRows,
+    speakRows,
+    writeRows
+  ] = await Promise.all([
+    sbAdminGet(env, "drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=25"),
+    sbAdminGet(env, "sentence_dictations", "select=drill_date,expected,actual,score,mistakes&order=drill_date.desc&limit=80"),
+    sbAdminGet(env, "reading_sessions", "select=article_id,read_date,total_seconds,quiz_score,passed&order=created_at.desc&limit=25"),
+    sbAdminGet(env, "reading_marks", "select=text,meaning,kind,marked,tap_count,read_date&marked=eq.true&order=created_at.desc&limit=25"),
+    sbAdminGet(env, "englishpod_sessions", "select=chapter,study_date,error_types&error_types=not.is.null&order=created_at.desc&limit=10"),
+    sbAdminGet(env, "vocab_srs", "select=term,due_date,lapses,reps,source&order=lapses.desc&limit=200"),
+    sbAdminGet(env, "daily_checkins", `checkin_date=gte.${d14}&order=checkin_date.desc&limit=20`),
+    sbAdminGet(env, "grammar_progress", "select=id,studied_page,reviewed_page,recent_results&limit=5"),
+    sbAdminGet(env, "speaking_sessions", "select=speak_date,category,prompt_en,band_est,seconds&order=created_at.desc&limit=15"),
+    sbAdminGet(env, "writing_drills", "select=write_date,target_words,score&order=created_at.desc&limit=15")
+  ]);
+
+  const dictScores = drills
+    .map((d) => Number(d?.modules?.dictation?.score))
+    .filter((n) => Number.isFinite(n));
+  const recent10 = dictScores.slice(0, 10);
+  const recent7 = dictScores.slice(0, 7);
+  const prev7 = dictScores.slice(7, 14);
+  const avg10 = recent10.length ? Math.round((recent10.reduce((a, b) => a + b, 0) / recent10.length) * 10) / 10 : null;
+  const avg7 = recent7.length ? Math.round((recent7.reduce((a, b) => a + b, 0) / recent7.length) * 10) / 10 : null;
+  const avgPrev7 = prev7.length ? Math.round((prev7.reduce((a, b) => a + b, 0) / prev7.length) * 10) / 10 : null;
+
+  const catCounts = { ed: 0, prep: 0, articles: 0, s: 0, content: 0 };
+  let edErrors7d = 0;
+  let totalMistakes7d = 0;
+  const mistakeFreq = new Map();
+
+  for (const r of sdRows) {
+    const in7d = r.drill_date && r.drill_date >= d7;
+    for (const m of r.mistakes || []) {
+      const exp = String(m.expected || "").trim();
+      if (!exp || exp.startsWith("(")) continue;
+      const cat = wkClassify(exp) || "content";
+      catCounts[cat] = (catCounts[cat] || 0) + 1;
+      if (in7d) {
+        totalMistakes7d++;
+        if (cat === "ed") edErrors7d++;
+      }
+      if (exp.length > 2) {
+        const k = exp.toLowerCase();
+        mistakeFreq.set(k, (mistakeFreq.get(k) || 0) + 1);
+      }
+    }
+  }
+
+  // 合并听写错词 + EnglishPod B类词 + SRS 高遗忘词 + 阅读标星词
+  const epBWords = [];
+  for (const ep of epSess) {
+    for (const w of ep?.error_types?.B?.words || []) {
+      if (w) epBWords.push(String(w).trim());
+    }
+  }
+  const srsDueCount = srsRows.filter((c) => c.due_date && c.due_date <= today).length;
+  const srsHardWords = srsRows.filter((c) => (c.lapses || 0) > 0).slice(0, 8).map((c) => c.term);
+  const topMistakeWords = [...mistakeFreq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([w]) => w);
+  const starReadingWords = readMarks.filter((m) => m.kind !== "sentence").slice(0, 8).map((m) => m.text);
+  const targetVocab = [...new Set([...epBWords.slice(0, 4), ...topMistakeWords.slice(0, 6), ...srsHardWords.slice(0, 4), ...starReadingWords.slice(0, 4)])].slice(0, 12);
+
+  // 本周实战输出次数（口语 + 微写作）
+  const speak7d = speakRows.filter((s) => s.speak_date && s.speak_date >= d7);
+  const write7d = writeRows.filter((w) => w.write_date && w.write_date >= d7);
+  const outputCount7d = speak7d.length + write7d.length;
+  const avgSpeakBand = speakRows.filter((s) => s.band_est != null).length
+    ? Math.round((speakRows.filter((s) => s.band_est != null).slice(0, 6).reduce((a, b) => a + Number(b.band_est), 0) /
+        Math.min(6, speakRows.filter((s) => s.band_est != null).length)) * 10) / 10
+    : null;
+
+  // 近 14 天活跃天数
+  const activeDates14d = new Set();
+  for (const c of checkins) if (c.checkin_date) activeDates14d.add(c.checkin_date);
+  for (const d of drills) if (d.drill_date && d.drill_date >= d14) activeDates14d.add(d.drill_date);
+  for (const r of readSess) if (r.read_date && r.read_date >= d14) activeDates14d.add(r.read_date);
+  for (const s of speakRows) if (s.speak_date && s.speak_date >= d14) activeDates14d.add(s.speak_date);
+  for (const w of writeRows) if (w.write_date && w.write_date >= d14) activeDates14d.add(w.write_date);
+
+  // 动态难度与语速决策引擎（以证据为准！）
+  let targetLevel = "B1";
+  let targetSpeed = 85;
+  let shadowLevel = "A2";
+  let stage = "Stage 1 (A2→B1 / 5.5)";
+
+  if (avg10 != null) {
+    if (recent10.length >= 6 && avg10 >= 86 && edErrors7d <= 2) {
+      targetLevel = "B2";
+      targetSpeed = 95;
+      shadowLevel = "B1";
+      stage = "Stage 2 (B1→B2 / 6.5 雅思专项)";
+    } else if (recent10.length >= 4 && avg10 >= 80) {
+      targetLevel = "B1+";
+      targetSpeed = 90;
+      shadowLevel = "A2+";
+    } else if (avg10 < 68) {
+      targetLevel = "A2+";
+      targetSpeed = 80;
+      shadowLevel = "A2";
+    }
+  }
+
+  const ieltsEst = avg10 != null ? Math.min(6.0, Math.round((4.5 + Math.max(0, avg10 - 70) * 0.05) * 10) / 10) : 4.5;
+
+  const evidence = {
+    stage,
+    ielts_est: ieltsEst,
+    dictation_avg_10: avg10,
+    dictation_samples: recent10.length,
+    dictation_target: 85,
+    dictation_passed: avg10 != null && recent10.length >= 5 && avg10 >= 85,
+    ed_errors_7d: edErrors7d,
+    ed_errors_total: catCounts.ed,
+    ed_passed: recent10.length >= 3 && edErrors7d === 0,
+    recommended_level: targetLevel,
+    recommended_speed: targetSpeed,
+    shadow_level: shadowLevel,
+    speed_target: 95,
+    output_7d: outputCount7d,
+    output_target_7d: 3,
+    speaking_avg_band: avgSpeakBand,
+    active_days_14d: activeDates14d.size,
+    srs_due_count: srsDueCount,
+    category_counts: catCounts
+  };
+
+  return {
+    today,
+    evidence,
+    avg7,
+    avgPrev7,
+    totalMistakes7d,
+    targetVocab,
+    recentDrillsCount: drills.length,
+    recentReadCount: readSess.length,
+    recentSpeakCount: speakRows.length,
+    recentWriteCount: writeRows.length,
+    grammarProgress: grammarRows[0] || null,
+    recentSpeakingTopics: speakRows.slice(0, 6).map((s) => s.prompt_en)
+  };
+}
+
+// ---------- 音频工具（Deepgram Aura TTS + Whisper ASR） ----------
+async function synthesizeAudioBytes(env, text, speaker = "asteria") {
+  const audioResp = await env.AI.run(
+    "@cf/deepgram/aura-1",
+    { text, speaker, encoding: "mp3" },
+    { returnRawResponse: true }
+  );
+
+  let bytes;
+  if (audioResp instanceof Response) {
+    if (!audioResp.ok) throw new Error(`TTS HTTP ${audioResp.status}`);
+    bytes = await audioResp.arrayBuffer();
+  } else if (audioResp instanceof ReadableStream) {
+    bytes = await new Response(audioResp).arrayBuffer();
+  } else if (audioResp instanceof ArrayBuffer) {
+    bytes = audioResp;
+  } else if (ArrayBuffer.isView(audioResp)) {
+    bytes = audioResp.buffer.slice(audioResp.byteOffset, audioResp.byteOffset + audioResp.byteLength);
+  } else if (audioResp && typeof audioResp.audio === "string") {
+    const bin = atob(audioResp.audio);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    bytes = u8.buffer;
+  } else {
+    throw new Error("unexpected TTS output format");
+  }
+
+  if (!bytes || bytes.byteLength < 1200) {
+    throw new Error(`TTS audio too small (${bytes ? bytes.byteLength : 0} bytes)`);
+  }
+  return bytes;
+}
+
+async function synthesizeToR2(env, text, key) {
+  const bytes = await synthesizeAudioBytes(env, text, "asteria");
+  await env.AUDIO_BUCKET.put(key, bytes, {
+    httpMetadata: {
+      contentType: "audio/mpeg",
+      cacheControl: "public, max-age=31536000, immutable"
+    }
+  });
+  return { url: `${env.R2_PUBLIC_BASE}/${key}`, bytes: bytes.byteLength };
+}
+
 async function handleTranscribe(req, env) {
   const user = await verifySupabaseJwt(req, env);
-  if (!user) {
-    return jsonResp(req, { ok: false, error: "unauthorized: please sign in first" }, 401);
-  }
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized: please sign in first" }, 401);
+
   const form = await req.formData().catch(() => null);
   const file = form ? form.get("audio") : null;
   if (!file || typeof file.arrayBuffer !== "function") {
@@ -104,69 +443,476 @@ async function handleTranscribe(req, env) {
   return jsonResp(req, { ok: true, text });
 }
 
-function sbAdminHeaders(env, extra = {}) {
-  const key = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  const h = { apikey: key };
-  // 新版 sb_secret_* 非 JWT，PostgREST 必须只放 apikey，不可放 Authorization Bearer；旧版 JWT service_role 才带 Bearer
-  if (key && !key.startsWith("sb_secret_")) {
-    h.Authorization = `Bearer ${key}`;
+async function handleTts(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const text = String(body?.text || "").trim().slice(0, 950);
+  if (!text) return jsonResp(req, { ok: false, error: "missing text" }, 400);
+  const speaker = String(body?.speaker || "asteria").slice(0, 32);
+  try {
+    const bytes = await synthesizeAudioBytes(env, text, speaker);
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        "Content-Type": "audio/mpeg",
+        "Cache-Control": "private, max-age=3600",
+        ...corsHeaders(req)
+      }
+    });
+  } catch (e) {
+    return jsonResp(req, { ok: false, error: e.message || String(e) }, 500);
   }
-  return Object.assign(h, extra);
 }
 
-// ---------- Supabase Service Role 查询（仅服务端 Cron/管理操作使用） ----------
-async function sbAdminGet(env, table, query) {
-  if (!env.SUPABASE_SERVICE_ROLE_KEY) return [];
-  const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?${query}`, {
-    headers: sbAdminHeaders(env)
+// ---------- AI 教练核心功能（第一期 + 第二期） ----------
+async function runCoachDiagnosis(env, { preferredProvider = "" } = {}) {
+  const profile = await collectLearnerProfile(env);
+  const ev = profile.evidence;
+
+  const sys = `你是小海兄（xiaohai，在职 Java 后端工程师）的专属 AI 英语总教练。
+系统核心使命：${SYSTEM_MISSION}
+你的风格：诚实、直接、数据驱动、反对空洞鸡汤；每次只给最关键的 1 个瓶颈和清晰可执行的小步骤（适配 iPhone 碎片时间）。
+必须只输出严格合法的 JSON（不要 markdown 代码块）。`;
+
+  const prompt = `以下是小海兄截至 ${profile.today} 的真实学习数据快照（严禁编造不存在的数字）：
+- 当前阶段：${ev.stage}
+- 粗估 IELTS：${ev.ielts_est}（目标 7.0 + 海外远程 Java 岗位）
+- 近 10 次听写均分：${ev.dictation_avg_10 ?? "暂无足够样本"}（样本数 ${ev.dictation_samples}；阶段1出口要求 >=85）
+- 近 7 次 vs 前 7 次均分：${profile.avg7 ?? "N/A"} vs ${profile.avgPrev7 ?? "N/A"}
+- 近 7 天过去式 -ed 错次：${ev.ed_errors_7d}（累计 ${ev.ed_errors_total}；阶段1出口要求清零）
+- 历史错因分布：${JSON.stringify(ev.category_counts)}
+- 建议自适应难度/语速：听写 ${ev.recommended_level} / ${ev.recommended_speed}%，跟读 ${ev.shadow_level}
+- 近 14 天活跃打卡天数：${ev.active_days_14d} / 14
+- 错词本到期词数：${ev.srs_due_count}；高频靶向词：${profile.targetVocab.join(", ") || "暂无"}
+- 近 7 天实战输出（微口语+微写作）：${ev.output_7d} 次（周目标 3 次；口语粗估均分：${ev.speaking_avg_band ?? "尚未开练"}）
+
+请输出以下严格 JSON：
+{
+  "headline_cn": "1句话切中要害的教练总评（15-28字）",
+  "summary_cn": "3句基于真实数据的诚实诊断：肯定进步 + 指出现阶段第一瓶颈 + 离下一关还差什么",
+  "bottleneck": {
+    "title": "当前最该攻克的 1 个瓶颈（8-16字）",
+    "why_cn": "为什么它正在拖住总分（1-2句）",
+    "fix_cn": "未来 7 天最省力的打法（1-2句具体动作）"
+  },
+  "today_prescription": {
+    "priority_module": "listening 或 speaking 或 review 或 reading",
+    "minutes_3": "今天很忙时的 3 分钟保底指令（具体到做什么）",
+    "minutes_15": "今天有空时的 15 分钟黄金组合（按分钟拆分）"
+  },
+  "weekly_plan": [
+    {"day_hint": "周一/三/五", "focus": "核心训练组合", "why": "一句原因"},
+    {"day_hint": "周二/四", "focus": "核心训练组合", "why": "一句原因"},
+    {"day_hint": "周末", "focus": "复盘/长篇输入/输出", "why": "一句原因"}
+  ]
+}`;
+
+  const out = await callLlm(env, {
+    tier: "deep",
+    preferredProvider,
+    system: sys,
+    user: prompt,
+    jsonMode: true,
+    maxTokens: 1400,
+    temperature: 0.5
   });
-  if (!resp.ok) return [];
-  return resp.json().catch(() => []);
+
+  const prescription = out.json || {};
+  const modelUsed = `${out.provider}/${out.model}`;
+  const report = {
+    id: `latest-${profile.today}`,
+    report_date: profile.today,
+    stage: ev.stage,
+    target_level: ev.recommended_level,
+    target_speed: ev.recommended_speed,
+    summary_cn: prescription.summary_cn || prescription.headline_cn || "",
+    evidence: ev,
+    prescription,
+    model_used: modelUsed
+  };
+
+  await sbAdminUpsert(env, "coach_reports", report, "id").catch(() => {});
+  return { ok: true, report, evidence: ev, provider: out.provider, model: out.model, latencyMs: out.latencyMs };
 }
 
-async function sbAdminUpsert(env, table, body, onConflict = "") {
-  if (!env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false, status: 0 };
-  const q = onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : "";
-  const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}${q}`, {
-    method: "POST",
-    headers: sbAdminHeaders(env, {
-      "Content-Type": "application/json",
-      Prefer: "resolution=merge-duplicates,return=minimal"
-    }),
-    body: JSON.stringify(body)
+async function handleCoachAsk(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const question = String(body?.question || "").trim().slice(0, 800);
+  if (!question) return jsonResp(req, { ok: false, error: "missing question" }, 400);
+  const deep = !!body?.deep;
+  const preferredProvider = String(body?.provider || "").trim();
+
+  const profile = await collectLearnerProfile(env);
+  const ev = profile.evidence;
+  const sys = `你是小海兄的专属 AI 英语总教练。
+系统使命：${SYSTEM_MISSION}
+当前真实学习画像（${profile.today}）：
+- 阶段：${ev.stage}，IELTS 粗估 ${ev.ielts_est}，近 10 次听写均分 ${ev.dictation_avg_10 ?? "样本不足"}
+- 过去式 -ed 近 7 天错 ${ev.ed_errors_7d} 次，总错因分布 ${JSON.stringify(ev.category_counts)}
+- 近 14 天活跃 ${ev.active_days_14d} 天，错词本到期 ${ev.srs_due_count} 词，高频靶向词：${profile.targetVocab.slice(0, 8).join(", ")}
+- 近 7 天口语/微写作实战输出：${ev.output_7d} 次（口语均分 ${ev.speaking_avg_band ?? "未开练"}）
+
+回答要求：
+1. 用中文简洁实战回答（控制在 220 字以内，条理清晰）；
+2. 必须结合上面的真实数据给出可执行建议，而不是泛泛鸡汤；
+3. 严禁虚构不存在的成绩；
+4. 只返回严格 JSON：{"answer_cn":"...","next_action":{"label":"站内下一步按钮文案(8-14字)","path":"listening/practice.html 或 speaking/index.html 或 review/index.html 或 reading/reading.html 或 grammar/index.html"}}`;
+
+  const out = await callLlm(env, {
+    tier: deep ? "deep" : "fast",
+    preferredProvider,
+    system: sys,
+    user: question,
+    jsonMode: true,
+    maxTokens: 900,
+    temperature: 0.55
   });
-  return { ok: resp.ok, status: resp.status, text: resp.ok ? "" : await resp.text().catch(() => "") };
+
+  return jsonResp(req, {
+    ok: true,
+    ...(out.json || { answer_cn: out.text }),
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
 }
 
-// ---------- 2. 晚间 21:00 智能保底提醒 ----------
+async function handleExplainMistake(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const expected = String(body?.expected || "").trim().slice(0, 500);
+  const actual = String(body?.actual || "").trim().slice(0, 500);
+  const mode = body?.mode === "shadowing" ? "shadowing" : "dictation";
+  if (!expected) return jsonResp(req, { ok: false, error: "missing expected sentence" }, 400);
+
+  const sys = `你是精通英语语音连读与雅思听口的中国工程师英语教练。
+系统使命：${SYSTEM_MISSION}
+任务：针对学员刚做错的一句${mode === "shadowing" ? "跟读录音转写" : "听写"}，用大白话瞬间点透「为什么没听清 / 为什么读偏」，控制在手机一屏内看完。
+只返回严格 JSON：
+{
+  "root_cause_tag": "4-8字标签（如：连读弱读 / -ed尾音听辨 / 冠词吞音 / 词组不熟 / 元音发音偏移）",
+  "why_cn": "2-3句具体分析这次错在哪个词、为什么会听错或读偏",
+  "linking_tip": "用斜杠标出关键连读/弱读/尾音拆解（如：picked up → /pɪk-tʌp/，d 失去爆破连到 up）",
+  "drill_10s": "1条立刻能照做的 10 秒模仿口诀"
+}`;
+
+  const userMsg = `原句：${expected}
+学员${mode === "shadowing" ? "跟读转写" : "听写结果"}：${actual || "(未写/未识别)"}
+错词明细：${JSON.stringify((body?.mistakes || []).slice(0, 6))}`;
+
+  const out = await callLlm(env, {
+    tier: "fast",
+    system: sys,
+    user: userMsg,
+    jsonMode: true,
+    maxTokens: 650,
+    temperature: 0.4
+  });
+
+  return jsonResp(req, {
+    ok: true,
+    ...(out.json || {}),
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+async function handleSpeakingPrompt(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const category = String(body?.category || "auto");
+  const profile = await collectLearnerProfile(env);
+  const targetSample = profile.targetVocab.slice(0, 6);
+
+  const catHint =
+    category === "java_remote"
+      ? "Overseas remote Java backend engineering interview / daily standup / incident postmortem / PR communication question"
+      : category === "ielts_part1"
+      ? "IELTS Speaking Part 1 natural everyday question (work, routine, tech, habits, city)"
+      : category === "ielts_part2"
+      ? "IELTS Speaking Part 2 mini 60-second cue-card story (a challenge solved, a tool you rely on, a teammate who helped you)"
+      : "Pick the highest-value mix of IELTS Speaking (Part 1/2) or overseas remote Java engineer interview";
+
+  const sys = `你是 IELTS 7.0 与海外远程 Java 面试口语教练。
+系统使命：${SYSTEM_MISSION}
+只返回严格 JSON（无 markdown）：
+{
+  "category": "ielts_part1 或 ielts_part2 或 java_remote",
+  "badge_cn": "简短中文场景标签（如：海外 Java 面试 / IELTS Part 1）",
+  "prompt_en": "Clear 1-2 sentence English speaking question (B1-B2 approachable)",
+  "prompt_cn": "简短中文题意与回答重点（1句）",
+  "target_words": ["word1", "word2", "word3"],
+  "idea_cues_cn": ["思路1：背景/结论（8-16字）", "思路2：具体细节/例子", "思路3：结果/感受"],
+  "starter_en": "1句开口破冰句型（如：Actually, one case that stands out is...）"
+}`;
+
+  const userMsg = `请出一道适合 30–60 秒开口回答的微口语题。
+方向：${catHint}
+尽量自然融入学员最近 1-2 个真实待巩固词汇：${targetSample.join(", ") || "deadline, figure out, reliable"}
+避免重复最近练过的题目：${profile.recentSpeakingTopics.join(" | ") || "无"}`;
+
+  const out = await callLlm(env, {
+    tier: "fast",
+    system: sys,
+    user: userMsg,
+    jsonMode: true,
+    maxTokens: 700,
+    temperature: 0.8
+  });
+
+  return jsonResp(req, {
+    ok: true,
+    prompt: out.json || {},
+    provider: out.provider,
+    model: out.model
+  });
+}
+
+async function handleSpeakingEval(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const promptEn = String(body?.prompt_en || "").trim().slice(0, 600);
+  const promptCn = String(body?.prompt_cn || "").trim().slice(0, 300);
+  const transcript = String(body?.transcript || "").trim().slice(0, 2500);
+  const category = String(body?.category || "ielts_part1").slice(0, 40);
+  const targetWords = Array.isArray(body?.target_words) ? body.target_words.slice(0, 6) : [];
+  const seconds = Math.max(0, Math.round(Number(body?.seconds) || 0));
+  const audioUrl = body?.audio_url ? String(body.audio_url).slice(0, 500) : null;
+
+  if (!promptEn || transcript.length < 6) {
+    return jsonResp(req, { ok: false, error: "请先录完口语或输入你的英文回答" }, 400);
+  }
+
+  const sys = `你是资深 IELTS 口语考官 + 海外硅谷/欧洲远程工程面试官。
+系统使命：${SYSTEM_MISSION}
+要求：
+1. 批改必须诚实客观（A2/B1 学员常见 4.5–6.0，不要乱给高分），但语气鼓励、聚焦立刻能提 0.5–1.0 分的改法；
+2. band7_rewrite 必须严格保留学员的真实意思和细节（不要瞎编完全不同的故事），改写成自然、口语化、60 秒内能顺畅读完的 IELTS Band 7.0 示范版（70–115 词）；
+3. 只返回严格 JSON：
+{
+  "band_est": 5.5,
+  "scores": {"fluency": 5.5, "lexical": 5.5, "grammar": 5.0, "coherence": 6.0},
+  "strengths_cn": "1-2句肯定本次做得好的地方",
+  "fixes": [
+    {"you_said": "学员原表达", "better": "更地道说法", "why_cn": "一句中文原因（语法/中式直译/搭配）"}
+  ],
+  "band7_rewrite": "Natural spoken Band 7.0 rewrite keeping the learner's exact idea...",
+  "key_phrases": [
+    {"phrase": "reusable spoken phrase from rewrite", "meaning_cn": "中文意思与使用场景"}
+  ],
+  "next_tip_cn": "下一遍跟读改写版时最该注意的 1 个重点"
+}`;
+
+  const userMsg = `题目类别：${category}
+题目：${promptEn}
+建议尝试词汇：${targetWords.join(", ") || "无"}
+录音时长：${seconds} 秒
+学员口语转写：
+${transcript}`;
+
+  const out = await callLlm(env, {
+    tier: "deep",
+    system: sys,
+    user: userMsg,
+    jsonMode: true,
+    maxTokens: 1500,
+    temperature: 0.45
+  });
+
+  const fb = out.json || {};
+  const bandEst = Number.isFinite(Number(fb.band_est)) ? Math.max(3.5, Math.min(9.0, Number(fb.band_est))) : 5.5;
+  const modelUsed = `${out.provider}/${out.model}`;
+
+  await sbAdminInsert(env, "speaking_sessions", {
+    speak_date: shanghaiToday(),
+    category,
+    prompt_en: promptEn,
+    prompt_cn: promptCn || null,
+    target_words: targetWords,
+    transcript,
+    audio_url: audioUrl,
+    seconds,
+    band_est: bandEst,
+    feedback: fb,
+    model_used: modelUsed
+  }).catch(() => {});
+
+  await recordServerCheckin(env, {
+    activity: "speaking_60s",
+    seconds: Math.max(60, seconds),
+    score: Math.round(bandEst * 10)
+  });
+
+  return jsonResp(req, {
+    ok: true,
+    band_est: bandEst,
+    feedback: fb,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+async function handleWritingEval(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const userText = String(body?.user_text || "").trim().slice(0, 1500);
+  const targetWords = Array.isArray(body?.target_words) ? body.target_words.map((x) => String(x)).slice(0, 6) : [];
+  const promptCn = String(body?.prompt_cn || "").trim().slice(0, 300);
+
+  if (userText.length < 8) {
+    return jsonResp(req, { ok: false, error: "请至少写 1–2 句完整英文再提交" }, 400);
+  }
+
+  const wordCount = userText.split(/\s+/).filter(Boolean).length;
+  const sys = `你是 IELTS 7.0 写作与海外工程沟通（PR/邮件/Slack）教练。
+系统使命：${SYSTEM_MISSION}
+任务：批改学员用指定错词写的 2 句微写作，指出语法/时态/中式搭配问题，给出最小改动版和 Band 7.0 升级版。
+只返回严格 JSON：
+{
+  "score": 78,
+  "corrected": "最小语法修正版（保留学员句式，仅修错误）",
+  "band7_upgrade": "地道自然的 IELTS 7.0 / 职场母语升级版",
+  "issues": [
+    {"original": "原片段", "fix": "改法", "why_cn": "一句中文原因"}
+  ],
+  "word_usage": [
+    {"word": "目标词", "used_well": true, "note_cn": "一句评价或更好搭配"}
+  ],
+  "coach_note_cn": "1-2句总结这次造句最值得记住的 1 个表达升级"
+}`;
+
+  const userMsg = `指定练习词：${targetWords.join(", ") || "自由造句"}
+场景提示：${promptCn || "日常/后端研发沟通"}
+学员英文：
+${userText}`;
+
+  const out = await callLlm(env, {
+    tier: wordCount > 55 ? "deep" : "fast",
+    system: sys,
+    user: userMsg,
+    jsonMode: true,
+    maxTokens: 1100,
+    temperature: 0.4
+  });
+
+  const fb = out.json || {};
+  const score = Number.isFinite(Number(fb.score)) ? Math.max(0, Math.min(100, Math.round(Number(fb.score)))) : 75;
+  const modelUsed = `${out.provider}/${out.model}`;
+
+  await sbAdminInsert(env, "writing_drills", {
+    write_date: shanghaiToday(),
+    target_words: targetWords,
+    prompt_cn: promptCn || null,
+    user_text: userText,
+    score,
+    feedback: fb,
+    model_used: modelUsed
+  }).catch(() => {});
+
+  await recordServerCheckin(env, {
+    activity: "micro_writing",
+    seconds: 120,
+    score
+  });
+
+  return jsonResp(req, {
+    ok: true,
+    score,
+    feedback: fb,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+async function handleAnalyzeSentence(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const sentence = String(body?.sentence || "").trim().slice(0, 800);
+  const title = String(body?.article_title || "").trim().slice(0, 200);
+  if (sentence.length < 8) {
+    return jsonResp(req, { ok: false, error: "句子太短，无法拆解" }, 400);
+  }
+
+  const sys = `你是面向程序员的 IELTS 阅读长难句拆解教练。
+系统使命：${SYSTEM_MISSION}
+要求：一眼看懂主谓宾主干，不堆晦涩语法术语，提炼一个能直接复用到雅思写作或英文工作邮件里的句型模板。
+只返回严格 JSON：
+{
+  "core_structure": "提取的英文极简主干（主+谓+宾/表）",
+  "clauses": [
+    {"text": "英文意群片段", "role_cn": "中文功能说明（如：主干 / 条件状语 / 修饰前面的名词）"}
+  ],
+  "translation_cn": "通顺自然的中文意译",
+  "reusable_pattern": {
+    "template": "可复用句型骨架（如：By doing X, teams can avoid Y without Z.）",
+    "example_en": "结合后端开发或日常场景的 1 句高分例句",
+    "note_cn": "一句使用场景提示"
+  }
+}`;
+
+  const out = await callLlm(env, {
+    tier: "fast",
+    system: sys,
+    user: `${title ? `文章标题：${title}\n` : ""}待拆解句子：\n${sentence}`,
+    jsonMode: true,
+    maxTokens: 900,
+    temperature: 0.35
+  });
+
+  return jsonResp(req, {
+    ok: true,
+    analysis: out.json || {},
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+// ---------- 晚间 21:00 智能保底提醒 ----------
 async function runEveningReminder(env, { force = false } = {}) {
   const today = shanghaiToday();
   if (!force) {
-    const [checkins, drills, reads, sds] = await Promise.all([
+    const [checkins, drills, reads, sds, speaks, writes] = await Promise.all([
       sbAdminGet(env, "daily_checkins", `checkin_date=eq.${today}&select=checkin_date&limit=1`),
       sbAdminGet(env, "drill_sessions", `drill_date=eq.${today}&finished_at=not.is.null&select=id&limit=1`),
       sbAdminGet(env, "reading_sessions", `read_date=eq.${today}&passed=eq.true&select=id&limit=1`),
-      sbAdminGet(env, "sentence_dictations", `drill_date=eq.${today}&select=id&limit=1`)
+      sbAdminGet(env, "sentence_dictations", `drill_date=eq.${today}&select=id&limit=1`),
+      sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id&limit=1`),
+      sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id&limit=1`)
     ]);
-    if (checkins.length || drills.length || reads.length || sds.length) {
+    if (checkins.length || drills.length || reads.length || sds.length || speaks.length || writes.length) {
       return { skipped: true, reason: "already_checked_in_today", today };
     }
   }
 
   const quickUrl = `${env.SITE_URL}/?quick=1`;
+  const speakUrl = `${env.SITE_URL}/speaking/index.html`;
   const reviewUrl = `${env.SITE_URL}/review/index.html?mode=quick`;
   const results = { today, email: "not_configured", telegram: "not_configured" };
 
   if (env.RESEND_API_KEY && env.REMINDER_TO_EMAIL) {
     const html = `
-      <div style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;max-width:520px;margin:0 auto;padding:20px;color:#171a18">
+      <div style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;max-width:540px;margin:0 auto;padding:20px;color:#171a18">
+        <div style="background:#e8f5ef;color:#0f4c3a;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:14px">🎯 使命：${SYSTEM_MISSION}</div>
         <h2 style="margin:0 0 8px;color:#16654e">⚡ 睡前 3 分钟，保住今天的英语连胜</h2>
-        <p style="color:#4b534e;line-height:1.7;margin:0 0 16px">今天（${today}）还没打卡，哪怕今天很忙也没关系——点下面任一入口，花 2–3 分钟做 3 句智能挖空或听 5 个错词就能完成今日保底。</p>
+        <p style="color:#4b534e;line-height:1.7;margin:0 0 16px">今天（${today}）还没打卡，哪怕今天很忙也没关系——点下面任一入口，花 2–3 分钟就能稳住节奏：</p>
         <div style="margin:18px 0">
-          <a href="${quickUrl}" style="display:inline-block;background:#16654e;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700;margin-right:8px">⚡ 3 句智能挖空</a>
-          <a href="${reviewUrl}" style="display:inline-block;background:#f0f2ec;color:#171a18;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:600">🧠 复习 5 个错词</a>
+          <a href="${quickUrl}" style="display:inline-block;background:#16654e;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;margin:0 8px 8px 0">⚡ 3 句智能挖空</a>
+          <a href="${speakUrl}" style="display:inline-block;background:#d97706;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;margin:0 8px 8px 0">🎙️ 60 秒微口语</a>
+          <a href="${reviewUrl}" style="display:inline-block;background:#f0f2ec;color:#171a18;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:600;margin:0 0 8px 0">🧠 复习 5 词</a>
         </div>
-        <p style="color:#6f7872;font-size:12px">AI Learn · 目标 IELTS 7.0（完成当日打卡后本提醒会自动静默）</p>
+        <p style="color:#6f7872;font-size:12px">AI Learn 私人英语教练（完成当日打卡后本提醒会自动静默）</p>
       </div>`;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -185,7 +931,7 @@ async function runEveningReminder(env, { force = false } = {}) {
   }
 
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-    const text = `⚡ ${today} 英语保底提醒\n今天还没打卡，花 3 分钟点一下就续签：\n• 3 句智能挖空：${quickUrl}\n• 5 词听音复习：${reviewUrl}`;
+    const text = `⚡ ${today} 英语保底提醒\n今天还没打卡，花 3 分钟续签：\n• 3 句智能挖空：${quickUrl}\n• 60 秒微口语：${speakUrl}\n• 5 词复习：${reviewUrl}`;
     const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -197,7 +943,7 @@ async function runEveningReminder(env, { force = false } = {}) {
   return results;
 }
 
-// ---------- 3. 晨间 07:10 自动出题（真实错题 + Workers AI LLM/TTS + R2 直传 + 单 Commit） ----------
+// ---------- 晨间 07:10 动态自适应出题（旗舰多模型 + 听读联动 + 14天双去重 + R2 TTS + 单 Commit） ----------
 async function ghApi(env, path, { method = "GET", body = null } = {}) {
   const resp = await fetch(`https://api.github.com${path}`, {
     method,
@@ -216,71 +962,6 @@ async function ghApi(env, path, { method = "GET", body = null } = {}) {
   return resp.json();
 }
 
-async function synthesizeToR2(env, text, key) {
-  const audioResp = await env.AI.run(
-    "@cf/deepgram/aura-1",
-    { text, speaker: "asteria", encoding: "mp3" },
-    { returnRawResponse: true }
-  );
-
-  let bytes;
-  if (audioResp instanceof Response) {
-    if (!audioResp.ok) throw new Error(`TTS HTTP ${audioResp.status}`);
-    bytes = await audioResp.arrayBuffer();
-  } else if (audioResp instanceof ReadableStream) {
-    bytes = await new Response(audioResp).arrayBuffer();
-  } else if (audioResp instanceof ArrayBuffer) {
-    bytes = audioResp;
-  } else if (ArrayBuffer.isView(audioResp)) {
-    bytes = audioResp.buffer.slice(audioResp.byteOffset, audioResp.byteOffset + audioResp.byteLength);
-  } else if (audioResp && typeof audioResp.audio === "string") {
-    const bin = atob(audioResp.audio);
-    const u8 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    bytes = u8.buffer;
-  } else {
-    throw new Error("unexpected TTS output format");
-  }
-
-  if (!bytes || bytes.byteLength < 2000) {
-    throw new Error(`TTS audio too small (${bytes ? bytes.byteLength : 0} bytes) for ${key}`);
-  }
-
-  await env.AUDIO_BUCKET.put(key, bytes, {
-    httpMetadata: {
-      contentType: "audio/mpeg",
-      cacheControl: "public, max-age=31536000, immutable"
-    }
-  });
-  return { url: `${env.R2_PUBLIC_BASE}/${key}`, bytes: bytes.byteLength };
-}
-
-function extractJsonObject(llmOut) {
-  const candidates = [
-    llmOut?.response,
-    llmOut?.result?.response,
-    llmOut?.choices?.[0]?.message?.content,
-    llmOut
-  ];
-  for (const cand of candidates) {
-    if (!cand) continue;
-    if (typeof cand === "object" && !Array.isArray(cand)) {
-      if (cand.topic || cand.passage || cand.title || cand.sections) return cand;
-      continue;
-    }
-    if (typeof cand === "string") {
-      const s = cand.replace(/```json\s*/gi, "").replace(/```/g, "").trim();
-      const start = s.indexOf("{");
-      const end = s.lastIndexOf("}");
-      if (start >= 0 && end > start) {
-        return JSON.parse(s.slice(start, end + 1));
-      }
-    }
-  }
-  const preview = JSON.stringify(llmOut || null).slice(0, 220);
-  throw new Error(`LLM did not return JSON object (preview: ${preview})`);
-}
-
 async function runMorningContentPipeline(env, { force = false } = {}) {
   const missing = [];
   if (!env.GITHUB_PAT) missing.push("GITHUB_PAT");
@@ -292,63 +973,69 @@ async function runMorningContentPipeline(env, { force = false } = {}) {
   const today = shanghaiToday();
   const repo = env.GITHUB_REPO || "daily-learn-sch/ailearn";
 
-  // 1. 拉取线上最新 index.json（正确 UTF-8 解码！）
+  // 1. 拉取线上最新 index.json（正确 UTF-8 解码）
   const idxFile = await ghApi(env, `/repos/${repo}/contents/listening/data/index.json?ref=main`);
   const idxData = JSON.parse(decodeBase64Utf8(idxFile.content));
   if (!force && (idxData.drills || []).some((d) => d.date === today)) {
     return { ok: true, skipped: true, reason: "already_published_today", today };
   }
 
-  // 2. 读取真实错题（sentence_dictations + reading_marks）
-  const [recentSd, recentMarks] = await Promise.all([
-    sbAdminGet(env, "sentence_dictations", "select=mistakes&order=drill_date.desc&limit=30"),
-    sbAdminGet(env, "reading_marks", "select=text,meaning&marked=eq.true&order=created_at.desc&limit=15")
+  // 2. 拉取全量真实学习画像 + 近 14 天已读文章标题（双去重 + 自适应难度）
+  const [profile, recentArticles] = await Promise.all([
+    collectLearnerProfile(env),
+    sbAdminGet(env, "reading_articles", "select=title,read_date&order=read_date.desc&limit=14")
   ]);
-  const mistakeWords = [];
-  for (const r of recentSd) {
-    for (const m of r.mistakes || []) {
-      if (m.expected && !m.expected.startsWith("(") && m.expected.length > 2) mistakeWords.push(m.expected);
-    }
-  }
-  const topTargets = [...new Set([...mistakeWords.slice(0, 12), ...recentMarks.map((m) => m.text).slice(0, 6)])].slice(0, 10);
-  const recentTopics = (idxData.drills || []).slice(0, 14).map((d) => d.topic).join("; ");
 
-  // 3. 生成贴近 IELTS 7.0 + 海外远程 Java 工程师语境的精听内容
-  const drillPrompt = `You are an IELTS 7.0 listening coach for a Chinese Java backend engineer preparing for overseas remote work.
-Generate ONE fresh, engaging B1 spoken English listening passage (155-185 words) for ${today}.
-Theme rotation: pick ONE realistic scenario — remote engineering standup, technical debugging story, overseas interview question, IELTS practical scene (renting, banking, transit, healthcare), or developer productivity.
-NEVER repeat these recent topics: ${recentTopics}.
-Weave in past-tense -ed verbs, phrasal verbs, and naturally include a few of these learner target words: ${topTargets.join(", ") || "picked up, checked, handed, worked out, although"}.
-Return STRICT valid JSON only (no markdown code fence):
+  const ev = profile.evidence;
+  const targetLevel = ev.recommended_level;
+  const targetSpeed = ev.recommended_speed;
+  const shadowLevel = ev.shadow_level;
+  const topTargets = profile.targetVocab.slice(0, 10);
+  const recentDrillTopics = (idxData.drills || []).slice(0, 14).map((d) => d.topic).join("; ");
+  const recentReadTitles = recentArticles.map((a) => a.title).filter(Boolean).join("; ");
+
+  // 3. 旗舰模型生成当日自适应精听
+  const drillPrompt = `You are xiaohai's personal IELTS 7.0 & overseas remote Java engineer listening coach.
+Mission: ${SYSTEM_MISSION}
+Today: ${today}
+Adaptive level calibrated from learner's real scores: Listening ${targetLevel} (recommended speed ${targetSpeed}%), Shadowing ${shadowLevel}.
+Learner stats: recent 10-session dictation avg = ${ev.dictation_avg_10 ?? "early stage"}, recent 7d past-tense -ed mistakes = ${ev.ed_errors_7d}.
+
+Generate ONE fresh, engaging, natural spoken English listening passage (160-195 words) matching level ${targetLevel}.
+Theme rotation: pick ONE realistic scenario — remote engineering standup/debugging story, overseas Java interview dialogue, IELTS practical life scene (renting, transit, banking, healthcare), or engineering productivity.
+NEVER repeat these recent listening topics: ${recentDrillTopics || "none"}.
+Weave in natural past-tense -ed verbs, phrasal verbs, connected speech patterns, and naturally include 3-5 of these learner target words: ${topTargets.join(", ") || "picked up, checked, handed, worked out, although"}.
+
+Return STRICT valid JSON only (no markdown fence):
 {
   "topic": "Short English Title",
   "topic_cn": "简短中文标题",
-  "passage": "Full passage text (spell out small numbers, natural spoken style, 2-3 short paragraphs separated by \\n\\n)",
+  "theme_tag": "3-5 words describing today's shared theme so companion reading can reinforce it",
+  "passage": "Full spoken passage text (spell out small numbers, natural spoken style, 2-3 short paragraphs separated by \\n\\n)",
   "sentences": [
-    {"text": "Exact sentence copied verbatim from passage (12-20 words)", "hint_cn": "8-18字中文内容提示，不直译"}
+    {"text": "Exact sentence copied verbatim from passage (12-22 words)", "hint_cn": "8-18字中文内容提示，不直译"}
   ],
   "shadow_sentences": [
-    {"text": "Simple A2 everyday sentence (8-14 words)"}
+    {"text": "Clear ${shadowLevel} spoken sentence (8-15 words)"}
   ],
-  "coach_rationale": "2-3句中文说明今天为什么选这个主题与靶向语言点",
+  "coach_rationale": "2-3句中文说明今天为何按 ${targetLevel}/${targetSpeed}% 出题、瞄准哪些错词与弱项",
   "vocab": [
     {"word": "word or phrase", "phonetic": "/.../", "note": "简短中文释义与连读/语法提示"}
   ]
 }
 Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences, 8-12 items in vocab.`;
 
-  const llmDrill = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
-    messages: [
-      { role: "system", content: "You are a precise IELTS listening coach. Output ONLY valid JSON matching the requested schema." },
-      { role: "user", content: drillPrompt }
-    ],
-    response_format: { type: "json_object" },
-    max_tokens: 1800,
+  const drillOut = await callLlm(env, {
+    tier: "deep",
+    system: "You are a precise IELTS 7.0 listening coach. Output ONLY strict valid JSON matching the requested schema.",
+    user: drillPrompt,
+    jsonMode: true,
+    maxTokens: 1900,
     temperature: 0.7
   });
-  const gen = extractJsonObject(llmDrill);
+  const gen = drillOut.json;
 
-  // 4. 合成 7 条 MP3 音频并直写 R2（零 VPS / 零 scp！）
+  // 4. 合成 7 条 MP3 音频并直写 R2
   const audioSizes = {};
   const mainRes = await synthesizeToR2(env, gen.passage, `${today}.mp3`);
   audioSizes[`${today}.mp3`] = mainRes.bytes;
@@ -372,33 +1059,33 @@ Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences,
     date: today,
     topic: gen.topic,
     topic_cn: gen.topic_cn,
-    level: "B1",
-    speed: 85,
+    level: targetLevel,
+    speed: targetSpeed,
     audio: mainRes.url,
     passage: gen.passage,
     sentences,
     shadow_sentences: shadowSentences,
-    shadow_level: "A2",
+    shadow_level: shadowLevel,
     coach_rationale: gen.coach_rationale || "",
+    ai_model: `${drillOut.provider}/${drillOut.model}`,
     vocab: gen.vocab || []
   };
 
-  // 去重后插入最新日期到最前面
   idxData.updated = today;
   idxData.drills = [
     {
       date: today,
       topic: gen.topic,
       topic_cn: gen.topic_cn,
-      level: "B1",
-      speed: 85,
+      level: targetLevel,
+      speed: targetSpeed,
       audio: mainRes.url,
       data: `data/${today}.json`
     },
     ...(idxData.drills || []).filter((d) => d.date !== today)
   ];
 
-  // 5. Git Data API 单次原子提交（1 Commit 更新 2 个 JSON，告别一天 9 个 Commit！）
+  // 5. Git Data API 单次原子提交（1 Commit 更新 2 个 JSON）
   const ref = await ghApi(env, `/repos/${repo}/git/ref/heads/main`);
   const baseCommitSha = ref.object.sha;
   const baseCommit = await ghApi(env, `/repos/${repo}/git/commits/${baseCommitSha}`);
@@ -415,7 +1102,7 @@ Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences,
   const newCommit = await ghApi(env, `/repos/${repo}/git/commits`, {
     method: "POST",
     body: {
-      message: `chore(drill): 每日精听更新 ${today} (R2)`,
+      message: `chore(drill): 自适应精听更新 ${today} (${targetLevel}/${targetSpeed}% · R2)`,
       tree: tree.sha,
       parents: [baseCommitSha]
     }
@@ -425,17 +1112,22 @@ Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences,
     body: { sha: newCommit.sha }
   });
 
-  // 6. 生成配套短阅读文章 + 4 题测验并写入 Supabase reading_articles
+  // 6. 同主题联动生成配套短阅读（14 天标题去重 + 复用当日词汇）
   let readingStatus = "skipped";
+  let readingModel = "";
   try {
-    const readPrompt = `Write a clear, practical A2-B1 English technical/career short article (320-400 words) for a Java backend developer preparing for IELTS 7.0 and remote overseas work.
-Date: ${today}. Pick a useful engineering or workplace communication topic (e.g., idempotent APIs, cache invalidation, writing clear pull requests, asynchronous team communication, database indexing, graceful shutdown).
+    const sharedVocab = (gen.vocab || []).slice(0, 6).map((v) => v.word).join(", ");
+    const readPrompt = `Write a clear, practical ${targetLevel} English technical/career or IELTS-aligned short article (340-420 words) for a Chinese Java backend developer preparing for IELTS 7.0 and overseas remote work.
+Date: ${today}.
+Thematic synergy: connect cleanly with today's listening theme ("${gen.topic}" / ${gen.theme_tag || "backend communication"}) so key ideas and expressions reinforce each other, and naturally recycle 2-3 of these expressions: ${sharedVocab || topTargets.slice(0, 4).join(", ")}.
+NEVER repeat or closely duplicate these recent reading titles: ${recentReadTitles || "none"}.
+
 Return STRICT valid JSON only (no markdown fence):
 {
   "slug": "url-friendly-english-slug",
   "title": "Clear English Title",
-  "level": "B1",
-  "reason_cn": "2句中文具体推荐理由，关联后端工程与核心词组",
+  "level": "${targetLevel}",
+  "reason_cn": "2句中文推荐理由，说明如何与今日精听联动并服务 IELTS 7.0 / 远程工作",
   "sections": [
     {"heading": "Section heading", "paragraphs": ["Paragraph 1...", "Paragraph 2..."]}
   ],
@@ -446,18 +1138,18 @@ Return STRICT valid JSON only (no markdown fence):
     {"q": "English comprehension question?", "options": ["Opt A", "Opt B", "Opt C", "Opt D"], "answer": 0, "explain": "一句中文解析"}
   ]
 }
-Requirements: 3-4 sections, 18-28 vocab entries (at least 6 multi-word phrases with pos="词组" that appear verbatim in sections), and exactly 4 quiz questions (answer is 0-3).`;
+Requirements: 3-4 sections, 20-28 vocab entries (at least 7 multi-word phrases with pos="词组" appearing verbatim in sections), and exactly 4 quiz questions (answer is 0-3).`;
 
-    const llmRead = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
-      messages: [
-        { role: "system", content: "You are a precise English reading coach. Output ONLY valid JSON matching the requested schema." },
-        { role: "user", content: readPrompt }
-      ],
-      response_format: { type: "json_object" },
-      max_tokens: 2400,
+    const readOut = await callLlm(env, {
+      tier: "deep",
+      system: "You are a precise IELTS & engineering English reading coach. Output ONLY strict valid JSON.",
+      user: readPrompt,
+      jsonMode: true,
+      maxTokens: 2500,
       temperature: 0.7
     });
-    const rg = extractJsonObject(llmRead);
+    readingModel = `${readOut.provider}/${readOut.model}`;
+    const rg = readOut.json;
     const allText = (rg.sections || []).flatMap((s) => s.paragraphs || []).join(" ");
     const wordCount = allText.split(/\s+/).filter(Boolean).length;
     const artId = `${String(rg.slug || "daily-article").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 48)}-${today}`;
@@ -468,9 +1160,9 @@ Requirements: 3-4 sections, 18-28 vocab entries (at least 6 multi-word phrases w
         id: artId,
         read_date: today,
         title: rg.title,
-        source: "AI Learn Coach",
+        source: `AI Coach (${readOut.provider})`,
         url: null,
-        level: rg.level || "B1",
+        level: rg.level || targetLevel,
         word_count: wordCount,
         est_minutes: Math.max(3, Math.ceil(wordCount / 95)),
         reason_cn: rg.reason_cn || "",
@@ -488,9 +1180,12 @@ Requirements: 3-4 sections, 18-28 vocab entries (at least 6 multi-word phrases w
   return {
     ok: true,
     today,
+    adaptive: { level: targetLevel, speed: targetSpeed, shadowLevel },
     topic: gen.topic,
     topic_cn: gen.topic_cn,
     commit: newCommit.sha,
+    drillModel: `${drillOut.provider}/${drillOut.model}`,
+    readingModel,
     audioSizes,
     readingStatus
   };
@@ -502,23 +1197,77 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(req) });
     }
     const url = new URL(req.url);
+
     if (url.pathname === "/api/health") {
+      const pcfg = getProviderConfig(env);
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
+        version: "v3.5",
+        mission: SYSTEM_MISSION,
         today: shanghaiToday(),
         configured: {
           authCheck: !!env.SUPABASE_ANON_KEY,
           supabaseAdmin: !!env.SUPABASE_SERVICE_ROLE_KEY,
           resend: !!(env.RESEND_API_KEY && env.REMINDER_TO_EMAIL),
           telegram: !!(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),
-          githubPush: !!env.GITHUB_PAT
+          githubPush: !!env.GITHUB_PAT,
+          openrouter: pcfg.openrouter.enabled,
+          openai: pcfg.openai.enabled,
+          gemini: pcfg.gemini.enabled,
+          workersAi: pcfg.workersAi.enabled
+        },
+        models: {
+          openrouter: pcfg.openrouter.deep[0],
+          openai: pcfg.openai.deep[0],
+          gemini: pcfg.gemini.fast[0]
         }
       });
     }
+
     if (url.pathname === "/api/transcribe" && req.method === "POST") {
       return handleTranscribe(req, env);
     }
+    if (url.pathname === "/api/tts" && req.method === "POST") {
+      return handleTts(req, env);
+    }
+
+    if (url.pathname === "/api/coach/diagnose" && req.method === "POST") {
+      const user = await verifySupabaseJwt(req, env);
+      if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+      try {
+        const body = await req.json().catch(() => ({}));
+        const res = await runCoachDiagnosis(env, { preferredProvider: String(body?.provider || "") });
+        return jsonResp(req, res, 200);
+      } catch (e) {
+        return jsonResp(req, { ok: false, error: e.message || String(e) }, 500);
+      }
+    }
+    if (url.pathname === "/api/coach/ask" && req.method === "POST") {
+      try { return await handleCoachAsk(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/explain-mistake" && req.method === "POST") {
+      try { return await handleExplainMistake(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/speaking-prompt" && req.method === "POST") {
+      try { return await handleSpeakingPrompt(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/speaking-eval" && req.method === "POST") {
+      try { return await handleSpeakingEval(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/writing-eval" && req.method === "POST") {
+      try { return await handleWritingEval(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/analyze-sentence" && req.method === "POST") {
+      try { return await handleAnalyzeSentence(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/test-providers" && req.method === "POST") {
+      const user = await verifySupabaseJwt(req, env);
+      if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+      const results = await probeAllProviders(env);
+      return jsonResp(req, { ok: true, results }, 200);
+    }
+
     if (url.pathname === "/api/test-reminder" && req.method === "POST") {
       const user = await verifySupabaseJwt(req, env);
       if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
@@ -532,9 +1281,10 @@ export default {
         const res = await runMorningContentPipeline(env, { force: true });
         return jsonResp(req, res, res.ok ? 200 : 500);
       } catch (e) {
-        return jsonResp(req, { ok: false, error: e.message }, 500);
+        return jsonResp(req, { ok: false, error: e.message || String(e) }, 500);
       }
     }
+
     return jsonResp(req, { ok: false, error: "not_found" }, 404);
   },
 
@@ -543,6 +1293,8 @@ export default {
       ctx.waitUntil(runEveningReminder(env));
     } else if (controller.cron === "10 23 * * *") {
       ctx.waitUntil(runMorningContentPipeline(env));
+    } else if (controller.cron === "30 12 * * SUN") {
+      ctx.waitUntil(runCoachDiagnosis(env).catch(() => {}));
     }
   }
 };

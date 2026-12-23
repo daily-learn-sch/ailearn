@@ -1,4 +1,4 @@
-const CACHE_NAME = "ailearn-v20261223-1";
+const CACHE_NAME = "ailearn-v20261223-2";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   "/shared/auth.js",
   "/shared/supabase.js",
   "/shared/srs.js",
+  "/shared/coach.js",
   "/shared/audio-guard.js",
   "/shared/shell.js"
 ];

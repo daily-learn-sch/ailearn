@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16654e">
+<title>每日 60 秒微口语 · AI Learn</title>
+<meta name="description" content="IELTS 7.0 与海外远程 Java 面试口语实战：60 秒录音转写、雅思四维批改、Band 7.0 地道改写与原音跟读。">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../shared/design.css">
+<script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
+<style>
+.prompt-box {
+  background: linear-gradient(145deg, #134e3e 0%, #16654e 65%, #0f766e 100%);
+  color: #fff;
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.prompt-q {
+  font-size: 1.15rem;
+  font-weight: 750;
+  line-height: 1.5;
+  margin: 8px 0 6px;
+}
+.cue-list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.65;
+}
+.target-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.rec-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 10px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  text-align: center;
+}
+.rec-big {
+  min-width: 210px;
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 1rem;
+}
+.rec-big.recording {
+  background: var(--danger);
+  animation: pulseRec 1.2s ease-in-out infinite;
+}
+@keyframes pulseRec {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+  50% { box-shadow: 0 0 0 12px rgba(220, 38, 38, 0); }
+}
+.dim-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+@media (max-width: 560px) {
+  .dim-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.dim-box {
+  background: var(--surface-soft);
+  border-radius: 11px;
+  padding: 9px;
+  text-align: center;
+}
+.dim-box b { display: block; font-size: 1.05rem; color: var(--brand-ink); }
+.dim-box span { font-size: 0.76rem; color: var(--muted); }
+.rewrite-card {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 12px;
+}
+.phrase-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+.phrase-row:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<main class="al-main">
+  <div class="al-page-head">
+    <h1>🎙️ 每日 60 秒微口语</h1>
+    <p class="sub">补齐 IELTS 7.0 与海外远程 Java 面试最大短板：开口说 60 秒 → AI 四维点评 → 听 7.0 地道改写原声跟读。</p>
+  </div>
+
+  <!-- 场景选择 + 换题 -->
+  <div class="btn-row" style="margin-bottom:12px" id="catRow">
+    <button type="button" class="btn sm" data-cat="auto">🎯 智能推荐</button>
+    <button type="button" class="btn sm secondary" data-cat="java_remote">💼 海外 Java 面试</button>
+    <button type="button" class="btn sm secondary" data-cat="ielts_part1">🎓 IELTS Part 1</button>
+    <button type="button" class="btn sm secondary" data-cat="ielts_part2">🗣️ IELTS Part 2</button>
+    <button type="button" class="btn sm ghost" id="btnNextPrompt">✨ AI 换一题</button>
+  </div>
+
+  <!-- 题目卡 -->
+  <section class="prompt-box" id="promptCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="mission-tag" id="promptBadge">💼 海外 Java 面试</span>
+      <button type="button" class="btn sm" id="btnPlayPrompt" style="background:rgba(255,255,255,.16);color:#fff;min-height:32px">🔊 听题干</button>
+    </div>
+    <div class="prompt-q" id="promptEn">Loading…</div>
+    <div style="font-size:.86rem;color:rgba(255,255,255,.82)" id="promptCn"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px" id="targetWordsRow"></div>
+    <ul class="cue-list" id="cueList"></ul>
+    <div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18);font-size:.84rem" id="starterBox"></div>
+  </section>
+
+  <!-- 录音 + 转写 + 文本微调区（iPhone 0945 护栏全保留） -->
+  <section class="card">
+    <div class="card-head">
+      <h2>🎤 第一步：放开说 30–60 秒（别怕语法错）</h2>
+      <span class="badge gray tabular" id="recClock">00:00</span>
+    </div>
+
+    <div class="rec-stage">
+      <button type="button" class="btn rec-big" id="btnSpeakRec">🎤 点击开始录音</button>
+      <div class="muted" id="recHint" style="font-size:.84rem">按下即可开口说，说完点停止，系统自动调用 Whisper 秒速转成文字。</div>
+      <div class="btn-row hidden" id="recActions">
+        <button type="button" class="btn sm secondary" id="btnReplayMine">▶ 回放我的录音</button>
+        <button type="button" class="btn sm ghost" id="btnReTranscribe">⚡ 重新转写</button>
+      </div>
+    </div>
+
+    <div style="margin-top:14px">
+      <label for="transcriptInput" style="display:block;font-weight:700;font-size:.88rem;margin-bottom:6px">
+        📝 你的英文口语内容（录音后自动填入；静音环境也可直接手打试答）
+      </label>
+      <textarea class="input" id="transcriptInput" rows="4" placeholder="录音转写结果会出现在这里，你也可以直接修改识别误差或手打英文回答…"></textarea>
+    </div>
+
+    <div style="margin-top:12px">
+      <button type="button" class="btn full" id="btnEvalSpeaking">✨ 提交给 AI 教练批改 & 生成 7.0 改写</button>
+    </div>
+  </section>
+
+  <!-- AI 批改与 Band 7.0 原声示范结果区 -->
+  <section class="card hidden" id="evalCard"></section>
+
+  <!-- 最近微口语记录 -->
+  <section class="card">
+    <div class="card-head">
+      <h3>📚 最近微口语成长记录</h3>
+      <span class="muted" style="font-size:.8rem">自动计入每日打卡</span>
+    </div>
+    <div id="histBody"><div class="muted">加载中…</div></div>
+  </section>
+</main>
+
+<audio id="minePlayer" playsinline style="display:none"></audio>
+
+<script type="module">
+import { esc, fmtClock } from "../shared/config.js";
+import { sbGet, sbUploadStorage } from "../shared/supabase.js";
+import { addWordToSrs, recordDailyCheckin, loadReviewDeck } from "../shared/srs.js";
+import {
+  REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
+  canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
+  waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
+} from "../shared/audio-guard.js";
+import { callCoachApi, formatModelBadge, playCoachTts } from "../shared/coach.js";
+import { mountShell, showToast } from "../shared/shell.js";
+
+mountShell({ active: "speaking", subtitle: "微口语" });
+
+// 内置精选开场题库（页面打开秒出题，不阻塞；点 AI 换题随时生成定制新题）
+const STARTER_PROMPTS = {
+  java_remote: [
+    {
+      category: "java_remote",
+      badge_cn: "💼 海外 Java 面试 · 排障实战",
+      prompt_en: "Tell me about a tricky production bug you investigated recently. How did you narrow it down and prevent it from happening again?",
+      prompt_cn: "用 STAR 结构讲一个线上排障案例：现象 → 定位手段 → 修复与防复发。",
+      target_words: ["narrow down", "root cause", "prevent"],
+      idea_cues_cn: ["一句话说清故障影响（时间+现象）", "你怎么看日志/指标定位根因的", "修完加了什么监控或幂等保护"],
+      starter_en: "Actually, one production issue that stands out happened a few months ago when..."
+    },
+    {
+      category: "java_remote",
+      badge_cn: "💼 海外远程沟通 · 需求排期",
+      prompt_en: "How do you communicate with teammates in different time zones when a backend task is going to miss the original deadline?",
+      prompt_cn: "考察异步团队透明度：提前同步风险、给出备选方案，而不是等到最后一天才说。",
+      target_words: ["heads-up", "trade-off", "deliver"],
+      idea_cues_cn: ["发现风险第一时间异步同步", "拆出核心先交付 vs 可延后部分", "给出明确的新时间点"],
+      starter_en: "In a remote team, I try to give everyone an early heads-up as soon as I spot a risk..."
+    }
+  ],
+  ielts_part1: [
+    {
+      category: "ielts_part1",
+      badge_cn: "🎓 IELTS Part 1 · 工作与日常",
+      prompt_en: "What part of your daily work as a software engineer do you enjoy the most, and what part do you find challenging?",
+      prompt_cn: "先直接回答喜欢什么、再补充一个挑战，尽量用具体小例子撑起 45 秒。",
+      target_words: ["challenging", "figure out", "satisfying"],
+      idea_cues_cn: ["最享受把复杂问题拆解解决的瞬间", "挑战在于跨团队对齐或维护遗留代码", "总结它让你学到什么"],
+      starter_en: "Honestly, the part I enjoy most is figuring out how to make a slow system run smoothly..."
+    }
+  ],
+  ielts_part2: [
+    {
+      category: "ielts_part2",
+      badge_cn: "🗣️ IELTS Part 2 · 60 秒迷你故事",
+      prompt_en: "Describe a useful habit or tool that helped you stay focused when you were really busy.",
+      prompt_cn: "讲一个忙碌时期帮你保持专注的习惯或工具：是什么、怎么用、带来了什么改变。",
+      target_words: ["stick to", "overwhelming", "consistent"],
+      idea_cues_cn: ["当时为什么特别忙/容易中断", "你采用了什么极简办法（如 3 分钟保底）", "坚持几周后的心理变化"],
+      starter_en: "I'd like to talk about a simple habit I started using whenever work gets overwhelming..."
+    }
+  ]
+};
+
+let currentCat = "auto";
+let currentPrompt = null;
+let recState = { recording: false, starting: false, gen: 0, blob: null, url: null, audio_url: null, seconds: 0 };
+let clockTimer = null;
+
+function renderPrompt(p) {
+  currentPrompt = p;
+  document.getElementById("promptBadge").textContent = p.badge_cn || "🎙️ 每日微口语";
+  document.getElementById("promptEn").textContent = p.prompt_en || "";
+  document.getElementById("promptCn").textContent = p.prompt_cn || "";
+  const tw = Array.isArray(p.target_words) ? p.target_words : [];
+  document.getElementById("targetWordsRow").innerHTML = tw.length
+    ? `<span style="font-size:.78rem;color:rgba(255,255,255,.78);align-self:center">试着用上：</span>` +
+      tw.map((w) => `<span class="target-pill">${esc(w)}</span>`).join("")
+    : "";
+  const cues = Array.isArray(p.idea_cues_cn) ? p.idea_cues_cn : [];
+  document.getElementById("cueList").innerHTML = cues.map((c) => `<li>${esc(c)}</li>`).join("");
+  document.getElementById("starterBox").innerHTML = p.starter_en
+    ? `💡 <b>破冰句型：</b>${esc(p.starter_en)}`
+    : "";
+}
+
+function pickLocalStarter(cat) {
+  const pool =
+    cat === "auto"
+      ? [...STARTER_PROMPTS.java_remote, ...STARTER_PROMPTS.ielts_part1, ...STARTER_PROMPTS.ielts_part2]
+      : STARTER_PROMPTS[cat] || STARTER_PROMPTS.java_remote;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+async function fetchAiPrompt(cat) {
+  const btn = document.getElementById("btnNextPrompt");
+  btn.disabled = true;
+  btn.textContent = "出题中…";
+  try {
+    const res = await callCoachApi("/api/coach/speaking-prompt", { category: cat });
+    if (res.prompt && res.prompt.prompt_en) {
+      renderPrompt(res.prompt);
+      document.getElementById("transcriptInput").value = "";
+      document.getElementById("evalCard").classList.add("hidden");
+      showToast(`✨ 新题已就绪 (${formatModelBadge(res.provider, res.model)})`);
+    }
+  } catch (e) {
+    renderPrompt(pickLocalStarter(cat));
+    showToast(e.message || "已切换内置精选题");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ AI 换一题";
+  }
+}
+
+document.querySelectorAll("#catRow [data-cat]").forEach((b) => {
+  b.onclick = () => {
+    currentCat = b.dataset.cat;
+    document.querySelectorAll("#catRow [data-cat]").forEach((x) => {
+      x.className = `btn sm${x === b ? "" : " secondary"}`;
+    });
+    renderPrompt(pickLocalStarter(currentCat));
+  };
+});
+document.getElementById("btnNextPrompt").onclick = () => fetchAiPrompt(currentCat);
+document.getElementById("btnPlayPrompt").onclick = () => {
+  if (currentPrompt?.prompt_en) playCoachTts(currentPrompt.prompt_en, { rate: 0.95 });
+};
+
+// ---------- 0945 iPhone 录音护栏 ----------
+function stopClock() {
+  clearInterval(clockTimer);
+  clockTimer = null;
+}
+function cleanupMic() {
+  stopClock();
+  recState.recording = false;
+  recState.starting = false;
+  releaseOwnedStream(recState);
+  try {
+    if (recState.recorder && recState.recorder.state === "recording") recState.recorder.stop();
+  } catch {}
+}
+window.addEventListener("pagehide", cleanupMic);
+
+async function startOrStopRec() {
+  const btn = document.getElementById("btnSpeakRec");
+  const hint = document.getElementById("recHint");
+
+  if (recState.recording) {
+    if (recState.recStart && Date.now() - recState.recStart < REC_STOP_GUARD_MS) return;
+    stopRec();
+    return;
+  }
+  if (recState.starting) return;
+  if (!canRecordAudio()) {
+    hint.textContent = "当前浏览器不支持麦克风录音，你可以直接在下方文本框输入英文回答。";
+    return;
+  }
+
+  recState.starting = true;
+  recState.gen++;
+  const gen = recState.gen;
+  recState.blob = null;
+  recState.audio_url = null;
+  if (recState.url) {
+    try { URL.revokeObjectURL(recState.url); } catch {}
+    recState.url = null;
+  }
+  releaseOwnedStream(recState);
+  pauseAllPageAudio();
+
+  btn.disabled = true;
+  btn.textContent = "准备麦克风…";
+  hint.textContent = "正在等待麦克风就绪…";
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch {
+    recState.starting = false;
+    btn.disabled = false;
+    btn.textContent = "🎤 点击开始录音";
+    hint.textContent = "⚠️ 无法访问麦克风，请允许权限或直接在下方手打英文试答。";
+    return;
+  }
+  if (recState.gen !== gen) { releaseOwnedStream(null, stream); return; }
+  recState.stream = stream;
+  const track = stream.getAudioTracks()[0];
+  const audible = await waitForAudibleTrack(track);
+  if (!audible || recState.gen !== gen) {
+    releaseOwnedStream(recState, stream);
+    recState.starting = false;
+    btn.disabled = false;
+    btn.textContent = "🎤 点击开始录音";
+    hint.textContent = retryMsgText({ reason: "unready" });
+    return;
+  }
+  if (track && !track.muted) await new Promise((r) => setTimeout(r, REC_SETTLE_MS));
+
+  const chunks = [];
+  let rec;
+  try {
+    rec = new MediaRecorder(stream);
+  } catch {
+    releaseOwnedStream(recState, stream);
+    recState.starting = false;
+    btn.disabled = false;
+    btn.textContent = "🎤 点击开始录音";
+    hint.textContent = "⚠️ 录音器启动失败，请刷新重试或直接输入文字。";
+    return;
+  }
+  recState.recorder = rec;
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+
+  let sealed = false;
+  const sealOnce = () => {
+    if (sealed) return;
+    sealed = true;
+    clearTimeout(recState._watchdog);
+    releaseOwnedStream(recState, stream);
+    if (recState.gen !== gen) return;
+    finalizeRec(gen, chunks, rec.mimeType || "audio/webm");
+  };
+  recState.sealOnce = sealOnce;
+  rec.onstop = () => {
+    recState.recording = false;
+    setTimeout(sealOnce, REC_FLUSH_MS);
+  };
+  rec.onerror = () => {
+    recState.recording = false;
+    stopClock();
+    releaseOwnedStream(recState, stream);
+    btn.disabled = false;
+    btn.textContent = "🎤 点击开始录音";
+    btn.classList.remove("recording");
+    hint.textContent = retryMsgText({ reason: "empty" });
+  };
+
+  try {
+    rec.start();
+  } catch {
+    releaseOwnedStream(recState, stream);
+    recState.starting = false;
+    btn.disabled = false;
+    btn.textContent = "🎤 点击开始录音";
+    return;
+  }
+
+  recState.recStart = Date.now();
+  recState.recording = true;
+  recState.starting = false;
+  btn.disabled = false;
+  btn.textContent = "⏹ 说完了，停止并转写";
+  btn.classList.add("recording");
+  hint.textContent = "🎙️ 录音中… 不用追求完美，顺着上面 3 个思路说完就行（建议 30–60 秒）";
+
+  document.getElementById("recClock").textContent = "00:00";
+  clockTimer = setInterval(() => {
+    const sec = Math.floor((Date.now() - recState.recStart) / 1000);
+    document.getElementById("recClock").textContent = fmtClock(sec);
+    if (sec >= 90) stopRec();
+  }, 500);
+}
+
+function stopRec() {
+  if (!recState.recording) return;
+  recState.recording = false;
+  stopClock();
+  recState.seconds = recState.recStart ? (Date.now() - recState.recStart) / 1000 : 0;
+  const btn = document.getElementById("btnSpeakRec");
+  btn.disabled = true;
+  btn.textContent = "检查录音…";
+  btn.classList.remove("recording");
+  recState._watchdog = setTimeout(() => recState.sealOnce?.(), 8000);
+  if (recState.recorder && recState.recorder.state === "recording") {
+    try { recState.recorder.stop(); return; } catch {}
+  }
+  recState.sealOnce?.();
+}
+
+async function finalizeRec(gen, chunks, mime) {
+  const btn = document.getElementById("btnSpeakRec");
+  const hint = document.getElementById("recHint");
+  const blob = new Blob(chunks || [], { type: mime || "audio/webm" });
+  const info = await inspectRecBlob(blob, recState.seconds);
+  if (recState.gen !== gen) return;
+
+  btn.disabled = false;
+  btn.textContent = "🎤 重新录音";
+
+  if (!info.ok || !blob.size) {
+    hint.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}</span>`;
+    return;
+  }
+  recState.blob = blob;
+  recState.seconds = Math.round(info.sec || recState.seconds || 0);
+  recState.url = URL.createObjectURL(blob);
+  document.getElementById("recActions").classList.remove("hidden");
+  hint.textContent = `✅ 录音合格（${recState.seconds} 秒），正在调用 Whisper 自动转写…`;
+
+  // 后台异步备份音频到 Supabase Storage（不阻塞转写）
+  const ext = (blob.type || "").includes("mp4") ? "m4a" : "webm";
+  sbUploadStorage("shadowing-recordings", `speak-${Date.now()}.${ext}`, blob, blob.type || "audio/mp4")
+    .then((u) => { recState.audio_url = u; })
+    .catch(() => {});
+
+  await runTranscribe();
+}
+
+async function runTranscribe() {
+  if (!recState.blob) return;
+  const hint = document.getElementById("recHint");
+  const btn = document.getElementById("btnReTranscribe");
+  btn.disabled = true;
+  hint.textContent = "⚡ Whisper 正在转写你的口语…";
+  const text = await transcribeViaWorker(recState.blob, currentPrompt?.prompt_en || "");
+  btn.disabled = false;
+  if (text) {
+    document.getElementById("transcriptInput").value = text;
+    hint.textContent = "✅ 转写完成！可以微调识别错别字，然后点下方按钮让 AI 教练批改。";
+  } else {
+    hint.textContent = "⚠️ 暂未转写成功（请先登录或稍后重试），你也可以直接手打输入。";
+  }
+}
+
+document.getElementById("btnSpeakRec").onclick = startOrStopRec;
+document.getElementById("btnReTranscribe").onclick = runTranscribe;
+document.getElementById("btnReplayMine").onclick = () => {
+  if (!recState.url) return;
+  pauseAllPageAudio();
+  const a = document.getElementById("minePlayer");
+  a.pause();
+  a.src = recState.url;
+  a.load();
+  a.play().catch(() => showToast("回放失败，请再点一次"));
+};
+
+// ---------- 提交 AI 教练四维批改 + Band 7.0 改写 ----------
+document.getElementById("btnEvalSpeaking").onclick = async () => {
+  const transcript = document.getElementById("transcriptInput").value.trim();
+  if (transcript.length < 6) {
+    showToast("先录一段口语，或输入至少一句英文再提交");
+    return;
+  }
+  const btn = document.getElementById("btnEvalSpeaking");
+  const card = document.getElementById("evalCard");
+  btn.disabled = true;
+  btn.textContent = "🤖 AI 教练批改中…";
+  card.classList.remove("hidden");
+  card.innerHTML = `<div class="muted" style="padding:18px 0;text-align:center">🤖 旗舰 AI 正在按雅思 4 维批改并为你定制 Band 7.0 改写版…</div>`;
+
+  try {
+    const res = await callCoachApi("/api/coach/speaking-eval", {
+      prompt_en: currentPrompt?.prompt_en || "",
+      prompt_cn: currentPrompt?.prompt_cn || "",
+      category: currentPrompt?.category || currentCat,
+      target_words: currentPrompt?.target_words || [],
+      transcript,
+      seconds: recState.seconds || Math.max(20, Math.round(transcript.split(/\s+/).length * 0.6)),
+      audio_url: recState.audio_url || null
+    }, { timeoutMs: 55000 });
+
+    const fb = res.feedback || {};
+    const sc = fb.scores || {};
+    const fixes = Array.isArray(fb.fixes) ? fb.fixes : [];
+    const phrases = Array.isArray(fb.key_phrases) ? fb.key_phrases : [];
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>🎯 AI 雅思口语批改报告</h2>
+          <span class="badge ok">粗估 Band ${esc(res.band_est)}</span>
+        </div>
+        <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model))}</span>
+      </div>
+
+      <div class="dim-grid">
+        <div class="dim-box"><b>${esc(sc.fluency ?? "—")}</b><span>流利连贯</span></div>
+        <div class="dim-box"><b>${esc(sc.lexical ?? "—")}</b><span>词汇地道度</span></div>
+        <div class="dim-box"><b>${esc(sc.grammar ?? "—")}</b><span>语法准确</span></div>
+        <div class="dim-box"><b>${esc(sc.coherence ?? "—")}</b><span>切题逻辑</span></div>
+      </div>
+
+      ${fb.strengths_cn ? `<p style="margin:0 0 10px;font-size:.9rem;color:var(--brand-ink)"><b>👍 做得好的地方：</b>${esc(fb.strengths_cn)}</p>` : ""}
+
+      ${fixes.length ? `
+        <div style="margin-top:10px">
+          <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">🔧 立刻提分纠偏（中式表达 → 母语表达）</div>
+          ${fixes.map((f) => `
+            <div class="fix-item">
+              <div><span style="color:var(--danger);text-decoration:line-through">${esc(f.you_said)}</span> → <b style="color:var(--brand-ink)">${esc(f.better)}</b></div>
+              <div class="muted" style="font-size:.82rem;margin-top:2px">${esc(f.why_cn || "")}</div>
+            </div>`).join("")}
+        </div>` : ""}
+
+      ${fb.band7_rewrite ? `
+        <div class="rewrite-card">
+          <div class="card-head" style="margin-bottom:8px">
+            <span class="badge ok">🌟 Band 7.0 保留原意地道改写</span>
+            <div class="btn-row" style="gap:6px">
+              <button type="button" class="btn sm secondary" id="btnPlayBand7Slow">🔊 0.85x 慢听</button>
+              <button type="button" class="btn sm" id="btnPlayBand7">▶ 原声示范</button>
+            </div>
+          </div>
+          <div style="font-size:.98rem;line-height:1.8;color:#14532d;font-weight:500">${esc(fb.band7_rewrite)}</div>
+          ${fb.next_tip_cn ? `<div style="margin-top:8px;font-size:.84rem;color:var(--brand-ink)">💡 <b>跟读重点：</b>${esc(fb.next_tip_cn)}</div>` : ""}
+        </div>` : ""}
+
+      ${phrases.length ? `
+        <div style="margin-top:12px">
+          <div style="font-weight:700;font-size:.9rem;margin-bottom:4px">💎 值得收进错词本的高分表达</div>
+          ${phrases.map((ph, idx) => `
+            <div class="phrase-row">
+              <div><b>${esc(ph.phrase)}</b><div class="muted" style="font-size:.82rem">${esc(ph.meaning_cn || "")}</div></div>
+              <button type="button" class="btn sm ghost add-phrase" data-idx="${idx}">+ 进错词本</button>
+            </div>`).join("")}
+        </div>` : ""}`;
+
+    const slowBtn = document.getElementById("btnPlayBand7Slow");
+    const normBtn = document.getElementById("btnPlayBand7");
+    if (slowBtn) slowBtn.onclick = () => playCoachTts(fb.band7_rewrite, { rate: 0.85 });
+    if (normBtn) normBtn.onclick = () => playCoachTts(fb.band7_rewrite, { rate: 1.0 });
+    card.querySelectorAll(".add-phrase").forEach((b) => {
+      b.onclick = async () => {
+        const ph = phrases[Number(b.dataset.idx)];
+        if (!ph) return;
+        await addWordToSrs({ term: ph.phrase, meaning: ph.meaning_cn || "", context_en: fb.band7_rewrite || "", source: "manual" });
+        b.disabled = true;
+        b.textContent = "✅ 已收录";
+        showToast(`已收入错词复习本：${ph.phrase}`);
+      };
+    });
+
+    await recordDailyCheckin({
+      mode: "quick_3min",
+      activity: "speaking_60s",
+      seconds: Math.max(60, recState.seconds || 60),
+      score: Math.round((res.band_est || 5.5) * 10)
+    });
+    loadHistory();
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    card.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ 重新提交 AI 教练批改";
+  }
+};
+
+async function loadHistory() {
+  const el = document.getElementById("histBody");
+  try {
+    const rows = await sbGet("speaking_sessions", "select=speak_date,category,prompt_en,band_est,seconds,model_used&order=created_at.desc&limit=10");
+    if (!rows || !rows.length) {
+      el.innerHTML = `<div class="muted">还没有微口语记录，今天开口录下第一条 60 秒练习吧！</div>`;
+      return;
+    }
+    el.innerHTML = rows.map((r) => `
+      <div class="phrase-row">
+        <div style="min-width:0">
+          <div style="font-weight:650">${esc(String(r.prompt_en || "").slice(0, 90))}</div>
+          <div class="muted" style="font-size:.78rem">${esc(r.speak_date || "")} · ${esc(r.category || "")} · ${r.seconds || 0} 秒</div>
+        </div>
+        <span class="badge ok">Band ${esc(r.band_est ?? "—")}</span>
+      </div>`).join("");
+  } catch {
+    el.innerHTML = `<div class="muted">暂未拉取云端记录（完成一次微口语后会自动记录）。</div>`;
+  }
+}
+
+async function init() {
+  const starter = pickLocalStarter("auto");
+  // 若有真实到期错词，顺手替换 1–2 个目标词提示
+  try {
+    const deck = await loadReviewDeck();
+    const due = deck.filter((c) => c.isDue).slice(0, 2).map((c) => c.term);
+    if (due.length) {
+      starter.target_words = [...new Set([...due, ...(starter.target_words || [])])].slice(0, 3);
+    }
+  } catch {}
+  renderPrompt(starter);
+  loadHistory();
+}
+
+init();
+</script>
+</body>
+</html>

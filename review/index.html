@@ -67,6 +67,7 @@
   <!-- 顶部模式切换 -->
   <div class="btn-row" style="margin-bottom:14px">
     <button type="button" class="btn sm" id="tabQuiz">⚡ 听音复习</button>
+    <button type="button" class="btn sm secondary" id="tabWrite">✍️ 错词造句微写作</button>
     <button type="button" class="btn sm secondary" id="tabList">📚 全部词库 (<span id="totalCnt">0</span>)</button>
     <button type="button" class="btn sm ghost" id="btnAddWord">+ 手动加词</button>
   </div>
@@ -83,6 +84,26 @@
 
     <div class="card flash-card" id="flashBox">
       <div class="muted" style="text-align:center;padding:40px 0">正在聚合你的真实错词记录…</div>
+    </div>
+  </section>
+
+  <!-- 错词造句微写作视图（把被动记忆激活成主动输出！） -->
+  <section id="viewWrite" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <span class="badge amber">✍️ 输出激活 · 2 句微写作</span>
+          <h2 style="margin-top:6px">用你的错词写 2 句英文，AI 秒批并升级到 Band 7.0</h2>
+        </div>
+        <button type="button" class="btn sm secondary" id="btnRollWriteWords">🎲 换一组词</button>
+      </div>
+      <p class="muted" style="margin:0 0 10px">场景建议：写 2 句工作汇报、PR Comment、线上排障或日常描述，尽量自然用上下面 2–3 个待巩固词：</p>
+      <div id="writeWordPills" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"></div>
+      <textarea class="input" id="writeInput" rows="4" placeholder="Write 2 short English sentences using the target words above..."></textarea>
+      <div class="btn-row" style="margin-top:12px">
+        <button type="button" class="btn full" id="btnSubmitWrite">✨ 提交给 AI 教练批改并升级 7.0</button>
+      </div>
+      <div id="writeFeedback"></div>
     </div>
   </section>
 
@@ -105,6 +126,7 @@ import { esc, shanghaiToday } from "../shared/config.js";
 import { loadReviewDeck, saveSrsCard, scheduleNext, addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { speakEnglish } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
+import { callCoachApi, formatModelBadge, playCoachTts } from "../shared/coach.js";
 
 mountShell({ active: "review", subtitle: "错词本" });
 
@@ -181,10 +203,13 @@ async function renderCard() {
         <h2 style="margin:8px 0">本轮 ${doneCount} 词复习完成！</h2>
         <p class="muted" style="margin:6px 0 18px">已自动为你记录今日 3 分钟保底打卡 ✅，下次到期时间已按记忆曲线排好。</p>
         <div class="btn-row" style="justify-content:center">
+          <button type="button" class="btn amber" id="btnToMicroWrite">✍️ 用刚复习的词写 2 句（激活输出）</button>
           <a class="btn" href="../">回今日教练台</a>
           <a class="btn secondary" href="../listening/practice.html?mode=quick">再刷 3 句听写 →</a>
         </div>
       </div>`;
+    const mw = document.getElementById("btnToMicroWrite");
+    if (mw) mw.onclick = () => switchTab("write");
     return;
   }
 
@@ -319,16 +344,103 @@ function renderDeckList() {
   });
 }
 
+let writeTargets = [];
+
+function pickWriteWords() {
+  const due = fullDeck.filter((c) => c.isDue);
+  const pool = (due.length >= 2 ? due : fullDeck).slice(0, 30);
+  if (!pool.length) {
+    writeTargets = [
+      { term: "deadline", meaning: "截止日期" },
+      { term: "figure out", meaning: "弄清楚、解决" }
+    ];
+  } else {
+    const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+    writeTargets = shuffled.slice(0, Math.min(3, Math.max(2, shuffled.length)));
+  }
+  const box = document.getElementById("writeWordPills");
+  box.innerHTML = writeTargets
+    .map((w) => `<span class="badge blue" style="padding:5px 11px;font-size:.86rem">${esc(w.term)}${w.meaning ? ` · ${esc(String(w.meaning).slice(0, 14))}` : ""}</span>`)
+    .join("");
+}
+
+document.getElementById("btnRollWriteWords").onclick = () => {
+  pickWriteWords();
+  document.getElementById("writeFeedback").innerHTML = "";
+};
+
+document.getElementById("btnSubmitWrite").onclick = async () => {
+  const userText = document.getElementById("writeInput").value.trim();
+  if (userText.length < 8) {
+    showToast("请先写 1–2 句完整英文");
+    return;
+  }
+  const btn = document.getElementById("btnSubmitWrite");
+  const out = document.getElementById("writeFeedback");
+  btn.disabled = true;
+  btn.textContent = "🤖 AI 教练批改中…";
+  out.innerHTML = `<div class="ai-panel muted">🤖 AI 正在检查语法、词组搭配并为你升级 Band 7.0 表达…</div>`;
+  try {
+    const res = await callCoachApi("/api/coach/writing-eval", {
+      target_words: writeTargets.map((w) => w.term),
+      prompt_cn: "结合工作沟通或日常场景使用目标错词造 2 句英文",
+      user_text: userText
+    });
+    const fb = res.feedback || {};
+    const issues = Array.isArray(fb.issues) ? fb.issues : [];
+    const usage = Array.isArray(fb.word_usage) ? fb.word_usage : [];
+    out.innerHTML = `
+      <div class="ai-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <span class="badge ${res.score >= 80 ? "ok" : "amber"}">✍️ 微写作得分 ${esc(res.score)} 分</span>
+          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model))}</span>
+        </div>
+        ${fb.corrected ? `<div style="margin-bottom:8px"><b>✅ 语法修正版：</b><br>${esc(fb.corrected)}</div>` : ""}
+        ${fb.band7_upgrade ? `
+          <div style="padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #86efac;margin-bottom:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+              <b style="color:var(--brand-ink)">🌟 Band 7.0 地道升级版</b>
+              <button type="button" class="btn sm secondary" id="btnPlayWriteUp">🔊 听读</button>
+            </div>
+            <div>${esc(fb.band7_upgrade)}</div>
+          </div>` : ""}
+        ${usage.length ? `<div style="margin-bottom:8px">${usage.map((u) => `<div style="font-size:.84rem">${u.used_well ? "✅" : "⚠️"} <b>${esc(u.word)}</b>：${esc(u.note_cn || "")}</div>`).join("")}</div>` : ""}
+        ${issues.length ? issues.map((it) => `<div class="fix-item"><span style="color:var(--danger)">${esc(it.original)}</span> → <b>${esc(it.fix)}</b><div class="muted" style="font-size:.8rem">${esc(it.why_cn || "")}</div></div>`).join("") : ""}
+        ${fb.coach_note_cn ? `<div style="font-size:.86rem;color:var(--brand-ink);font-weight:600">💡 教练总结：${esc(fb.coach_note_cn)}</div>` : ""}
+      </div>`;
+    const playBtn = document.getElementById("btnPlayWriteUp");
+    if (playBtn && fb.band7_upgrade) playBtn.onclick = () => playCoachTts(fb.band7_upgrade, { rate: 0.95 });
+
+    // 成功造句的词自动推进一次 SRS 复习状态并计入今日打卡！
+    for (const w of writeTargets) {
+      if (w && w.term && fullDeck.some((c) => c.term === w.term)) {
+        const card = fullDeck.find((c) => c.term === w.term);
+        if (card) saveSrsCard(scheduleNext(card, 4)).catch(() => {});
+      }
+    }
+    await recordDailyCheckin({ mode: "quick_3min", activity: "micro_writing", seconds: 120, score: res.score });
+    showToast("✅ 微写作批改完成，已计入今日打卡！");
+  } catch (e) {
+    out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ 重新提交 AI 教练批改";
+  }
+};
+
 function switchTab(tab) {
-  const isQuiz = tab === "quiz";
-  document.getElementById("viewQuiz").classList.toggle("hidden", !isQuiz);
-  document.getElementById("viewList").classList.toggle("hidden", isQuiz);
-  document.getElementById("tabQuiz").className = `btn sm${isQuiz ? "" : " secondary"}`;
-  document.getElementById("tabList").className = `btn sm${isQuiz ? " secondary" : ""}`;
-  if (!isQuiz) renderDeckList();
+  document.getElementById("viewQuiz").classList.toggle("hidden", tab !== "quiz");
+  document.getElementById("viewWrite").classList.toggle("hidden", tab !== "write");
+  document.getElementById("viewList").classList.toggle("hidden", tab !== "list");
+  document.getElementById("tabQuiz").className = `btn sm${tab === "quiz" ? "" : " secondary"}`;
+  document.getElementById("tabWrite").className = `btn sm${tab === "write" ? "" : " secondary"}`;
+  document.getElementById("tabList").className = `btn sm${tab === "list" ? "" : " secondary"}`;
+  if (tab === "list") renderDeckList();
+  if (tab === "write" && !writeTargets.length) pickWriteWords();
 }
 
 document.getElementById("tabQuiz").onclick = () => switchTab("quiz");
+document.getElementById("tabWrite").onclick = () => switchTab("write");
 document.getElementById("tabList").onclick = () => switchTab("list");
 document.getElementById("filterRow").querySelectorAll("button").forEach((b) => {
   b.onclick = () => {
@@ -360,6 +472,9 @@ async function init() {
   revealed = false;
   sessionStart = Date.now();
   renderCard();
+  if (new URLSearchParams(location.search).get("tab") === "write") {
+    switchTab("write");
+  }
 }
 
 init();

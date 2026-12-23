@@ -1,5 +1,7 @@
 // AI Learn 全局共享配置与纯函数工具（单一数据源）
-export const SITE_VERSION = "20261223-2216";
+export const SITE_VERSION = "20261223-2320";
+export const SYSTEM_MISSION =
+  "用 AI 教练替你做学习决策，把每天 3–15 分钟的碎片训练，稳步转化为 IELTS 7.0 与海外远程 Java 实战力。";
 export const SUPABASE_URL = "https://qydtzdewqkzonzwmxapa.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_979g0z6Xf84og_vjDliW-Q_Jyia_y4N";
 export const R2_BASE = "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev";
@@ -305,4 +307,52 @@ export function ieltsEstimate(sessions) {
   const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
   const band = Math.min(6.0, 4.5 + Math.max(0, avg - 70) * 0.05);
   return { enough: true, n: scores.length, band, avg };
+}
+
+export function computeStage1Evidence(drillsDone, sdRows, speakingRows = [], writingRows = [], today = shanghaiToday()) {
+  const d7 = addDays(today, -6);
+  const scores = (drillsDone || [])
+    .map((s) => Number(s?.modules?.dictation?.score))
+    .filter((n) => Number.isFinite(n))
+    .slice(0, 10);
+  const dictAvg = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
+
+  let ed7d = 0;
+  for (const r of sdRows || []) {
+    if (!r.drill_date || r.drill_date < d7) continue;
+    for (const m of r.mistakes || []) {
+      if (wkClassify(m.expected) === "ed") ed7d++;
+    }
+  }
+
+  const output7d =
+    (speakingRows || []).filter((s) => s.speak_date && s.speak_date >= d7).length +
+    (writingRows || []).filter((w) => w.write_date && w.write_date >= d7).length;
+
+  let level = "B1";
+  let speed = 85;
+  if (dictAvg != null) {
+    if (scores.length >= 6 && dictAvg >= 86 && ed7d <= 2) {
+      level = "B2";
+      speed = 95;
+    } else if (scores.length >= 4 && dictAvg >= 80) {
+      level = "B1+";
+      speed = 90;
+    } else if (dictAvg < 68) {
+      level = "A2+";
+      speed = 80;
+    }
+  }
+
+  return {
+    dictAvg,
+    dictSamples: scores.length,
+    dictPassed: dictAvg != null && scores.length >= 5 && dictAvg >= 85,
+    ed7d,
+    edPassed: scores.length >= 3 && ed7d === 0,
+    output7d,
+    outputPassed: output7d >= 3,
+    level,
+    speed
+  };
 }

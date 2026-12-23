@@ -51,10 +51,13 @@ export function openAuthModal(reason = "") {
         </div>
         <p class="muted" style="margin:6px 0 12px">当前已登录：<b>${esc(getUserEmail())}</b><br>会话自动续期，所有听写、阅读、跟读和错词进度均通过 RLS 安全同步。</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px">
-          <div style="font-size:.84rem;font-weight:700;margin-bottom:8px">⚙️ 自动化工具箱（仅本人鉴权可用）</div>
+          <div style="font-size:.84rem;font-weight:700;margin-bottom:8px">⚙️ AI 教练与自动化工具箱（仅本人鉴权可用）</div>
           <div class="grid-2">
+            <button class="btn sm ghost full" id="alTestProvidersBtn" type="button">🧪 检测 AI 模型</button>
             <button class="btn sm secondary full" id="alTestRemindBtn" type="button">📧 测试保底邮件</button>
-            <button class="btn sm ghost full" id="alTestMorningBtn" type="button">⚡ 生成今日新题</button>
+          </div>
+          <div style="margin-top:8px">
+            <button class="btn sm secondary full" id="alTestMorningBtn" type="button">⚡ 手动触发今日自适应出题</button>
           </div>
           <div id="alToolResult" class="muted" style="margin-top:8px;font-size:.8rem;line-height:1.55;word-break:break-word"></div>
         </div>
@@ -88,10 +91,12 @@ export function openAuthModal(reason = "") {
       }
     }
 
+    backdrop.querySelector("#alTestProvidersBtn").onclick = (e) =>
+      callWorkerTool("/api/coach/test-providers", e.currentTarget, "🧪 检测 AI 模型");
     backdrop.querySelector("#alTestRemindBtn").onclick = (e) =>
       callWorkerTool("/api/test-reminder", e.currentTarget, "📧 测试保底邮件");
     backdrop.querySelector("#alTestMorningBtn").onclick = (e) =>
-      callWorkerTool("/api/test-morning", e.currentTarget, "⚡ 生成今日新题");
+      callWorkerTool("/api/test-morning", e.currentTarget, "⚡ 手动触发今日自适应出题");
     backdrop.querySelector("#alLogoutBtn").onclick = async () => {
       await signOut();
       backdrop.remove();
@@ -181,9 +186,9 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   const navItems = [
     { key: "today", icon: "🎯", label: "今日", href: resolveRoot("") },
     { key: "listening", icon: "🎧", label: "听力", href: resolveRoot("listening/index.html") },
+    { key: "speaking", icon: "🎙️", label: "口语", href: resolveRoot("speaking/index.html") },
     { key: "reading", icon: "📖", label: "阅读", href: resolveRoot("reading/reading.html") },
-    { key: "review", icon: "🧠", label: "错词", href: resolveRoot("review/index.html") },
-    { key: "stats", icon: "📊", label: "数据", href: resolveRoot("english/index.html") }
+    { key: "review", icon: "🧠", label: "错词", href: resolveRoot("review/index.html") }
   ];
 
   const topbar = document.createElement("header");
@@ -195,6 +200,7 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
         <span>AI Learn${subtitle ? ` · <span style="font-weight:500;color:var(--muted)">${esc(subtitle)}</span>` : ""}</span>
       </a>
       <div class="al-top-right">
+        <a class="al-top-link" href="${resolveRoot("english/index.html")}">数据</a>
         <a class="al-top-link" href="${resolveRoot("grammar/index.html")}">语法</a>
         <a class="al-top-link hide-xs" href="${resolveRoot("ai/index.html")}">AI 笔记</a>
         <button class="al-auth-pill" id="alAuthPill" type="button">🔒 登录</button>
