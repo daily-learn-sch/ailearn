@@ -179,9 +179,12 @@
       <div class="muted">正在加载最近一份 AI 教练处方…</div>
     </div>
 
-    <!-- 随时「问教练」（带完整学习画像） -->
+    <!-- 随时「问教练」（带完整学习画像 + 就地切模型） -->
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-      <div style="font-weight:700;font-size:.88rem;margin-bottom:6px">💬 不知道怎么学？直接问你的数据教练</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <span style="font-weight:700;font-size:.88rem">💬 不知道怎么学？直接问你的数据教练</span>
+        <span id="askEngineSlot"></span>
+      </div>
       <div class="btn-row" style="gap:6px" id="askChips">
         <button type="button" class="ai-q-chip" data-q="今天太忙只剩 10 分钟，按我目前数据最该练哪一项？">今天只剩10分钟练啥？</button>
         <button type="button" class="ai-q-chip" data-q="我过去式 -ed 和弱读老听错，给我一套未来 7 天专治方法">怎么攻克 -ed 与弱读？</button>
@@ -285,6 +288,10 @@ mountShell({ active: "today" });
 document.getElementById("missionText").textContent = SYSTEM_MISSION;
 mountEngineSelect(document.getElementById("coachEngineSlot"), {
   onChange: () => showToast("已切换 AI 引擎，点击刷新诊断或问教练即生效")
+});
+mountEngineSelect(document.getElementById("askEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换问教练 AI 引擎")
 });
 
 const today = shanghaiToday();
