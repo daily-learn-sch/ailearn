@@ -1332,6 +1332,274 @@ Requirements: 3-4 sections, 20-28 vocab entries (at least 7 multi-word phrases w
   };
 }
 
+// ---------- v3.6 弹性时长排课（支持 3m–8h，站内刻意练习 + 站外视频复述闭环） ----------
+const CURATED_EXT_FOR_LLM = [
+  { id: "ext_bbc6", source: "BBC 6 Minute English", url: "https://www.bbc.co.uk/learningenglish/english/features/6-minute-english", level: "B1", desc: "6分钟英音对话，贴近雅思听力" },
+  { id: "ext_bytebytego", source: "ByteByteGo (YouTube)", url: "https://www.youtube.com/@ByteByteGo/videos", level: "B1+", desc: "Java/系统设计动画短片，看图秒懂技术英文" },
+  { id: "ext_ielts_adv", source: "IELTS Advantage (YouTube)", url: "https://www.youtube.com/@Ieltsadvantage/videos", level: "B1-B2", desc: "雅思口语与写作 Band 7+ 高分拆解" },
+  { id: "ext_spring", source: "Spring Developer (YouTube)", url: "https://www.youtube.com/@SpringSourceDev/videos", level: "B2", desc: "真实海外 Java/Spring 工程英语" },
+  { id: "ext_all_ears", source: "All Ears English Podcast", url: "https://www.allearsenglish.com/episodes/", level: "B1", desc: "地道美式连读与职场日常闲聊" },
+  { id: "ext_mock_interview", source: "Exponent Mock Interview (YouTube)", url: "https://www.youtube.com/@tryexponent/videos", level: "B2", desc: "海外大厂真人系统设计与行为模拟面试" }
+];
+
+async function handleDayPlan(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const minutes = Math.max(3, Math.min(600, Math.round(Number(body?.minutes) || 60)));
+  const preferredProvider = String(body?.provider || "").trim();
+  const focusNote = String(body?.note || "").trim().slice(0, 200);
+  const profile = await collectLearnerProfile(env);
+  const ev = profile.evidence;
+
+  const sys = `你是小海兄（在职 Java 后端工程师，目标 IELTS 7.0 + 海外远程面试）的专属 AI 英语总教练。
+核心要求：
+1. 根据学员今天实际能抽出的时长（${minutes} 分钟）以及真实数据短板，设计一套「反分心、防疲劳、听说读写交替」的可落地课表；
+2. 如果时长 >= 60 分钟，绝对不能只把学员关在单一网站里枯燥刷题！必须将 30%–50% 的时间安排为「站外真实语料沉浸（从下面提供的可信外链里选）」+「看完回站 60 秒微口语复述验收」闭环；
+3. 每个块控制在 15–50 分钟之间，块间自然交替输入与输出，防止遇难走神；
+4. 只返回严格 JSON（无 markdown）：
+{
+  "minutes": ${minutes},
+  "summary_cn": "1-2句总策略：今天为什么这样分配这 ${minutes} 分钟",
+  "blocks": [
+    {
+      "id": "b1",
+      "minutes": 20,
+      "type": "listening 或 speaking 或 boss 或 reading 或 review 或 englishpod 或 grammar 或 external_video",
+      "title_cn": "带图标的简短任务标题",
+      "detail_cn": "具体怎么做（1-2句，结合学员真实弱项）",
+      "action_label": "按钮文案（4-8字）",
+      "action_href": "站内相对路径（listening/practice.html 或 speaking/index.html 或 speaking/index.html?boss=boss_intro 或 reading/reading.html 或 review/index.html 或 review/index.html?tab=write 或 listening/englishpod.html 或 grammar/index.html），如果是 external_video 填下方对应外链 URL",
+      "external_url": "仅 external_video 填外链 URL，否则留空字符串",
+      "source_name": "仅 external_video 填来源名，否则留空",
+      "watch_questions_cn": ["仅 external_video 填 3 个带着看的问题，其他类型返回空数组 []"],
+      "retell_prompt_en": "仅 external_video 填 1 句英文 60 秒复述题干，其他类型留空"
+    }
+  ]
+}`;
+
+  const userMsg = `今天日期：${profile.today}
+今日可用总时长：${minutes} 分钟${focusNote ? `\n学员补充状态：${focusNote}` : ""}
+学员真实画像：
+- 近 10 次听写均分：${ev.dictation_avg_10 ?? "样本不足"}（自适应档位 ${ev.recommended_level}/${ev.recommended_speed}%）
+- 过去式 -ed 近 7 天错 ${ev.ed_errors_7d} 次（累计 ${ev.ed_errors_total}），实词错漏累计 ${ev.category_counts.content}
+- 近 7 天口语/微写作实战输出：${ev.output_7d} 次（口语均分：${ev.speaking_avg_band ?? "未开练"}）
+- 错词本到期：${ev.srs_due_count} 词，重点靶向词：${profile.targetVocab.slice(0, 8).join(", ") || "暂无"}
+- 可选站外可信链接池：${JSON.stringify(CURATED_EXT_FOR_LLM)}
+请输出严格 JSON 课表（所有块的 minutes 之和接近 ${minutes} 分钟）。`;
+
+  const out = await callLlm(env, {
+    tier: "deep",
+    preferredProvider,
+    system: sys,
+    user: userMsg,
+    jsonMode: true,
+    maxTokens: 1800,
+    temperature: 0.55
+  });
+
+  return jsonResp(req, {
+    ok: true,
+    plan: out.json || {},
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+// ---------- v3.6 按需加餐 1 篇联动阅读（4h/8h 攻坚日无限续杯） ----------
+async function handleExtraReading(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const preferredProvider = String(body?.provider || "").trim();
+  const topicHint = String(body?.topic || "").trim().slice(0, 120);
+
+  const [profile, recentArticles] = await Promise.all([
+    collectLearnerProfile(env),
+    sbAdminGet(env, "reading_articles", "select=title,read_date&order=read_date.desc&limit=20")
+  ]);
+  const ev = profile.evidence;
+  const targetLevel = ev.recommended_level || "B1";
+  const recentTitles = recentArticles.map((a) => a.title).filter(Boolean).join("; ");
+
+  const prompt = `Write ONE fresh, engaging ${targetLevel} English article (340-430 words) for a Chinese Java backend developer preparing for IELTS 7.0 and overseas remote work.
+${topicHint ? `Requested focus topic: ${topicHint}` : "Choose an engaging practical engineering, distributed systems, remote teamwork, or IELTS academic/social topic."}
+Naturally include 3-4 of these learner target words/phrases: ${profile.targetVocab.slice(0, 8).join(", ") || "trade-off, reliable, bottleneck, figure out"}.
+NEVER repeat these recent titles: ${recentTitles || "none"}.
+Return STRICT valid JSON only:
+{
+  "slug": "url-friendly-slug",
+  "title": "Clear English Title",
+  "level": "${targetLevel}",
+  "reason_cn": "2句中文推荐理由（结合 IELTS 7.0 与海外远程工程场景）",
+  "sections": [{"heading": "Section heading", "paragraphs": ["Paragraph 1...", "Paragraph 2..."]}],
+  "vocab": [{"word": "exact word or phrase", "pos": "词组 or n./v./adj.", "meaning": "中文释义"}],
+  "quiz": [{"q": "English question?", "options": ["A", "B", "C", "D"], "answer": 0, "explain": "一句中文解析"}]
+}
+Requirements: 3-4 sections, 18-26 vocab entries (at least 6 multi-word phrases with pos="词组"), exactly 4 quiz questions.`;
+
+  const out = await callLlm(env, {
+    tier: "deep",
+    preferredProvider,
+    system: "You are an IELTS 7.0 & engineering English reading coach. Output ONLY strict valid JSON.",
+    user: prompt,
+    jsonMode: true,
+    maxTokens: 2400,
+    temperature: 0.75
+  });
+  const rg = out.json;
+  const allText = (rg.sections || []).flatMap((s) => s.paragraphs || []).join(" ");
+  const wordCount = allText.split(/\s+/).filter(Boolean).length;
+  const suffix = String(Date.now()).slice(-4);
+  const artId = `extra-${String(rg.slug || "read").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 36)}-${profile.today}-${suffix}`;
+  const articleRow = {
+    id: artId,
+    read_date: profile.today,
+    title: rg.title,
+    source: `AI 加餐 (${out.provider})`,
+    url: null,
+    level: rg.level || targetLevel,
+    word_count: wordCount,
+    est_minutes: Math.max(3, Math.ceil(wordCount / 95)),
+    reason_cn: rg.reason_cn || "",
+    sections: rg.sections || [],
+    vocab: rg.vocab || [],
+    quiz: rg.quiz || []
+  };
+  await sbAdminUpsert(env, "reading_articles", articleRow, "id").catch(() => {});
+
+  return jsonResp(req, {
+    ok: true,
+    article: articleRow,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+// ---------- v3.6 按需加餐 1 套新精听（R2 Aura-2 MP3 直出，0 秒等待 GitHub Pages） ----------
+async function handleExtraDrill(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const preferredProvider = String(body?.provider || "").trim();
+  const profile = await collectLearnerProfile(env);
+  const ev = profile.evidence;
+  const targetLevel = ev.recommended_level || "B1";
+  const targetSpeed = ev.recommended_speed || 85;
+  const shadowLevel = ev.shadow_level || "A2";
+  const tag = `${profile.today}-x${String(Date.now()).slice(-4)}`;
+
+  const prompt = `Generate ONE fresh, natural spoken English listening drill (155-185 words) at level ${targetLevel} for a Chinese Java backend engineer aiming for IELTS 7.0 and overseas remote interviews.
+Pick a realistic scenario (remote standup, production postmortem, IELTS campus/city dialogue, or system trade-off discussion).
+Naturally weave in past-tense -ed verbs, phrasal verbs, and 3-4 of these target words: ${profile.targetVocab.slice(0, 8).join(", ") || "picked up, figure out, bottleneck, reliable"}.
+Return STRICT valid JSON only:
+{
+  "topic": "Short English Title",
+  "topic_cn": "简短中文标题",
+  "passage": "Full spoken passage (2-3 short paragraphs separated by \\n\\n)",
+  "sentences": [{"text": "Exact verbatim sentence from passage (12-22 words)", "hint_cn": "8-18字中文提示"}],
+  "shadow_sentences": [{"text": "Clear ${shadowLevel} spoken sentence (8-15 words)"}],
+  "coach_rationale": "2句中文说明本套加餐精听瞄准的弱项",
+  "vocab": [{"word": "word or phrase", "phonetic": "/.../", "note": "中文释义与连读提示"}]
+}
+Requirements: exactly 3 sentences, exactly 3 shadow_sentences, 6-10 vocab items.`;
+
+  const out = await callLlm(env, {
+    tier: "deep",
+    preferredProvider,
+    system: "You are a precise IELTS listening coach. Output ONLY strict valid JSON.",
+    user: prompt,
+    jsonMode: true,
+    maxTokens: 1800,
+    temperature: 0.75
+  });
+  const gen = out.json;
+
+  // 并行合成 7 条 Aura-2 MP3 直写 R2 extra/ 目录（快速返回）
+  const mainP = synthesizeToR2(env, gen.passage, `extra/${tag}.mp3`);
+  const sentPs = (gen.sentences || []).slice(0, 3).map((s, i) =>
+    synthesizeToR2(env, s.text, `extra/${tag}-s${i}.mp3`).then((r) => ({ text: s.text, hint_cn: s.hint_cn || "", audio: r.url }))
+  );
+  const shPs = (gen.shadow_sentences || []).slice(0, 3).map((s, i) =>
+    synthesizeToR2(env, s.text, `extra/${tag}-sh${i}.mp3`).then((r) => ({ text: s.text, audio: r.url }))
+  );
+  const [mainRes, sentences, shadowSentences] = await Promise.all([mainP, Promise.all(sentPs), Promise.all(shPs)]);
+
+  const drill = {
+    date: tag,
+    is_extra: true,
+    topic: gen.topic,
+    topic_cn: `⚡ 加餐 · ${gen.topic_cn || gen.topic}`,
+    level: targetLevel,
+    speed: targetSpeed,
+    audio: mainRes.url,
+    passage: gen.passage,
+    sentences,
+    shadow_sentences: shadowSentences,
+    shadow_level: shadowLevel,
+    coach_rationale: gen.coach_rationale || "",
+    ai_model: `${out.provider}/${out.model}`,
+    vocab: gen.vocab || []
+  };
+
+  return jsonResp(req, {
+    ok: true,
+    drill,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+// ---------- v3.6 多轮模拟面试追问（Boss 6 与实战口语深挖） ----------
+async function handleSpeakingFollowup(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const prevPrompt = String(body?.prompt_en || "").trim().slice(0, 500);
+  const prevAnswer = String(body?.transcript || "").trim().slice(0, 2000);
+  const category = String(body?.category || "boss_mock3").slice(0, 40);
+  const round = Math.max(2, Math.min(4, Number(body?.round) || 2));
+  const preferredProvider = String(body?.provider || "").trim();
+  if (!prevPrompt || prevAnswer.length < 6) {
+    return jsonResp(req, { ok: false, error: "缺少上一轮答题内容" }, 400);
+  }
+
+  const sys = `你是海外科技公司资深 Java Tech Lead 兼 IELTS 口语考官，正在进行第 ${round} 轮真实追问。
+要求：基于候选人刚才的实际回答细节，顺着他的话提出 1 个自然、犀利、可落地的英文追问（例如追问架构权衡、失败兜底、具体指标或个人思考），控制在 1–2 句清晰英文。
+只返回严格 JSON：
+{
+  "category": "${category}",
+  "badge_cn": "🔥 第 ${round} 轮面试官追问",
+  "prompt_en": "Follow-up question referencing what the candidate just said...",
+  "prompt_cn": "中文拆解面试官这轮真正想考察的点（1句）",
+  "target_words": ["word1", "word2", "word3"],
+  "idea_cues_cn": ["拆解思路1", "拆解思路2", "收尾亮点"],
+  "starter_en": "自然接住追问的破冰句（如：That's a great follow-up—specifically, we handled that by...）"
+}`;
+
+  const out = await callLlm(env, {
+    tier: "fast",
+    preferredProvider,
+    system: sys,
+    user: `上一轮题目：${prevPrompt}\n候选人刚说的回答：${prevAnswer}`,
+    jsonMode: true,
+    maxTokens: 700,
+    temperature: 0.65
+  });
+
+  return jsonResp(req, {
+    ok: true,
+    prompt: out.json || {},
+    round,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") {
@@ -1344,7 +1612,7 @@ export default {
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v3.5.1",
+        version: "v3.6",
         defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
         focus: SYSTEM_MISSION,
         today: shanghaiToday(),
@@ -1388,6 +1656,18 @@ export default {
     }
     if (url.pathname === "/api/coach/ask" && req.method === "POST") {
       try { return await handleCoachAsk(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/day-plan" && req.method === "POST") {
+      try { return await handleDayPlan(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/extra-reading" && req.method === "POST") {
+      try { return await handleExtraReading(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/extra-drill" && req.method === "POST") {
+      try { return await handleExtraDrill(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/speaking-followup" && req.method === "POST") {
+      try { return await handleSpeakingFollowup(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
     }
     if (url.pathname === "/api/coach/explain-mistake" && req.method === "POST") {
       try { return await handleExplainMistake(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }

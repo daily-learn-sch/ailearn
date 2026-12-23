@@ -6,6 +6,23 @@ import { speakEnglish, pauseAllPageAudio } from "./audio-guard.js";
 const PROVIDER_LS_KEY = "ailearn_ai_provider_v1";
 const ttsCache = new Map();
 let activeCoachAudio = null;
+// 极短静音 WAV，用于在 iPhone Safari 点击瞬间同步解锁 Audio 播放权限（防止 await fetch 后被自动播放策略拦截）
+const SILENT_WAV_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+function acquireUnlockedAudio() {
+  if (!activeCoachAudio) {
+    activeCoachAudio = new Audio();
+    activeCoachAudio.setAttribute("playsinline", "");
+    activeCoachAudio.playsInline = true;
+  }
+  try {
+    activeCoachAudio.pause();
+    activeCoachAudio.src = SILENT_WAV_URI;
+    const p = activeCoachAudio.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch {}
+  return activeCoachAudio;
+}
 
 export const AI_ENGINES = [
   { id: "gemini", label: "✨ Gemini Neon (XHIGH · 默认)" },
@@ -115,6 +132,9 @@ export async function playCoachTts(text, { rate = 1.0, onState, onFallback } = {
   if (!clean) return false;
   pauseAllPageAudio(activeCoachAudio);
 
+  // 关键：必须在进入任何 await 之前同步在用户点击手势内解锁 Audio，解决 iPhone Safari 异步播放静默问题
+  const player = acquireUnlockedAudio();
+
   const key = clean.slice(0, 400);
   let url = ttsCache.get(key);
   let signed = isSignedIn();
@@ -123,7 +143,7 @@ export async function playCoachTts(text, { rate = 1.0, onState, onFallback } = {
       onState?.("loading");
       const token = await getAccessToken();
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 24000);
+      const timer = setTimeout(() => ctrl.abort(), 26000);
       const resp = await fetch(`${getApiBase()}/api/tts`, {
         method: "POST",
         headers: {
@@ -146,13 +166,14 @@ export async function playCoachTts(text, { rate = 1.0, onState, onFallback } = {
 
   if (url) {
     try {
-      const a = new Audio(url);
-      a.playbackRate = rate;
-      activeCoachAudio = a;
+      player.pause();
+      player.src = url;
+      player.playbackRate = rate;
+      player.currentTime = 0;
       onState?.("playing");
-      a.onended = () => onState?.("idle");
-      a.onerror = () => onState?.("idle");
-      await a.play();
+      player.onended = () => onState?.("idle");
+      player.onerror = () => onState?.("idle");
+      await player.play();
       return true;
     } catch {}
   }

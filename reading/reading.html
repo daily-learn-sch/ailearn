@@ -7,6 +7,7 @@
 <title>阅读训练 · AI Learn</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
@@ -119,7 +120,10 @@
       <div style="flex:1;min-width:0">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <b>沉浸阅读计时（切后台自动暂停）</b>
-          <button type="button" class="btn sm secondary" id="timerReset">↺ 归零</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn sm ghost" id="btnExtraReading">➕ 加餐再来 1 篇</button>
+            <button type="button" class="btn sm secondary" id="timerReset">↺ 归零</button>
+          </div>
         </div>
         <div class="muted" style="font-size:.82rem;margin-top:3px">以读懂为准，不再强制等满 30 分钟——读完随时可以开始理解测试打卡。</div>
       </div>
@@ -291,6 +295,24 @@ document.getElementById("timerReset").onclick = () => {
   saveTimer();
   renderRing();
   showToast("本篇阅读计时已归零");
+};
+document.getElementById("btnExtraReading").onclick = async () => {
+  const btn = document.getElementById("btnExtraReading");
+  btn.disabled = true;
+  btn.textContent = "生成新文章中…";
+  try {
+    const res = await callCoachApi("/api/coach/extra-reading", {}, { timeoutMs: 95000 });
+    if (res.article && res.article.id) {
+      showToast(`✅ 加餐阅读已入库：${res.article.title}`);
+      await loadArticle(res.article.id);
+      loadHistory();
+    }
+  } catch (e) {
+    showToast(e.message || "加餐生成失败，请先登录");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "➕ 加餐再来 1 篇";
+  }
 };
 
 // ---------- 离线 ECDICT 词典分片 ----------
@@ -716,8 +738,18 @@ function renderArticle() {
   }
   extMode = false;
   bodyEl.innerHTML = secs
-    .map((s, i) => `<div class="sec" data-sec="${i}"><h4>${esc(s.heading || `Section ${i + 1}`)}</h4>${(s.paragraphs || []).map((p) => `<p>${paraHtml(p)}</p>`).join("")}</div>`)
+    .map((s, i) => `<div class="sec" data-sec="${i}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h4 style="margin:0">${esc(s.heading || `Section ${i + 1}`)}</h4><button type="button" class="btn sm secondary sec-panic" data-sec="${i}" style="min-height:28px;padding:2px 8px;font-size:.74rem">😵 这段卡住·拆主干</button></div>${(s.paragraphs || []).map((p) => `<p>${paraHtml(p)}</p>`).join("")}</div>`)
     .join("");
+  bodyEl.querySelectorAll(".sec-panic").forEach((btn) => {
+    btn.onclick = () => {
+      const secEl = btn.closest(".sec");
+      const sents = [...(secEl?.querySelectorAll(".sent") || [])].map((x) => normText(x.textContent)).filter((t) => t.length > 20);
+      if (!sents.length) return;
+      // 挑本段最长的核心难句直接拆主干！
+      sents.sort((a, b) => b.length - a.length);
+      analyzeSentenceWithAi(sents[0]);
+    };
+  });
   const sqb = document.getElementById("startQuizBtn");
   sqb.textContent = `开始理解测试（${(a.quiz || []).length} 题） →`;
   sqb.onclick = startQuiz;

@@ -1,19 +1,30 @@
 {
   "name": "AI Learn · 个人英语教练",
-  "short_name": "英语教练",
-  "description": "面向 IELTS 7.0 的个人英语精听、跟读、阅读与错词复习系统",
-  "start_url": "/",
-  "scope": "/",
+  "short_name": "AI Learn",
+  "description": "有反馈、有监督、有进度的 IELTS 7.0 与海外远程 Java 面试训练系统",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f5f6f2",
   "theme_color": "#16654e",
-  "lang": "zh-CN",
   "icons": [
     {
-      "src": "/icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ]
 }

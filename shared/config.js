@@ -1,5 +1,5 @@
 // AI Learn 全局共享配置与纯函数工具（单一数据源）
-export const SITE_VERSION = "20261224-0132";
+export const SITE_VERSION = "20261224-0210";
 export const CURRENT_GOAL_FOCUS =
   "根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。";
 export const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
@@ -358,5 +358,385 @@ export function computeStage1Evidence(drillsDone, sdRows, speakingRows = [], wri
     outputPassed: output7d >= 3,
     level,
     speed
+  };
+}
+
+// ---------- 海外远程 Java 面试 6 大 Boss 关卡（真刀真枪 AI 考官 Band >=6.0 银章 / >=6.5 金章） ----------
+export const REMOTE_INTERVIEW_BOSSES = [
+  {
+    id: "boss_intro",
+    num: 1,
+    short: "自我介绍",
+    title: "Boss 1 · 90 秒英文自我介绍与核心项目",
+    desc: "清晰讲出你的 Java 后端背景、核心业务成果与远程工作优势",
+    category: "boss_intro",
+    badge_cn: "💼 Boss 1 · 自我介绍与项目亮点",
+    prompt_en: "Could you introduce yourself in about 60 to 90 seconds, focusing on your Java backend experience, one project you are proud of, and why you want to work remotely?",
+    prompt_cn: "按「当前角色与年限 → 最拿手的 1 个项目成果（带数字）→ 远程协作优势」三段式回答。",
+    target_words: ["distributed", "reliable", "collaborate"],
+    idea_cues_cn: ["1 句话定调：Java 后端年限 + 核心领域", "挑 1 个最有亮点的项目：解决了什么瓶颈、量化结果", "收尾：为什么适合英文异步远程团队"],
+    starter_en: "Sure! I'm a Java backend engineer with several years of experience building high-reliability services...",
+    matchRe: /introduce yourself|background|proud of|why.*remote/i
+  },
+  {
+    id: "boss_incident",
+    num: 2,
+    short: "故障排障",
+    title: "Boss 2 · 线上故障排查复盘（STAR 法则）",
+    desc: "用英文讲清线上故障现象、定位手段、止血修复与防复发机制",
+    category: "boss_incident",
+    badge_cn: "🔥 Boss 2 · 线上排障复盘 (STAR)",
+    prompt_en: "Walk me through a tough production incident you debugged. What was the root cause, how did you narrow it down, and what did you change to prevent it from happening again?",
+    prompt_cn: "严格走 STAR：故障影响 → 排查日志/监控步骤 → 根因与修复 → 监控/幂等/压测防复发。",
+    target_words: ["narrow down", "root cause", "rollback"],
+    idea_cues_cn: ["背景与影响：什么时候、什么接口报错或超时", "排查动作：看指标/慢 SQL/线程池/GC 日志定位根因", "长期防护：加告警、限流、幂等或回归测试"],
+    starter_en: "One tough production incident I handled happened during a peak traffic window when...",
+    matchRe: /production|incident|bug|debug|root cause|narrow.*down/i
+  },
+  {
+    id: "boss_sysdesign",
+    num: 3,
+    short: "架构设计",
+    title: "Boss 3 · Java 核心与系统设计口述",
+    desc: "用简明英文讲清幂等性、缓存一致性、并发控制或数据库索引权衡",
+    category: "boss_sysdesign",
+    badge_cn: "🏗️ Boss 3 · Java 与系统设计口述",
+    prompt_en: "How would you design an idempotent payment or order API in Java so that client retries never cause duplicate charges or inconsistent database state?",
+    prompt_cn: "像在白板前跟海外 Tech Lead 讨论：讲清幂等键、唯一索引/状态机、并发锁和失败重试边界。",
+    target_words: ["idempotent", "trade-off", "consistency"],
+    idea_cues_cn: ["先明确问题：网络超时导致客户端重试", "核心机制：客户端传 idempotency key + DB 唯一约束/状态机", "权衡补充：缓存/锁过期时间与异常兜底"],
+    starter_en: "To guarantee idempotency under network retries, I would start by requiring a unique idempotency key...",
+    matchRe: /idempotent|cache|concurrency|system design|database|architecture|scal/i
+  },
+  {
+    id: "boss_async",
+    num: 4,
+    short: "异步协作",
+    title: "Boss 4 · 跨时区异步沟通与延期预警",
+    desc: "讲清需求风险提前同步、PR Review 沟通与跨时区高效协作习惯",
+    category: "boss_async",
+    badge_cn: "🌍 Boss 4 · 跨时区异步沟通",
+    prompt_en: "Imagine you realize on Wednesday that a backend feature promised for Friday is blocked by an unexpected legacy dependency. How do you communicate this to a distributed team across time zones?",
+    prompt_cn: "展示高成熟度远程工程师素养：早透明、不甩锅、给方案选项（先保核心 vs 顺延）。",
+    target_words: ["heads-up", "blocker", "deliver"],
+    idea_cues_cn: ["第一时间书面发清晰上下文（不藏风险到周五）", "拆出两个具体选项：先上核心 MVP 或新 ETA", "写清需要谁配合解除 blocker"],
+    starter_en: "In a distributed team, I'd give stakeholders an immediate written heads-up as soon as I confirm the blocker...",
+    matchRe: /time zone|deadline|async|distributed team|pull request|code review|heads-up/i
+  },
+  {
+    id: "boss_behavioral",
+    num: 5,
+    short: "技术分歧",
+    title: "Boss 5 · 行为面试高频拷问（分歧与权衡）",
+    desc: "客观处理技术方案分歧、展现数据驱动与团队协作意识",
+    category: "boss_behavioral",
+    badge_cn: "⚖️ Boss 5 · 技术分歧与权衡",
+    prompt_en: "Tell me about a time you disagreed with a teammate or manager on a technical approach. How did you handle the discussion and reach an agreement?",
+    prompt_cn: "海外团队极看重无 ego 沟通：先听懂对方顾虑 → 用基准测试/数据对比利弊 → 对齐共同目标。",
+    target_words: ["perspective", "benchmark", "compromise"],
+    idea_cues_cn: ["简述双方不同方案与各自出发点", "你没有硬吵，而是列指标/写小原型验证权衡", "最终达成共识以及你从对方身上学到什么"],
+    starter_en: "There was a case where a teammate and I had different opinions on how to refactor a core module...",
+    matchRe: /disagree|conflict|teammate|manager|trade-off|compromise/i
+  },
+  {
+    id: "boss_mock3",
+    num: 6,
+    short: "连环追问",
+    title: "Boss 6 · 海外面试官 3 轮连环追问通关",
+    desc: "完成一轮主回答后点击「🔥 让面试官继续追问」，扛住真实压力测试",
+    category: "boss_mock3",
+    badge_cn: "🏆 Boss 6 · 3 轮连环模拟面试",
+    prompt_en: "Describe the most complex backend service you have maintained. What were its biggest bottlenecks under load, and what would you redesign if you could rebuild it today?",
+    prompt_cn: "终极综合实战：讲完第一轮后，点结果页的「🔥 面试官继续追问」再接住 1–2 轮深挖！",
+    target_words: ["bottleneck", "throughput", "maintainable"],
+    idea_cues_cn: ["概述服务职责与流量规模", "指出最痛的 1–2 个性能或扩展性瓶颈", "如果推倒重来，你会怎么解耦或简化架构"],
+    starter_en: "The most complex service I maintained handled core order processing under heavy burst traffic...",
+    matchRe: /bottleneck|redesign|complex.*service|rebuild|follow-up/i
+  }
+];
+
+// ---------- 精选分级站外沉浸素材库（8h/4h/1h 混合排课：带 3 问题看视频 + 回站 60 秒复述验收） ----------
+export const EXTERNAL_IMMERSION_LIBRARY = [
+  {
+    id: "ext_bbc6",
+    level: "B1",
+    tag: "🎧 听感起飞",
+    minutes: 20,
+    source: "BBC Learning English · 6 Minute English",
+    title: "BBC 6 分钟真实英式对话（每周最新话题）",
+    url: "https://www.bbc.co.uk/learningenglish/english/features/6-minute-english",
+    why_cn: "极度贴近雅思听力英音语速与高频话题，每期仅 6 分钟且自带原文和 6 个核心词，零门槛进入沉浸状态。",
+    watch_questions_cn: [
+      "开头主持人抛出的核心问题（quiz question）是什么？",
+      "嘉宾举了哪 1 个具体例子或数据支撑观点？",
+      "记下 2 个你听到但平时自己说不出口的地道表达。"
+    ],
+    retell_prompt_en: "Summarize the BBC 6 Minute English episode you just listened to in 60 seconds: what was the main question, what key point surprised you, and what is your own opinion?"
+  },
+  {
+    id: "ext_bytebytego",
+    level: "B1+",
+    tag: "💻 Java 架构英语",
+    minutes: 25,
+    source: "ByteByteGo · YouTube",
+    title: "ByteByteGo 系统设计动画短片（选 1 期 6–10 分钟）",
+    url: "https://www.youtube.com/@ByteByteGo/videos",
+    why_cn: "全英文讲缓存、消息队列、API 网关、支付幂等——你本身懂技术图，靠画面就能猜懂 70%+ 英文，是程序员最爽的“可理解输入”。",
+    watch_questions_cn: [
+      "这期视频解决的核心系统痛点是什么？",
+      "视频里对比了哪两种架构方案，各自的 trade-off 是什么？",
+      "挑 2 个工程英文术语或动词搭配（如 scale out / handle spikes）复述出来。"
+    ],
+    retell_prompt_en: "Explain the system design concept you just watched on ByteByteGo as if you were presenting it to an overseas teammate in 60 seconds, including one key trade-off."
+  },
+  {
+    id: "ext_ielts_adv",
+    level: "B1→B2",
+    tag: "🎓 雅思 7.0 提分",
+    minutes: 30,
+    source: "IELTS Advantage · YouTube",
+    title: "IELTS Advantage 雅思口语/写作高分示范拆解",
+    url: "https://www.youtube.com/@Ieltsadvantage/videos",
+    why_cn: "专门拆解中国考生卡在 5.5–6.0 的真实原因，对比 Band 6 与 Band 7+ 的现场口语答题差异。",
+    watch_questions_cn: [
+      "考官在这期视频里指出的最致命扣分习惯是什么？",
+      "高分示范是怎么自然展开细节而不是背模板的？",
+      "你打算把哪 1 条技巧直接用到下一题微口语里？"
+    ],
+    retell_prompt_en: "In 60 seconds, summarize the main IELTS tip you just learned from IELTS Advantage and explain how you will apply it in your own speaking practice today."
+  },
+  {
+    id: "ext_spring",
+    level: "B2",
+    tag: "💻 Spring/Java 原声",
+    minutes: 30,
+    source: "Spring Developer / Amigoscode · YouTube",
+    title: "Java / Spring 工程实战英语视频（开英文字幕看 10 分钟）",
+    url: "https://www.youtube.com/@SpringSourceDev/videos",
+    why_cn: "直接适应海外 Java 开发者真实语速、口音和代码讲解句式，为全英文技术面和日常 Code Review 预热。",
+    watch_questions_cn: [
+      "讲者在演示哪个 Spring/Java 特性或最佳实践？",
+      "他怎么用英文口头描述代码改动和潜在坑点？",
+      "记下 2 个讲者高频使用的衔接句（如 Let's walk through... / Under the hood...）。"
+    ],
+    retell_prompt_en: "Explain the Java or Spring engineering topic you just watched in 60 seconds: what problem does it solve and when would you use it in production?"
+  },
+  {
+    id: "ext_all_ears",
+    level: "B1",
+    tag: "🗣️ 地道美式连读",
+    minutes: 25,
+    source: "All Ears English Podcast",
+    title: "All Ears English 美式真实职场与日常连读播客",
+    url: "https://www.allearsenglish.com/episodes/",
+    why_cn: "两位母语主播自然对话，专门练弱读、连读和地道职场闲聊（Small Talk），补足精听和海外团队日常破冰。",
+    watch_questions_cn: [
+      "这期重点教了哪 2–3 个地道口语短语？",
+      "哪些场景适合用这些短语，哪些场景不适合？",
+      "试着把其中 1 个短语直接套进你自己的工作日常说一遍。"
+    ],
+    retell_prompt_en: "Teach back the 2 English expressions you just heard on All Ears English in 60 seconds, and give one real example from your own work or daily life."
+  },
+  {
+    id: "ext_mock_interview",
+    level: "B2",
+    tag: "💼 海外真人模拟面",
+    minutes: 35,
+    source: "Exponent · System Design & Behavioral Mock",
+    title: "海外大厂真人模拟面试（看 15 分钟 + 暂停抢答）",
+    url: "https://www.youtube.com/@tryexponent/videos",
+    why_cn: "近距离观察真实英文面试官怎么追问、候选人卡壳时怎么用英文买思考时间（Let me think through the trade-offs...）。",
+    watch_questions_cn: [
+      "面试官一开始抛出的核心需求与追问点分别是什么？",
+      "候选人在思考/纠偏时用了哪些自然过渡句？",
+      "如果换你来答同一题，你的前 30 秒开场白会怎么说？"
+    ],
+    retell_prompt_en: "Give your own 60-second opening answer to the mock interview question you just watched, focusing on clear structure and key engineering trade-offs."
+  }
+];
+
+// ---------- 双轨严格闯关计算引擎（不可手动勾选作弊，100% 真实云端证据驱动） ----------
+export function computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows, writeRows, today = shanghaiToday()) {
+  const ev = computeStage1Evidence(drillsDone, sdRows, speakRows, writeRows, today);
+
+  // 1) 听力维度（0 或 4.5–7.0）
+  let listenBand = 0;
+  if (ev.dictAvg != null && ev.dictSamples >= 3) {
+    listenBand = 4.5 + Math.max(0, ev.dictAvg - 70) * 0.06;
+    if (!ev.edPassed) listenBand = Math.min(listenBand, 5.5); // 严格规则：近7天未证实-ed清零，听力封顶 5.5
+    listenBand = Math.round(Math.min(7.0, Math.max(4.5, listenBand)) * 2) / 2;
+  }
+
+  // 2) 阅读维度（0 或 4.5–7.0）
+  const passedReads = (readSess || []).filter((r) => r.passed);
+  let readBand = 0;
+  if (passedReads.length > 0) {
+    const rScores = passedReads.slice(0, 10).map((r) => Number(r.quiz_score ?? 80)).filter(Number.isFinite);
+    const rAvg = rScores.length ? rScores.reduce((a, b) => a + b, 0) / rScores.length : 75;
+    readBand = 4.5 + Math.min(1.0, passedReads.length * 0.2) + Math.max(0, rAvg - 65) * 0.03;
+    readBand = Math.round(Math.min(7.0, Math.max(4.5, readBand)) * 2) / 2;
+  }
+
+  // 3) 口语维度（0 或真实 AI 考官 Band）
+  const validSpeaks = (speakRows || []).filter((s) => s.band_est != null).slice(0, 6);
+  let speakBand = 0;
+  if (validSpeaks.length > 0) {
+    const avg = validSpeaks.reduce((a, b) => a + Number(b.band_est), 0) / validSpeaks.length;
+    speakBand = Math.round(Math.min(7.5, Math.max(4.0, avg)) * 2) / 2;
+  }
+
+  // 4) 写作维度（0 或真实 AI 微写作分数换算）
+  const validWrites = (writeRows || []).filter((w) => w.score != null).slice(0, 6);
+  let writeBand = 0;
+  if (validWrites.length > 0) {
+    const avg = validWrites.reduce((a, b) => a + Number(b.score), 0) / validWrites.length;
+    writeBand = 4.0 + Math.max(0, avg - 50) * 0.065;
+    writeBand = Math.round(Math.min(7.5, Math.max(4.0, writeBand)) * 2) / 2;
+  }
+
+  const skills = [
+    { key: "listening", icon: "🎧", name: "听力", band: listenBand, note: ev.dictAvg != null ? `均分 ${ev.dictAvg}${ev.edPassed ? "" : " · 待清-ed"}` : "待满 3 次" },
+    { key: "reading", icon: "📖", name: "阅读", band: readBand, note: passedReads.length ? `已通过 ${passedReads.length} 篇` : "尚未通关" },
+    { key: "speaking", icon: "🎙️", name: "口语", band: speakBand, note: validSpeaks.length ? `近 ${validSpeaks.length} 次实测` : "未开练（卡关）" },
+    { key: "writing", icon: "✍️", name: "写作", band: writeBand, note: validWrites.length ? `近 ${validWrites.length} 次实测` : "未开练（卡关）" }
+  ];
+
+  // 严格木桶原理总评
+  const activeSkills = skills.filter((s) => s.band > 0);
+  const rawAvg = activeSkills.length ? activeSkills.reduce((a, b) => a + b.band, 0) / 4 : 0;
+  const minBand = Math.min(...skills.map((s) => s.band));
+  let strictBand = Math.round(Math.max(0, rawAvg) * 2) / 2;
+  // 木桶硬封顶：任一项未开练（0分），总分严格不超过 5.0；四项均开练才解封冲 5.5–7.0
+  if (minBand === 0) {
+    strictBand = Math.min(strictBand || (listenBand ? 4.5 : 0), 5.0);
+  } else {
+    strictBand = Math.min(strictBand, minBand + 1.0);
+  }
+
+  // 5 级 IELTS 闯关阶梯
+  const levels = [
+    { lv: 1, band: 5.0, name: "Lv.1 基础破冰", pass: listenBand >= 5.0 },
+    { lv: 2, band: 5.5, name: "Lv.2 听读稳固", pass: listenBand >= 5.5 && readBand >= 5.0 },
+    { lv: 3, band: 6.0, name: "Lv.3 输出觉醒", pass: listenBand >= 5.5 && readBand >= 5.5 && speakBand >= 5.5 && writeBand >= 5.5 },
+    { lv: 4, band: 6.5, name: "Lv.4 雅思准实战", pass: listenBand >= 6.5 && readBand >= 6.0 && speakBand >= 6.0 && writeBand >= 6.0 },
+    { lv: 5, band: 7.0, name: "Lv.5 IELTS 7.0", pass: listenBand >= 7.0 && readBand >= 6.5 && speakBand >= 6.5 && writeBand >= 6.5 }
+  ];
+  const passedLevels = levels.filter((l) => l.pass).length;
+  const nextLevel = levels.find((l) => !l.pass) || levels[levels.length - 1];
+  const bottleneckSkill = skills.slice().sort((a, b) => a.band - b.band)[0];
+
+  const ieltsPct = Math.max(0, Math.min(100, Math.round((strictBand / 7.0) * 100)));
+
+  // 轨道 B：海外远程 Java 面试 6 大 Boss 真实解锁状态
+  const bosses = REMOTE_INTERVIEW_BOSSES.map((b) => {
+    const hits = (speakRows || []).filter((s) => {
+      if (s.category === b.id) return true;
+      if (b.matchRe && b.matchRe.test(String(s.prompt_en || ""))) return true;
+      return false;
+    });
+    const bestBand = hits.length
+      ? Math.max(...hits.map((h) => Number(h.band_est) || 0))
+      : 0;
+    let status = "locked"; // locked | trying | silver | gold
+    if (bestBand >= 6.5) status = "gold";
+    else if (bestBand >= 6.0) status = "silver";
+    else if (hits.length > 0) status = "trying";
+    return { ...b, attempts: hits.length, bestBand, status };
+  });
+  const bossScorePts = bosses.reduce((acc, b) => acc + (b.status === "gold" ? 1 : b.status === "silver" ? 0.7 : b.status === "trying" ? 0.25 : 0), 0);
+  const bossGoldCount = bosses.filter((b) => b.status === "gold").length;
+  const bossClearedCount = bosses.filter((b) => b.status === "gold" || b.status === "silver").length;
+  const interviewPct = Math.min(100, Math.round((bossScorePts / bosses.length) * 100));
+
+  return {
+    ev,
+    skills,
+    strictBand,
+    ieltsPct,
+    levels,
+    passedLevels,
+    nextLevel,
+    bottleneckSkill,
+    bosses,
+    bossGoldCount,
+    bossClearedCount,
+    interviewPct
+  };
+}
+
+// ---------- 本地秒出弹性时长防疲劳课表（3m / 15m / 60m / 240m / 480m） ----------
+export function buildDefaultElasticPlan(minutes, { latestDrillDate = "", dueCount = 0 } = {}) {
+  const m = Math.max(3, Math.round(Number(minutes) || 15));
+  const drillHref = latestDrillDate ? `listening/practice.html?date=${encodeURIComponent(latestDrillDate)}` : "listening/practice.html";
+  const quickHref = latestDrillDate ? `listening/practice.html?date=${encodeURIComponent(latestDrillDate)}&mode=quick` : "listening/practice.html?mode=quick";
+
+  if (m <= 5) {
+    return {
+      minutes: m,
+      summary_cn: "极速保底流：零心理负担，3 分钟保住连胜不断签。",
+      blocks: [
+        { id: "b1", minutes: m, type: "listening", title_cn: "⚡ 3 句智能挖空（不手写长句）", detail_cn: "只听核心 3 句选词填空，完成后直接续签今日连胜。", action_label: "开始专注", action_href: quickHref }
+      ]
+    };
+  }
+  if (m <= 25) {
+    return {
+      minutes: m,
+      summary_cn: "黄金 15 分钟输入 + 输出小闭环：听懂 1 篇 + 开口 1 次。",
+      blocks: [
+        { id: "b1", minutes: 8, type: "listening", title_cn: "🎧 今日精听 + 3 句挖空", detail_cn: "盲听 1 遍抓大意，挖空错句顺手点 1 次 AI 错因解析。", action_label: "开始专注", action_href: drillHref },
+        { id: "b2", minutes: 5, type: "speaking", title_cn: "🎙️ 60 秒微口语（破口语零输出）", detail_cn: "开口录 45 秒，听 Gemini 真人 7.0 改写原声跟读 1 遍。", action_label: "开口练", action_href: "speaking/index.html" },
+        { id: "b3", minutes: 2, type: "review", title_cn: `🧠 速刷 5 个到期错词（当前 ${dueCount} 待复）`, detail_cn: "听音回忆释义，把薄弱词钉进长期记忆。", action_label: "刷错词", action_href: "review/index.html?mode=quick" }
+      ]
+    };
+  }
+  if (m <= 90) {
+    const ext = EXTERNAL_IMMERSION_LIBRARY[1]; // ByteByteGo
+    return {
+      minutes: m,
+      summary_cn: "1 小时听说读写四维均衡推进：站内刻意练习 + 站外技术视频复述闭环。",
+      blocks: [
+        { id: "b1", minutes: 15, type: "listening", title_cn: "🎧 今日精听完整三步（盲听→听写→跟读）", detail_cn: "死磕过去式 -ed 与弱读，错句全看 AI 连读拆解。", action_label: "开启专注舱", action_href: drillHref },
+        { id: "b2", minutes: 15, type: "boss", title_cn: "💼 挑战 1 个海外 Java 面试 Boss", detail_cn: "真刀真枪录 60 秒回答 → AI 四维批改 → 跟读 Band 7.0 改写 2 遍。", action_label: "去打 Boss", action_href: "speaking/index.html?boss=boss_intro" },
+        { id: "b3", minutes: 15, type: "external_video", title_cn: `🌍 站外沉浸：${ext.title}`, detail_cn: ext.why_cn, external_url: ext.url, source_name: ext.source, watch_questions_cn: ext.watch_questions_cn, retell_prompt_en: ext.retell_prompt_en, action_label: "去外部看视频", action_href: ext.url },
+        { id: "b4", minutes: 15, type: "review", title_cn: "✍️ 错词复习 10 词 + 2 句错词微写作", detail_cn: "把听读查过的词立刻写进 2 句英文里激活成主动词汇。", action_label: "开启专注舱", action_href: "review/index.html?tab=write" }
+      ]
+    };
+  }
+  if (m <= 270) {
+    const ext1 = EXTERNAL_IMMERSION_LIBRARY[0]; // BBC 6 min
+    const ext2 = EXTERNAL_IMMERSION_LIBRARY[1]; // ByteByteGo
+    return {
+      minutes: m,
+      summary_cn: "4 小时半日深度攻坚：站内刻意练习与站外真实英语交替，每 35 分钟切模态防走神。",
+      blocks: [
+        { id: "b1", minutes: 35, type: "listening", title_cn: "🎧 块 1 · 今日精听 + 往期高错题回炉", detail_cn: "完成今日精听全闭环，再挑 1 篇往期精听把 -ed 错词彻底清零。", action_label: "开启专注舱", action_href: drillHref },
+        { id: "b2", minutes: 35, type: "boss", title_cn: "💼 块 2 · 连打 2 关海外面试 Boss（自我介绍 + 排障）", detail_cn: "每关录音 → AI 考官点评 → 用 Gemini 真人原声影子跟读 2 遍。", action_label: "去打 Boss", action_href: "speaking/index.html?boss=boss_incident" },
+        { id: "b3", minutes: 35, type: "external_video", title_cn: `🌍 块 3 · 站外沉浸：${ext1.title}`, detail_cn: ext1.why_cn, external_url: ext1.url, source_name: ext1.source, watch_questions_cn: ext1.watch_questions_cn, retell_prompt_en: ext1.retell_prompt_en, action_label: "去外部听播客", action_href: ext1.url },
+        { id: "b4", minutes: 40, type: "reading", title_cn: "📖 块 4 · 今日联动阅读 + AI 拆 4 句长难句 + 测验", detail_cn: "读完意群切分，有余力点页面上方「➕ 加餐再来 1 篇」连刷。", action_label: "开启专注舱", action_href: "reading/reading.html" },
+        { id: "b5", minutes: 40, type: "external_video", title_cn: `💻 块 5 · 站外工程沉浸：${ext2.title}`, detail_cn: ext2.why_cn, external_url: ext2.url, source_name: ext2.source, watch_questions_cn: ext2.watch_questions_cn, retell_prompt_en: ext2.retell_prompt_en, action_label: "去外部看视频", action_href: ext2.url },
+        { id: "b6", minutes: 35, type: "review", title_cn: "🧠 块 6 · 清仓 25 个到期错词 + 2 轮错词微写作", detail_cn: "把今天站内外攒下的新表达全部激活并写入 SRS 曲线。", action_label: "开启专注舱", action_href: "review/index.html" }
+      ]
+    };
+  }
+
+  // 8 小时全天沉浸攻坚日（严格 4 轮交替 + 站外顶级语料 + 合法休息防疲劳）
+  const extBbc = EXTERNAL_IMMERSION_LIBRARY[0];
+  const extByte = EXTERNAL_IMMERSION_LIBRARY[1];
+  const extIelts = EXTERNAL_IMMERSION_LIBRARY[2];
+  const extMock = EXTERNAL_IMMERSION_LIBRARY[5];
+  return {
+    minutes: m,
+    summary_cn: "8 小时全天实战沉浸：40% 站内硬核输出 + 60% 站外真实语料复述，8 个交替块防疲劳。",
+    blocks: [
+      { id: "b1", minutes: 45, type: "listening", title_cn: "🎧 上午① · 今日自适应精听 + 加餐 1 套新精听", detail_cn: "全神贯注攻克连读与 -ed，错句逐句点 AI 微解析并跟读到 85+ 分。", action_label: "开启专注舱", action_href: drillHref },
+      { id: "b2", minutes: 45, type: "external_video", title_cn: `🌍 上午② · 站外英音沉浸：${extBbc.title}`, detail_cn: extBbc.why_cn, external_url: extBbc.url, source_name: extBbc.source, watch_questions_cn: extBbc.watch_questions_cn, retell_prompt_en: extBbc.retell_prompt_en, action_label: "去外部看视频", action_href: extBbc.url },
+      { id: "b3", minutes: 60, type: "englishpod", title_cn: "📻 上午③ · EnglishPod365 完整精学 1 章", detail_cn: "真实美式对话盲听 + 挑出 B 类听不出词进入错词本。", action_label: "开启专注舱", action_href: "listening/englishpod.html" },
+      { id: "b4", minutes: 60, type: "boss", title_cn: "💼 午后① · 海外 Java 面试 Boss 连闯 2 关 + 面试官追问", detail_cn: "挑战 Boss 1–3，每关录完跟读 Gemini 真人 7.0 改写，体验 3 轮连问。", action_label: "去打 Boss", action_href: "speaking/index.html?boss=boss_sysdesign" },
+      { id: "b5", minutes: 55, type: "external_video", title_cn: `💻 午后② · 站外架构视频：${extByte.title}`, detail_cn: extByte.why_cn, external_url: extByte.url, source_name: extByte.source, watch_questions_cn: extByte.watch_questions_cn, retell_prompt_en: extByte.retell_prompt_en, action_label: "去外部看视频", action_href: extByte.url },
+      { id: "b6", minutes: 65, type: "reading", title_cn: "📖 下午① · 联动阅读 + 加餐 1 篇精读 + 语法专项 1 关", detail_cn: "点 🔍 拆解 5 句长难句收藏可复用写作模板，再过 1 关语法测验。", action_label: "开启专注舱", action_href: "reading/reading.html" },
+      { id: "b7", minutes: 60, type: "external_video", title_cn: `🎓 傍晚 · 站外高分示范：${extIelts.title} / ${extMock.source}`, detail_cn: extMock.why_cn, external_url: extMock.url, source_name: extMock.source, watch_questions_cn: extMock.watch_questions_cn, retell_prompt_en: extMock.retell_prompt_en, action_label: "看模拟面试", action_href: extMock.url },
+      { id: "b8", minutes: 60, type: "review", title_cn: "🧠 晚间收官 · 清仓 40 个错词 + 3 轮微写作 + 刷新 AI 今日战报", detail_cn: "把一整天的新词写进真实句子，最后回首页点「刷新诊断」看四维进度条上涨！", action_label: "开启专注舱", action_href: "review/index.html" }
+    ]
   };
 }

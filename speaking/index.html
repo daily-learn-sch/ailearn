@@ -8,6 +8,7 @@
 <meta name="description" content="IELTS 7.0 与海外远程 Java 面试口语实战：60 秒录音转写、雅思四维批改、Band 7.0 地道改写与原音跟读。">
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
@@ -160,14 +161,19 @@
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px" id="targetWordsRow"></div>
     <ul class="cue-list" id="cueList"></ul>
     <div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18);font-size:.84rem" id="starterBox"></div>
+    <div id="bossTargetBanner" class="hidden" style="margin-top:8px;padding:7px 10px;border-radius:9px;background:rgba(251,191,36,.2);border:1px solid rgba(251,191,36,.5);font-size:.8rem;color:#fef3c7"></div>
   </section>
 
-  <!-- 录音 + 转写 + 文本微调区（iPhone 0945 护栏全保留） -->
+  <!-- 录音 + 转写 + 破卡急救区（iPhone 0945 护栏全保留） -->
   <section class="card">
     <div class="card-head">
       <h2>🎤 第一步：放开说 30–60 秒（别怕语法错）</h2>
-      <span class="badge gray tabular" id="recClock">00:00</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" class="btn sm secondary" id="btnSpeakPanic" style="min-height:30px;padding:3px 9px;font-size:.78rem">😵 卡住了</button>
+        <span class="badge gray tabular" id="recClock">00:00</span>
+      </div>
     </div>
+    <div id="speakPanicBox" class="panic-box hidden" style="margin:0 0 12px"></div>
 
     <div class="rec-stage">
       <div class="mic-select-row">
@@ -216,7 +222,7 @@
 <audio id="minePlayer" playsinline style="display:none"></audio>
 
 <script type="module">
-import { esc, fmtClock } from "../shared/config.js";
+import { esc, fmtClock, REMOTE_INTERVIEW_BOSSES } from "../shared/config.js";
 import { sbGet, sbUploadStorage } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin, loadReviewDeck } from "../shared/srs.js";
 import {
@@ -280,6 +286,7 @@ const STARTER_PROMPTS = {
 
 let currentCat = "auto";
 let currentPrompt = null;
+let currentRound = 1;
 let recState = { recording: false, starting: false, gen: 0, blob: null, url: null, audio_url: null, seconds: 0 };
 let clockTimer = null;
 let meterRaf = null;
@@ -379,7 +386,31 @@ function renderPrompt(p) {
   document.getElementById("starterBox").innerHTML = p.starter_en
     ? `💡 <b>破冰句型：</b>${esc(p.starter_en)}`
     : "";
+  const bb = document.getElementById("bossTargetBanner");
+  if (p.category && p.category.startsWith("boss_")) {
+    bb.classList.remove("hidden");
+    bb.innerHTML = `⚔️ <b>Boss 通关标准</b>：本关 AI 考官评 <b>Band ≥ 6.0</b> 点亮银章、<b>≥ 6.5</b> 拿下通关金章（直接更新首页 Boss 图鉴）！`;
+  } else if (p.category === "external_retell") {
+    bb.classList.remove("hidden");
+    bb.innerHTML = `🌍 <b>站外视频复述验收模式</b>：用 60 秒英文复述你刚看过的外部视频核心要点，AI 检验吸收度并给 7.0 升级表达。`;
+  } else {
+    bb.classList.add("hidden");
+  }
+  document.getElementById("speakPanicBox").classList.add("hidden");
 }
+
+document.getElementById("btnSpeakPanic").onclick = () => {
+  const box = document.getElementById("speakPanicBox");
+  const p = currentPrompt || {};
+  const starter = p.starter_en || "Actually, to be honest, one experience that comes to mind is...";
+  const tw = (p.target_words || ["actually", "for example", "in the end"]).slice(0, 3);
+  box.innerHTML = `
+    <b>🛟 1 秒破卡急救（别怕卡壳，照着第 1 句念出来就能顺下去！）</b>
+    <div style="margin-top:6px">① 先大声读出开口句：<b>"${esc(starter)}"</b></div>
+    <div style="margin-top:4px">② 中间只用这 3 个短词串起来：${tw.map((w) => `<span class="badge amber" style="margin:0 3px">${esc(w)}</span>`).join("")}</div>
+    <div style="margin-top:4px">③ 哪怕只说 <b>25 秒、3 句话</b> 也立刻点停止提交——先拿到反馈就是胜利！</div>`;
+  box.classList.toggle("hidden");
+};
 
 function pickLocalStarter(cat) {
   const pool =
@@ -756,7 +787,40 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
               <div><b>${esc(ph.phrase)}</b><div class="muted" style="font-size:.82rem">${esc(ph.meaning_cn || "")}</div></div>
               <button type="button" class="btn sm ghost add-phrase" data-idx="${idx}">+ 进错词本</button>
             </div>`).join("")}
-        </div>` : ""}`;
+        </div>` : ""}
+
+      <div class="btn-row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+        <button type="button" class="btn amber" id="btnFollowupRound">🔥 让面试官继续追问（第 ${currentRound + 1} 轮）</button>
+        <a class="btn secondary" href="../">回首页看 Boss 进度 →</a>
+      </div>`;
+
+    const followBtn = document.getElementById("btnFollowupRound");
+    if (followBtn) {
+      followBtn.onclick = async () => {
+        followBtn.disabled = true;
+        followBtn.textContent = "面试官思考追问中…";
+        try {
+          const fu = await callCoachApi("/api/coach/speaking-followup", {
+            prompt_en: currentPrompt?.prompt_en || "",
+            transcript,
+            category: currentPrompt?.category || currentCat,
+            round: currentRound + 1
+          });
+          if (fu.prompt && fu.prompt.prompt_en) {
+            currentRound++;
+            renderPrompt(fu.prompt);
+            document.getElementById("transcriptInput").value = "";
+            card.classList.add("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            showToast(`🔥 第 ${currentRound} 轮面试官追问已出题！`);
+          }
+        } catch (err) {
+          showToast(err.message || "生成追问失败");
+          followBtn.disabled = false;
+          followBtn.textContent = `🔥 让面试官继续追问（第 ${currentRound + 1} 轮）`;
+        }
+      };
+    }
 
     const slowBtn = document.getElementById("btnPlayBand7Slow");
     const normBtn = document.getElementById("btnPlayBand7");
@@ -822,15 +886,44 @@ async function loadHistory() {
 }
 
 async function init() {
-  const starter = pickLocalStarter("auto");
-  // 若有真实到期错词，顺手替换 1–2 个目标词提示
-  try {
-    const deck = await loadReviewDeck();
-    const due = deck.filter((c) => c.isDue).slice(0, 2).map((c) => c.term);
-    if (due.length) {
-      starter.target_words = [...new Set([...due, ...(starter.target_words || [])])].slice(0, 3);
+  const sp = new URLSearchParams(location.search);
+  const bossId = sp.get("boss");
+  const retellRaw = sp.get("retell");
+  let starter = null;
+
+  if (bossId) {
+    const found = REMOTE_INTERVIEW_BOSSES.find((b) => b.id === bossId);
+    if (found) {
+      currentCat = found.id;
+      starter = { ...found };
     }
-  } catch {}
+  } else if (retellRaw) {
+    try {
+      const rt = JSON.parse(retellRaw);
+      currentCat = "external_retell";
+      starter = {
+        category: "external_retell",
+        badge_cn: `🌍 站外复述验收 · ${rt.source || "视频/播客"}`,
+        prompt_en: rt.prompt_en || "Summarize what you just watched in 60 seconds and share one takeaway.",
+        prompt_cn: `复述刚看过的「${rt.title || "外部素材"}」核心内容与收获（不求背诵，讲清逻辑即可）。`,
+        target_words: ["main takeaway", "trade-off", "in practice"],
+        idea_cues_cn: Array.isArray(rt.cues) && rt.cues.length ? rt.cues : ["一句话总结核心主题", "举出 1 个关键例子或对比", "结合你自己的工作/生活说 1 句感受"],
+        starter_en: "I just watched a great video about this topic, and the main takeaway for me was..."
+      };
+    } catch {}
+  }
+
+  if (!starter) {
+    starter = pickLocalStarter("auto");
+    try {
+      const deck = await loadReviewDeck();
+      const due = deck.filter((c) => c.isDue).slice(0, 2).map((c) => c.term);
+      if (due.length) {
+        starter.target_words = [...new Set([...due, ...(starter.target_words || [])])].slice(0, 3);
+      }
+    } catch {}
+  }
+
   renderPrompt(starter);
   refreshMicDevices();
   loadHistory();

@@ -604,10 +604,146 @@ textarea.input:focus, input.input:focus, select.input:focus {
   line-height: 1.6;
 }
 
+/* v3.6 专注舱（反分心禅模式）、双轨严格闯关与弹性排课样式 */
+body.al-focus-mode .al-topbar,
+body.al-focus-mode .al-bottom-nav {
+  opacity: 0.14;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+body.al-focus-mode {
+  padding-top: 76px;
+}
+.al-focus-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 75;
+  background: linear-gradient(135deg, #0f3d30 0%, #14533e 100%);
+  color: #fff;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.35);
+  box-shadow: var(--shadow-lg);
+  padding: env(safe-area-inset-top, 0px) 12px 10px;
+}
+.al-focus-inner {
+  max-width: 780px;
+  margin: 0 auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.al-drift-banner {
+  position: fixed;
+  left: 50%;
+  top: 78px;
+  transform: translateX(-50%);
+  width: min(94vw, 560px);
+  z-index: 88;
+  background: #1c1917;
+  color: #fff;
+  border: 1.5px solid #fbbf24;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-lg);
+  font-size: 0.88rem;
+}
+
+.skill-barrel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.skill-cell {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+}
+.skill-cell.bottleneck {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+.skill-cell.good {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+.skill-band {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 2px 0;
+}
+.boss-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.boss-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 11px;
+  border-radius: 13px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--ink);
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+.boss-tile:hover { border-color: var(--brand); transform: translateY(-1px); }
+.boss-tile.gold { background: #fefce8; border-color: #eab308; }
+.boss-tile.silver { background: #f0fdf4; border-color: #4ade80; }
+.boss-tile.trying { background: #eff6ff; border-color: #93c5fd; }
+
+.time-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.plan-block {
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 14px;
+  margin-bottom: 10px;
+  background: #fcfdf9;
+}
+.plan-block.done {
+  background: #f0fdf4;
+  border-color: #86efac;
+  opacity: 0.85;
+}
+.plan-block.ext {
+  background: #f8fbff;
+  border-color: #bfdbfe;
+}
+.panic-box {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1.5px dashed #f59e0b;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: var(--amber-ink);
+}
+
 @media (max-width: 560px) {
   .grid-2 { grid-template-columns: 1fr; }
   .grid-3 { grid-template-columns: 1fr; }
   .grid-4 { grid-template-columns: 1fr 1fr; }
   .evidence-grid { grid-template-columns: 1fr; }
+  .skill-barrel-grid { grid-template-columns: repeat(2, 1fr); }
+  .boss-grid { grid-template-columns: repeat(2, 1fr); }
   .al-top-link.hide-xs { display: none; }
 }

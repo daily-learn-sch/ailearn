@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16654e">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AI Learn">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>今日英语教练 · AI Learn</title>
-<meta name="description" content="用 AI 教练替你做学习决策，把每天 3–15 分钟的碎片训练，稳步转化为 IELTS 7.0 与海外远程 Java 实战力。">
+<meta name="description" content="根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
@@ -33,7 +35,7 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .week-dot {
   text-align: center;
@@ -48,39 +50,56 @@
   color: #fff;
   font-weight: 700;
 }
-.week-dot.today {
-  outline: 1.5px solid #fbbf24;
-}
-.ielts-track {
-  position: relative;
-  height: 10px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  margin: 18px 2px 6px;
-}
-.ielts-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #34d399, #fbbf24);
-}
-.ielts-dot {
-  position: absolute;
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  border: 3px solid #fbbf24;
-  transform: translate(-50%, -50%);
-}
-.ielts-ticks {
+.week-dot.today { outline: 1.5px solid #fbbf24; }
+.focus-strip {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.18);
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+.track-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+.track-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+.lv-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.lv-pill {
   font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.75);
+  font-weight: 650;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+.lv-pill.pass {
+  background: var(--ok-soft);
+  border-color: #86efac;
+  color: #15803d;
+}
+.lv-pill.cur {
+  background: var(--amber-soft);
+  border-color: #fbbf24;
+  color: var(--amber-ink);
 }
 .task-row {
   display: flex;
@@ -130,16 +149,22 @@
   font-size: 0.88rem;
   line-height: 1.65;
 }
-.ask-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
+.ask-row { display: flex; gap: 8px; margin-top: 10px; }
+.watch-q {
+  margin: 8px 0;
+  padding: 8px 10px 8px 24px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px dashed #93c5fd;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  line-height: 1.6;
 }
 </style>
 </head>
 <body>
 <main class="al-main">
-  <!-- 顶部教练驾驶舱 Hero（使命置顶 + 连胜 + Stage 1 毕业硬证据） -->
+  <!-- 顶部教练驾驶舱 Hero（当前主攻 + 连胜 + 专注率 + 5m 急救启动阀） -->
   <section class="card hero" id="heroCard">
     <div class="mission-banner" id="missionBanner">
       <span class="mission-tag">🎯 当前主攻</span>
@@ -149,19 +174,83 @@
     <div class="hero-top">
       <div>
         <div class="muted" id="heroDate" style="font-size:.82rem">正在同步你的学习状态…</div>
-        <h1 style="margin:4px 0 0;font-size:1.36rem;line-height:1.28" id="heroHeadline">今日英语教练台</h1>
+        <h1 style="margin:4px 0 0;font-size:1.34rem;line-height:1.28" id="heroHeadline">今日英语教练台</h1>
       </div>
       <div class="streak-pill tabular" id="streakPill">🔥 加载中</div>
     </div>
 
     <div class="week-dots" id="weekDots"></div>
-    <div id="ieltsArea" style="margin-top:10px"></div>
 
-    <!-- Stage 1 毕业证据卡（出口以证据为准） -->
+    <!-- 反分心状态条 + 5 分钟心理急救启动阀 -->
+    <div class="focus-strip">
+      <div id="focusStatsText" class="tabular">🎯 今日专注 <b>0 分钟</b> · 专注率 <b>100%</b></div>
+      <button type="button" class="btn sm amber" id="btnRescue5m" style="min-height:32px;padding:4px 11px;font-size:.78rem">🛟 状态很差？切 5 分钟启动</button>
+    </div>
+
+    <!-- Stage 1 证据卡 -->
     <div class="evidence-grid" id="evidenceGrid"></div>
   </section>
 
-  <!-- 🤖 AI 私人教练诊断与「问教练」（第一期核心大脑） -->
+  <!-- 🏆 双轨严格闯关进度（IELTS 7.0 四维木桶 + 海外远程 Java 面试 6 大 Boss） -->
+  <section class="card" id="dualTrackCard">
+    <div class="card-head">
+      <div>
+        <span class="badge">🏆 严格闯关 · 全真实证据解锁（不可手勾作弊）</span>
+        <h2 style="margin-top:5px">离 IELTS 7.0 与海外远程面试还差多远？</h2>
+      </div>
+    </div>
+
+    <!-- 轨道 A：IELTS 7.0 四维木桶进度 -->
+    <div style="padding:12px;border-radius:14px;background:var(--surface-soft);margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <b>🎓 轨道 A · IELTS 7.0 四维木桶进度</b>
+        <span class="badge amber tabular" id="ieltsStrictBadge">计算中…</span>
+      </div>
+      <div class="track-bar"><span id="ieltsStrictFill" style="width:0%;background:linear-gradient(90deg,#10b981,#f59e0b)"></span></div>
+      <div class="muted" id="ieltsStrictHint" style="font-size:.8rem"></div>
+      <div class="skill-barrel-grid" id="skillBarrelGrid"></div>
+      <div class="lv-pills" id="ieltsLevelPills"></div>
+    </div>
+
+    <!-- 轨道 B：海外远程 Java 面试 6 大 Boss 图鉴 -->
+    <div style="padding:12px;border-radius:14px;background:#fafbf8;border:1px solid var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <b>💼 轨道 B · 海外远程 Java 面试 6 大 Boss</b>
+        <span class="badge blue tabular" id="bossProgressBadge">0 / 6 通关</span>
+      </div>
+      <div class="track-bar"><span id="bossProgressFill" style="width:0%;background:linear-gradient(90deg,#2563eb,#10b981)"></span></div>
+      <div class="muted" style="font-size:.79rem">点任意 Boss 直接实战打怪：AI 考官评 <b>Band ≥ 6.0 亮银章、≥ 6.5 通关金章</b>。</div>
+      <div class="boss-grid" id="bossGrid"></div>
+    </div>
+  </section>
+
+  <!-- ⏱️ 弹性时长防疲劳排课器（3m / 15m / 1h / 4h / 8h + 站外视频复述闭环） -->
+  <section class="card" id="elasticCard">
+    <div class="card-head">
+      <div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <h2>⏱️ 今日弹性排课（反分心分块）</h2>
+          <span id="planEngineSlot"></span>
+        </div>
+        <div class="muted" style="font-size:.79rem;margin-top:2px">选你今天实际能抽出的时长——高时长自动混搭「站内刻意练 + 站外视频复述验收」</div>
+      </div>
+      <span class="badge gray tabular" id="planProgressBadge">0 / 0 块</span>
+    </div>
+
+    <div class="time-pills" id="timePills">
+      <button type="button" class="btn sm secondary" data-min="3">⚡ 3分钟</button>
+      <button type="button" class="btn sm" data-min="15">🎯 15分钟</button>
+      <button type="button" class="btn sm secondary" data-min="60">🔥 1小时</button>
+      <button type="button" class="btn sm secondary" data-min="240">🚀 4小时</button>
+      <button type="button" class="btn sm secondary" data-min="480">🏆 8小时</button>
+      <button type="button" class="btn sm ghost" id="btnAiDayPlan">✨ AI 按短板重排</button>
+    </div>
+
+    <div class="muted" id="planSummary" style="font-size:.85rem;margin-bottom:10px"></div>
+    <div id="planBlocks"></div>
+  </section>
+
+  <!-- 🤖 AI 私人教练处方与「问教练」 -->
   <section class="card" id="coachCard">
     <div class="card-head">
       <div>
@@ -179,16 +268,16 @@
       <div class="muted">正在加载最近一份 AI 教练处方…</div>
     </div>
 
-    <!-- 随时「问教练」（带完整学习画像 + 就地切模型） -->
+    <!-- 随时「问教练」（就地切模型） -->
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
         <span style="font-weight:700;font-size:.88rem">💬 不知道怎么学？直接问你的数据教练</span>
         <span id="askEngineSlot"></span>
       </div>
       <div class="btn-row" style="gap:6px" id="askChips">
-        <button type="button" class="ai-q-chip" data-q="今天太忙只剩 10 分钟，按我目前数据最该练哪一项？">今天只剩10分钟练啥？</button>
-        <button type="button" class="ai-q-chip" data-q="我过去式 -ed 和弱读老听错，给我一套未来 7 天专治方法">怎么攻克 -ed 与弱读？</button>
-        <button type="button" class="ai-q-chip" data-q="按我现在的进度，离 Stage 1 (B1/5.5) 毕业和冲刺 IELTS 7.0 还差哪几步？">离 B1 毕业还差啥？</button>
+        <button type="button" class="ai-q-chip" data-q="今天只有 1 小时，按我目前四维木桶短板最该怎么分配？">1小时怎么补短板？</button>
+        <button type="button" class="ai-q-chip" data-q="我学习遇到难点容易分心走神，结合我的数据给我具体防走神策略">遇难易分心怎么办？</button>
+        <button type="button" class="ai-q-chip" data-q="我想先打通海外 Java 面试前 2 个 Boss，给我本周训练重点">怎么先过面试前2关？</button>
       </div>
       <form id="askForm" class="ask-row">
         <input class="input" id="askInput" placeholder="输入你的学习困惑（会自动带上你的历史成绩与错题）" autocomplete="off">
@@ -198,50 +287,33 @@
     </div>
   </section>
 
-  <!-- 3 分钟保底模式（忙日不断签核心） -->
-  <section class="card amber" id="quickCard">
-    <div class="card-head">
-      <div>
-        <span class="badge amber">⚡ 忙日续命 · 3 分钟保底</span>
-        <h2 style="margin-top:6px" id="quickTitle">哪怕今天再忙，3 分钟也能稳住节奏</h2>
-      </div>
-      <span id="quickBadge" class="badge gray">今日待打卡</span>
-    </div>
-    <p class="muted" style="margin:0 0 12px" id="quickSub">不用自己纠结选什么——三选一完成任意一项，即刻保住连胜不断签。</p>
-    <div class="grid-3">
-      <a class="btn amber full" id="btnQuickCloze" href="listening/practice.html?mode=quick">⚡ 3 句智能挖空</a>
-      <a class="btn full" href="speaking/index.html">🎙️ 60 秒微口语</a>
-      <a class="btn secondary full" id="btnQuickReview" href="review/index.html?mode=quick">🧠 复习 5 词</a>
-    </div>
+  <!-- 🌍 精选站外沉浸素材库（可折叠，每个配 60 秒口语复述验收闭环） -->
+  <section class="card">
+    <details id="extLibDetails">
+      <summary style="cursor:pointer;font-weight:750;font-size:1rem;list-style:none;display:flex;justify-content:space-between;align-items:center">
+        <span>🌍 精选站外沉浸素材库（视频 / 播客 + 60 秒复述闭环）</span>
+        <span class="badge blue">6 大频道 ▾</span>
+      </summary>
+      <p class="muted" style="margin:8px 0 10px;font-size:.84rem">长时间学习（1h–8h）别把自己关在单一页面！选 1 个匹配你水平的真实英文视频，带着 3 个问题看完后，回来点「🎙️ 60 秒复述验收」让 AI 检验吸收度。</p>
+      <div id="extLibBody"></div>
+    </details>
   </section>
 
-  <!-- 15 分钟标准推进（输入 + 输出完整闭环） -->
+  <!-- 今日精听 + 阅读 + 错词速览 -->
   <section class="card">
     <div class="card-head">
-      <div>
-        <span class="badge">🎯 标准推进 · 15 分钟主线</span>
-        <h2 style="margin-top:6px">听 + 说 + 读 · 每日主线闭环</h2>
-      </div>
-    </div>
-    <div id="stdTasks">
-      <div class="task-row"><div class="muted">正在加载今日任务…</div></div>
-    </div>
-  </section>
-
-  <!-- 错词与弱项实时诊断 -->
-  <section class="card" id="focusCard">
-    <div class="card-head">
-      <h2>🧠 个人弱项与到期错词</h2>
+      <h2>📚 今日站内弹药库</h2>
       <div class="btn-row" style="gap:6px">
         <a class="btn sm secondary" href="review/index.html?tab=write">✍️ 错词造句</a>
         <a class="btn sm ghost" href="review/index.html">错词本 →</a>
       </div>
     </div>
-    <div id="weakSummary" class="muted">正在分析你的真实错题记录…</div>
+    <div id="stdTasks"><div class="task-row"><div class="muted">正在加载今日任务…</div></div></div>
+    <div id="weakSummary" class="muted" style="margin-top:12px"></div>
     <div id="duePills" class="word-pills"></div>
   </section>
 
-  <!-- 今日出题思路（可折叠） -->
+  <!-- 今日晨间出题思路（可折叠） -->
   <section class="card" id="rationaleCard" style="display:none">
     <div class="card-head" style="margin-bottom:0">
       <h3>📋 今日晨间出题思路</h3>
@@ -275,23 +347,24 @@
 
 <script type="module">
 import {
-  SYSTEM_MISSION, shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, fmtTime,
-  currentStreak, bestStreak, ieltsEstimate, IELTS_MILES, WK_CATS, wkAggregate,
-  computeStage1Evidence
+  SYSTEM_MISSION, shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, escAttr, fmtTime,
+  currentStreak, bestStreak, WK_CATS, wkAggregate,
+  computeStrictDualTracks, buildDefaultElasticPlan, EXTERNAL_IMMERSION_LIBRARY
 } from "./shared/config.js";
 import { sbGet } from "./shared/supabase.js";
 import { loadReviewDeck, loadDailyCheckins } from "./shared/srs.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect } from "./shared/coach.js";
+import { startFocusBlock, shrinkToFiveMin, getTodayFocusStats, toggleBlockDone } from "./shared/focus.js";
 import { mountShell, showToast } from "./shared/shell.js";
 
 mountShell({ active: "today" });
 document.getElementById("missionText").textContent = SYSTEM_MISSION;
-mountEngineSelect(document.getElementById("coachEngineSlot"), {
-  onChange: () => showToast("已切换 AI 引擎，点击刷新诊断或问教练即生效")
-});
-mountEngineSelect(document.getElementById("askEngineSlot"), {
-  compact: true,
-  onChange: () => showToast("已切换问教练 AI 引擎")
+
+["planEngineSlot", "coachEngineSlot", "askEngineSlot"].forEach((id) => {
+  mountEngineSelect(document.getElementById(id), {
+    compact: id !== "coachEngineSlot",
+    onChange: () => showToast("已切换全局 AI 引擎")
+  });
 });
 
 const today = shanghaiToday();
@@ -301,13 +374,39 @@ if (params.get("quick") === "1") {
 }
 
 const COACH_CACHE_KEY = "ailearn_coach_report_v1";
+const PLAN_CACHE_KEY = `ailearn_day_plan_${today}_v1`;
+let selectedMinutes = Number(localStorage.getItem("ailearn_pref_minutes") || 15);
+let currentPlan = null;
+let latestDrillDate = "";
+let dueWordCount = 0;
 
 function greetingText() {
   const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date()));
-  if (h < 11) return "早安，先用 3 分钟唤醒英语语感";
-  if (h < 18) return "午安，碎片时间推进一轮实战";
-  return "晚上好，睡前 3 分钟保住连胜";
+  if (h < 11) return "早安，选好今日时长，先攻克第一关";
+  if (h < 18) return "午安，开启一个专注舱稳步推进";
+  return "晚上好，哪怕 3 分钟也要保住连胜";
 }
+
+function renderFocusStats() {
+  const st = getTodayFocusStats();
+  const mins = Math.round((st.focusedSec || 0) / 60);
+  document.getElementById("focusStatsText").innerHTML =
+    `🎯 今日有效专注 <b>${mins} 分钟</b> · 专注率 <b>${st.focusRate}%</b>${st.distractions ? ` · 分心 ${st.distractions} 次` : ""}`;
+}
+renderFocusStats();
+window.addEventListener("ailearn:focus-updated", () => {
+  renderFocusStats();
+  if (currentPlan) renderPlan(currentPlan);
+});
+window.addEventListener("ailearn:focus-completed", () => {
+  renderFocusStats();
+  if (currentPlan) renderPlan(currentPlan);
+  showToast("🎉 专注块已完成并计入今日战绩！");
+});
+document.getElementById("btnRescue5m").onclick = () => {
+  shrinkToFiveMin();
+  showToast("🛟 已切 5 分钟极简启动阀，先做完这 5 分钟就算赢！");
+};
 
 function renderWeekDots(activeDates) {
   const mon = mondayOf(today);
@@ -321,22 +420,6 @@ function renderWeekDots(activeDates) {
       <div style="margin-top:2px;font-size:.82rem">${done ? "✓" : (d > today ? "·" : "○")}</div>
     </div>`;
   }).join("");
-}
-
-function renderIelts(sessions) {
-  const est = ieltsEstimate(sessions);
-  const pct = Math.max(0, Math.min(100, ((est.band - 4.5) / 2.5) * 100));
-  const next = IELTS_MILES.find((m) => m[0] > est.band + 0.04);
-  const hint = est.enough
-    ? `当前粗估 ≈ <b>${est.band.toFixed(1)}</b>（近 ${est.n} 次听写均分 ${est.avg.toFixed(1)}）${next ? ` · 距下一档 ${next[1]} 差 ${(next[0] - est.band).toFixed(1)}` : ""}`
-    : `已完成 ${est.n} 次带分听写，满 3 次开始估算 IELTS 里程碑`;
-  document.getElementById("ieltsArea").innerHTML = `
-    <div class="ielts-track">
-      <div class="ielts-fill" style="width:${pct.toFixed(1)}%"></div>
-      <div class="ielts-dot" style="left:${pct.toFixed(1)}%"></div>
-    </div>
-    <div class="ielts-ticks">${IELTS_MILES.map((m) => `<span>${m[1]}</span>`).join("")}</div>
-    <div class="muted" style="margin-top:6px;font-size:.78rem">${hint}（非官方粗估）</div>`;
 }
 
 function renderEvidence(ev) {
@@ -364,15 +447,206 @@ function renderEvidence(ev) {
     </div>`;
 }
 
+function renderDualTracks(tracks) {
+  const gap = Math.max(0, 7.0 - tracks.strictBand).toFixed(1);
+  document.getElementById("ieltsStrictBadge").textContent =
+    `严评 Band ${tracks.strictBand.toFixed(1)} / 7.0（差 ${gap}）`;
+  document.getElementById("ieltsStrictFill").style.width = `${tracks.ieltsPct}%`;
+  const bn = tracks.bottleneckSkill;
+  document.getElementById("ieltsStrictHint").innerHTML =
+    bn && bn.band === 0
+      ? `⚠️ <b>木桶短板锁死总分</b>：<b>${esc(bn.name)}</b> 尚未开练（0 分），四维全开练后立即解封冲 5.5→7.0！`
+      : `当前最弱短板：<b>${esc(bn.name)} (${bn.band.toFixed(1)})</b> · 下一关：<b>${esc(tracks.nextLevel.name)}</b>。`;
+
+  document.getElementById("skillBarrelGrid").innerHTML = tracks.skills.map((s) => {
+    const cls = s.band === 0 || s.key === bn.key ? " bottleneck" : (s.band >= 6.0 ? " good" : "");
+    return `<div class="skill-cell${cls}">
+      <div style="font-size:.76rem;color:var(--muted)">${s.icon} ${esc(s.name)}</div>
+      <div class="skill-band tabular">${s.band > 0 ? s.band.toFixed(1) : "未开"}</div>
+      <div style="font-size:.7rem;color:var(--muted)">${esc(s.note)}</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("ieltsLevelPills").innerHTML = tracks.levels.map((l) => {
+    const cls = l.pass ? " pass" : (l.lv === tracks.nextLevel.lv ? " cur" : "");
+    return `<span class="lv-pill${cls}">${l.pass ? "✅ " : (l.lv === tracks.nextLevel.lv ? "🎯 " : "🔒 ")}${esc(l.name)}</span>`;
+  }).join("");
+
+  // 轨道 B：海外远程 Java 面试 6 大 Boss
+  document.getElementById("bossProgressBadge").textContent =
+    `${tracks.bossClearedCount} / ${tracks.bosses.length} 过关 · 准备度 ${tracks.interviewPct}%`;
+  document.getElementById("bossProgressFill").style.width = `${tracks.interviewPct}%`;
+  document.getElementById("bossGrid").innerHTML = tracks.bosses.map((b) => {
+    const statusText =
+      b.status === "gold"
+        ? `🏆 金章 ${b.bestBand.toFixed(1)}`
+        : b.status === "silver"
+        ? `🥈 银章 ${b.bestBand.toFixed(1)}`
+        : b.status === "trying"
+        ? `⚔️ 最高 ${b.bestBand.toFixed(1)}`
+        : "🔒 去挑战";
+    return `<a class="boss-tile ${b.status}" href="speaking/index.html?boss=${escAttr(b.id)}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
+        <span style="font-size:.72rem;font-weight:700;color:var(--muted)">Boss ${b.num}</span>
+        <span style="font-size:.7rem;font-weight:750">${statusText}</span>
+      </div>
+      <div style="font-weight:750;font-size:.88rem;line-height:1.3">${esc(b.short)}</div>
+      <div style="font-size:.72rem;color:var(--muted);line-height:1.35">${esc(b.desc.slice(0, 22))}…</div>
+    </a>`;
+  }).join("");
+}
+
+// ---------- 弹性排课渲染 + 站外视频 60 秒复述闭环 ----------
+function buildRetellHref(block) {
+  const payload = {
+    source: block.source_name || block.source || "站外视频",
+    title: block.title_cn || block.title || "视频沉浸复述",
+    prompt_en: block.retell_prompt_en || "Summarize what you just watched in 60 seconds and share one takeaway.",
+    cues: Array.isArray(block.watch_questions_cn) ? block.watch_questions_cn : []
+  };
+  return `speaking/index.html?retell=${encodeURIComponent(JSON.stringify(payload))}`;
+}
+
+function renderPlan(plan) {
+  currentPlan = plan;
+  const stats = getTodayFocusStats();
+  const doneSet = new Set(stats.completedIds || []);
+  const blocks = Array.isArray(plan?.blocks) ? plan.blocks : [];
+  const doneCount = blocks.filter((b) => doneSet.has(b.id)).length;
+
+  document.getElementById("planProgressBadge").textContent = `${doneCount} / ${blocks.length} 块`;
+  document.getElementById("planSummary").innerHTML =
+    `${esc(plan.summary_cn || "")}${plan.modelLabel ? ` <span class="ai-model-tag">${esc(plan.modelLabel)}</span>` : ""}`;
+
+  document.getElementById("planBlocks").innerHTML = blocks.map((b, idx) => {
+    const isDone = doneSet.has(b.id);
+    const isExt = b.type === "external_video" || !!b.external_url;
+    const qs = Array.isArray(b.watch_questions_cn) ? b.watch_questions_cn.filter(Boolean) : [];
+    const extUrl = b.external_url || b.action_href || "";
+    const retellHref = isExt ? buildRetellHref(b) : "";
+    return `
+      <div class="plan-block${isDone ? " done" : ""}${isExt ? " ext" : ""}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div style="min-width:0;flex:1">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="badge ${isDone ? "ok" : (isExt ? "blue" : "amber")}">${isDone ? "✅ 已完成" : `⏱️ ${b.minutes || 15} 分钟`}</span>
+              ${isExt && b.source_name ? `<span class="muted" style="font-size:.76rem">${esc(b.source_name)}</span>` : ""}
+            </div>
+            <div style="font-weight:750;font-size:.95rem;margin-top:5px">${esc(b.title_cn)}</div>
+            <div class="muted" style="font-size:.83rem;margin-top:3px;line-height:1.55">${esc(b.detail_cn || "")}</div>
+          </div>
+          <button type="button" class="btn sm secondary toggle-done" data-idx="${idx}" title="标记完成">${isDone ? "已勾" : "打勾"}</button>
+        </div>
+        ${qs.length ? `<ol class="watch-q">${qs.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}
+        <div class="btn-row" style="margin-top:10px">
+          ${isExt
+            ? `<a class="btn sm secondary" href="${escAttr(extUrl)}" target="_blank" rel="noopener">↗ 打开外部资源</a>
+               <button type="button" class="btn sm start-focus" data-idx="${idx}" data-href="${escAttr(retellHref)}">🎙️ 看完 60 秒复述验收</button>`
+            : `<button type="button" class="btn sm start-focus" data-idx="${idx}" data-href="${escAttr(b.action_href || "listening/practice.html")}">🎯 开启专注舱 · ${esc(b.action_label || "开练")}</button>`
+          }
+        </div>
+      </div>`;
+  }).join("");
+
+  document.querySelectorAll("#planBlocks .toggle-done").forEach((btn) => {
+    btn.onclick = () => {
+      const b = blocks[Number(btn.dataset.idx)];
+      if (!b) return;
+      toggleBlockDone(b.id, b.minutes || 15);
+      renderPlan(currentPlan);
+      renderFocusStats();
+    };
+  });
+
+  document.querySelectorAll("#planBlocks .start-focus").forEach((btn) => {
+    btn.onclick = () => {
+      const b = blocks[Number(btn.dataset.idx)];
+      if (!b) return;
+      startFocusBlock({
+        id: b.id,
+        title: b.title_cn,
+        minutes: Math.min(45, Math.max(3, Number(b.minutes) || 15)),
+        zen: true
+      });
+      location.href = btn.dataset.href;
+    };
+  });
+}
+
+function selectMinutes(mins) {
+  selectedMinutes = mins;
+  try { localStorage.setItem("ailearn_pref_minutes", String(mins)); } catch {}
+  document.querySelectorAll("#timePills [data-min]").forEach((b) => {
+    b.className = `btn sm${Number(b.dataset.min) === mins ? "" : " secondary"}`;
+  });
+  // 检查今天该时长是否有 AI 定制缓存
+  try {
+    const cached = JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || "{}");
+    if (cached && cached[mins] && Array.isArray(cached[mins].blocks)) {
+      renderPlan(cached[mins]);
+      return;
+    }
+  } catch {}
+  renderPlan(buildDefaultElasticPlan(mins, { latestDrillDate, dueCount: dueWordCount }));
+}
+
+document.querySelectorAll("#timePills [data-min]").forEach((b) => {
+  b.onclick = () => selectMinutes(Number(b.dataset.min));
+});
+
+document.getElementById("btnAiDayPlan").onclick = async () => {
+  const btn = document.getElementById("btnAiDayPlan");
+  btn.disabled = true;
+  btn.textContent = "AI 排课中…";
+  try {
+    const res = await callCoachApi("/api/coach/day-plan", { minutes: selectedMinutes }, { timeoutMs: 95000 });
+    const plan = res.plan || {};
+    if (Array.isArray(plan.blocks) && plan.blocks.length) {
+      plan.modelLabel = formatModelBadge(res.provider, res.model, res.latencyMs);
+      try {
+        const all = JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || "{}");
+        all[selectedMinutes] = plan;
+        localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(all));
+      } catch {}
+      renderPlan(plan);
+      showToast(`✅ 已按你真实短板定制 ${selectedMinutes} 分钟课表`);
+    }
+  } catch (e) {
+    showToast(e.message || "AI 排课失败，请先登录");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ AI 按短板重排";
+  }
+};
+
+function renderExternalLibrary() {
+  document.getElementById("extLibBody").innerHTML = EXTERNAL_IMMERSION_LIBRARY.map((item) => {
+    const retellHref = buildRetellHref(item);
+    return `
+      <div class="plan-block ext">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="badge blue">${esc(item.tag)} · ${esc(item.level)}</span>
+          <span class="muted" style="font-size:.76rem">约 ${item.minutes} 分钟 · ${esc(item.source)}</span>
+        </div>
+        <div style="font-weight:750;margin-top:5px">${esc(item.title)}</div>
+        <div class="muted" style="font-size:.82rem;margin-top:3px">${esc(item.why_cn)}</div>
+        <ol class="watch-q">${item.watch_questions_cn.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>
+        <div class="btn-row">
+          <a class="btn sm secondary" href="${escAttr(item.url)}" target="_blank" rel="noopener">↗ 打开外链学习</a>
+          <a class="btn sm" href="${escAttr(retellHref)}">🎙️ 看完 60 秒复述验收</a>
+        </div>
+      </div>`;
+  }).join("");
+}
+renderExternalLibrary();
+
+// ---------- AI 私人教练处方 & 问教练 ----------
 function renderCoachReport(report, provider = "", model = "") {
   const body = document.getElementById("coachBody");
   const tag = document.getElementById("coachModelTag");
   const meta = document.getElementById("coachMeta");
   if (!report || !report.prescription) {
-    body.innerHTML = `
-      <div class="rx-box">
-        尚未生成 AI 私人教练处方。点右上角 <b>「✨ 刷新诊断」</b>，AI 会读取你的全部历史听写、错词、阅读与口语记录，替你定出未来 7 天最优练法。
-      </div>`;
+    body.innerHTML = `<div class="rx-box">尚未生成 AI 私人教练处方。点右上角 <b>「✨ 刷新诊断」</b>，AI 会读取你的全部历史听写、错词、阅读与口语记录，替你定出破局处方。</div>`;
     return;
   }
 
@@ -381,9 +655,7 @@ function renderCoachReport(report, provider = "", model = "") {
   const tp = rx.today_prescription || {};
   const plan = Array.isArray(rx.weekly_plan) ? rx.weekly_plan : [];
 
-  const modelLabel = provider || model
-    ? formatModelBadge(provider, model)
-    : (report.model_used ? report.model_used : "");
+  const modelLabel = provider || model ? formatModelBadge(provider, model) : (report.model_used || "");
   if (modelLabel) {
     tag.textContent = `✨ ${modelLabel}`;
     tag.classList.remove("hidden");
@@ -396,7 +668,7 @@ function renderCoachReport(report, provider = "", model = "") {
     review: { label: "去攻克错词与造句 →", href: "review/index.html" },
     reading: { label: "去读今日联动文章 →", href: "reading/reading.html" }
   };
-  const act = actionMap[tp.priority_module] || actionMap.listening;
+  const act = actionMap[tp.priority_module] || actionMap.speaking;
 
   body.innerHTML = `
     <div style="font-size:1rem;font-weight:750;color:var(--brand-ink);margin-bottom:6px">${esc(rx.headline_cn || "本周 AI 教练诊断")}</div>
@@ -440,7 +712,6 @@ async function runDiagnose() {
     btn.textContent = "✨ 刷新诊断";
   }
 }
-
 document.getElementById("btnRunDiagnose").onclick = runDiagnose;
 
 async function askCoach(question) {
@@ -472,7 +743,6 @@ async function askCoach(question) {
     btn.textContent = "问教练";
   }
 }
-
 document.getElementById("askForm").onsubmit = (e) => {
   e.preventDefault();
   askCoach(document.getElementById("askInput").value);
@@ -485,27 +755,17 @@ document.querySelectorAll("#askChips .ai-q-chip").forEach((b) => {
 });
 
 async function init() {
-  document.getElementById("heroDate").textContent = `${today} · 目标 IELTS 7.0`;
+  document.getElementById("heroDate").textContent = `${today} · 目标 IELTS 7.0 & 海外远程面试`;
   document.getElementById("heroHeadline").textContent = greetingText();
 
-  // 先展示本地缓存的教练处方，避免白屏等待
   try {
     const cached = JSON.parse(localStorage.getItem(COACH_CACHE_KEY) || "null");
     if (cached && cached.prescription) renderCoachReport(cached);
   } catch {}
 
   const [
-    idxRes,
-    drillsRes,
-    sdRes,
-    readArtRes,
-    readSessRes,
-    epDoneRes,
-    checkinsRes,
-    deckRes,
-    coachRes,
-    speakRes,
-    writeRes
+    idxRes, drillsRes, sdRes, readArtRes, readSessRes,
+    epDoneRes, checkinsRes, deckRes, coachRes, speakRes, writeRes
   ] = await Promise.allSettled([
     fetch("listening/data/index.json").then((r) => r.json()),
     sbGet("drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=100"),
@@ -516,8 +776,8 @@ async function init() {
     loadDailyCheckins(),
     loadReviewDeck(),
     sbGet("coach_reports", "select=*&order=created_at.desc&limit=1"),
-    sbGet("speaking_sessions", "select=speak_date,band_est,category,prompt_en&order=created_at.desc&limit=20"),
-    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=20")
+    sbGet("speaking_sessions", "select=speak_date,band_est,category,prompt_en&order=created_at.desc&limit=40"),
+    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=30")
   ]);
 
   const activeDates = new Set();
@@ -539,16 +799,15 @@ async function init() {
 
   const streak = currentStreak(activeDates, today);
   const best = bestStreak(activeDates);
-  const doneToday = activeDates.has(today);
-
   document.getElementById("streakPill").textContent = streak > 0
     ? `🔥 连续 ${streak} 天`
     : `✨ 最长 ${best} 天 · 今日重启`;
   renderWeekDots(activeDates);
-  renderIelts(drillsDone);
-  renderEvidence(computeStage1Evidence(drillsDone, sdRows, speakRows, writeRows, today));
 
-  // 云端教练处方
+  const tracks = computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows, writeRows, today);
+  renderEvidence(tracks.ev);
+  renderDualTracks(tracks);
+
   const cloudReport = coachRes.status === "fulfilled" && Array.isArray(coachRes.value) && coachRes.value[0]
     ? coachRes.value[0]
     : null;
@@ -561,30 +820,22 @@ async function init() {
     if (!hasCached) renderCoachReport(null);
   }
 
-  // 保底打卡状态
-  const qb = document.getElementById("quickBadge");
-  if (doneToday) {
-    qb.className = "badge ok";
-    qb.textContent = "✅ 今日已续签";
-    document.getElementById("quickTitle").textContent = "今天已经完成打卡，节奏很稳！";
-    document.getElementById("quickSub").textContent = "有余力可以做一轮 60 秒微口语或标准精听，没空就可以安心收工。";
-  }
-
-  // 今日精听 + 微口语 + 阅读主线任务
   const drillsList = idxRes.status === "fulfilled" && idxRes.value && Array.isArray(idxRes.value.drills)
     ? idxRes.value.drills.slice().sort((a, b) => b.date.localeCompare(a.date))
     : [];
   const latestDrill = drillsList[0] || null;
+  latestDrillDate = latestDrill ? latestDrill.date : "";
   const latestDone = latestDrill ? drillsDone.find((r) => r.drill_date === latestDrill.date) : null;
   const todaySpeak = speakRows.find((s) => s.speak_date === today) || null;
-
   const articles = readArtRes.status === "fulfilled" && Array.isArray(readArtRes.value) ? readArtRes.value : [];
   const latestArticle = articles[0] || null;
   const articlePassed = latestArticle ? readSess.find((r) => r.article_id === latestArticle.id && r.passed) : null;
 
-  if (latestDrill) {
-    document.getElementById("btnQuickCloze").href = `listening/practice.html?date=${latestDrill.date}&mode=quick`;
-  }
+  const deck = deckRes.status === "fulfilled" && Array.isArray(deckRes.value) ? deckRes.value : [];
+  const dueCards = deck.filter((c) => c.isDue);
+  dueWordCount = dueCards.length;
+
+  selectMinutes(selectedMinutes);
 
   const stdRows = [];
   if (latestDrill) {
@@ -592,9 +843,9 @@ async function init() {
     stdRows.push(`
       <div class="task-row">
         <div>
-          <div class="task-title">🎧 精听：${esc(latestDrill.topic_cn || latestDrill.topic)}</div>
+          <div class="task-title">🎧 今日精听：${esc(latestDrill.topic_cn || latestDrill.topic)}</div>
           <div class="task-sub">${esc(latestDrill.date)} · ${esc(latestDrill.level || "B1")} / ${latestDrill.speed || 85}% · ${
-            latestDone ? `✅ 已完成${score != null ? ` (${score}分)` : ""} · ${fmtTime(latestDone.total_seconds)}` : "盲听 → 智能挖空/AI错因 → 跟读"
+            latestDone ? `✅ 已完成${score != null ? ` (${score}分)` : ""} · ${fmtTime(latestDone.total_seconds)}` : "支持页面内按需「➕ 加餐生成新精听」"
           }</div>
         </div>
         <a class="btn sm${latestDone ? " secondary" : ""}" href="listening/practice.html?date=${esc(latestDrill.date)}">${latestDone ? "重练" : "去练"}</a>
@@ -603,14 +854,12 @@ async function init() {
   stdRows.push(`
     <div class="task-row">
       <div>
-        <div class="task-title">🎙️ 每日 60 秒微口语（IELTS / 海外 Java 面试）</div>
+        <div class="task-title">🎙️ 60 秒微口语 & 6 大海外面试 Boss</div>
         <div class="task-sub">${
-          todaySpeak
-            ? `✅ 今日已练 · 粗估 Band ${todaySpeak.band_est ?? "—"} · 可听 AI 7.0 改写再跟读`
-            : "录音 60 秒 → Whisper 转写 → AI 雅思 4 维批改 + 7.0 地道改写原声示范"
+          todaySpeak ? `✅ 今日已练 · Band ${todaySpeak.band_est ?? "—"} · 可继续打下一关 Boss` : "支持无限换题 + 面试官多轮追问 + Gemini 真人原声示范"
         }</div>
       </div>
-      <a class="btn sm${todaySpeak ? " secondary" : ""}" href="speaking/index.html">${todaySpeak ? "再练一题" : "开口练"}</a>
+      <a class="btn sm${todaySpeak ? " secondary" : ""}" href="speaking/index.html">${todaySpeak ? "再打一关" : "开口练"}</a>
     </div>`);
   if (latestArticle) {
     stdRows.push(`
@@ -618,7 +867,7 @@ async function init() {
         <div>
           <div class="task-title">📖 联动阅读：${esc(latestArticle.title)}</div>
           <div class="task-sub">${esc(latestArticle.read_date || "")} · ${esc(latestArticle.level || "B1")} · 约 ${latestArticle.est_minutes || 6} 分钟 · ${
-            articlePassed ? `✅ 已通过 (${articlePassed.quiz_score}分)` : "离线点词 + AI 拆长难句 + 4 题测验"
+            articlePassed ? `✅ 已通过 (${articlePassed.quiz_score}分)` : "支持「➕ 加餐生成新文章」与 AI 拆长难句"
           }</div>
         </div>
         <a class="btn sm${articlePassed ? " secondary" : ""}" href="reading/reading.html">${articlePassed ? "重读" : "去读"}</a>
@@ -626,32 +875,23 @@ async function init() {
   }
   document.getElementById("stdTasks").innerHTML = stdRows.join("");
 
-  // 弱项诊断 + 错词 SRS 预览
-  const deck = deckRes.status === "fulfilled" && Array.isArray(deckRes.value) ? deckRes.value : [];
-  const dueCards = deck.filter((c) => c.isDue);
   const agg = wkAggregate(sdRows);
   let topCat = null;
   for (const c of WK_CATS) {
     if (!topCat || agg.cats[c.key].count > agg.cats[topCat.key].count) topCat = c;
   }
   document.getElementById("weakSummary").innerHTML = agg.total > 0 && topCat
-    ? `当前第一攻克项：<b>${esc(topCat.name)}</b>（累计错 ${agg.cats[topCat.key].count} 次）· 错词本待复习 <b>${dueCards.length}</b> 词。<br>${esc(topCat.tip)}`
-    : `错词本共收录 <b>${deck.length}</b> 词，当前到期 <b>${dueCards.length}</b> 词。学完可直接用错词造 2 句让 AI 秒批。`;
-  document.getElementById("btnQuickReview").textContent = dueCards.length
-    ? `🧠 复习 ${Math.min(5, dueCards.length)} 词`
-    : "🧠 逛错词本";
+    ? `当前第一听辨弱项：<b>${esc(topCat.name)}</b>（累计错 ${agg.cats[topCat.key].count} 次）· 错词本待复习 <b>${dueCards.length}</b> 词。`
+    : `错词本共收录 <b>${deck.length}</b> 词，当前到期 <b>${dueCards.length}</b> 词。`;
   document.getElementById("duePills").innerHTML = dueCards.slice(0, 8)
     .map((c) => `<span class="word-pill">${esc(c.term)}</span>`)
     .join("");
 
-  // 今日晨间出题思路
   const rationaleParts = [];
   if (latestDrill && latestDrill.data) {
     try {
       const dj = await fetch(`listening/${latestDrill.data}`).then((r) => r.json());
-      if (dj.coach_rationale) {
-        rationaleParts.push(`<div><b>🎧 精听出题思路${dj.ai_model ? `（${esc(dj.ai_model)}）` : ""}</b><br>${esc(dj.coach_rationale)}</div>`);
-      }
+      if (dj.coach_rationale) rationaleParts.push(`<div><b>🎧 精听出题思路${dj.ai_model ? `（${esc(dj.ai_model)}）` : ""}</b><br>${esc(dj.coach_rationale)}</div>`);
     } catch {}
   }
   if (latestArticle && latestArticle.reason_cn) {

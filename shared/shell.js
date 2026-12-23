@@ -3,6 +3,7 @@ import { SITE_VERSION, resolveRoot, esc, getApiBase } from "./config.js";
 import { isSignedIn, getUserEmail, getAccessToken, signInWithPassword, signOut, onAuthChange } from "./auth.js";
 import { flushOfflineRecs } from "./audio-guard.js";
 import { getPreferredProvider, mountEngineSelect } from "./coach.js";
+import { mountFocusPodBar } from "./focus.js";
 
 let toastTimer = null;
 
@@ -64,6 +65,9 @@ export function openAuthModal(reason = "") {
             <button class="btn sm secondary full" id="alTestMorningBtn" type="button">⚡ 手动触发今日自适应出题</button>
           </div>
           <div id="alToolResult" class="muted" style="margin-top:8px;font-size:.8rem;line-height:1.55;word-break:break-word"></div>
+          <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:.78rem;color:var(--ink-2);line-height:1.55">
+            📱 <b>装成 iPhone 桌面 App</b>：用 iPhone Safari 打开本站 → 点底部 <b>分享</b> → <b>添加到主屏幕</b>，即可全屏独立运行、图标常驻桌面且自动秒更。
+          </div>
         </div>
         <div class="btn-row">
           <button class="btn danger full" id="alLogoutBtn" type="button">退出登录</button>
@@ -188,7 +192,24 @@ function checkVersion() {
     .catch(() => {});
 }
 
+function ensureIosAppMeta() {
+  if (!document.querySelector('link[rel="apple-touch-icon"]')) {
+    const l = document.createElement("link");
+    l.rel = "apple-touch-icon";
+    l.sizes = "180x180";
+    l.href = resolveRoot("icons/apple-touch-icon.png");
+    document.head.appendChild(l);
+  }
+  if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')) {
+    const m = document.createElement("meta");
+    m.name = "apple-mobile-web-app-title";
+    m.content = "AI Learn";
+    document.head.appendChild(m);
+  }
+}
+
 function registerPwa() {
+  ensureIosAppMeta();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
     navigator.serviceWorker.register(resolveRoot("sw.js")).catch(() => {});
   }
@@ -250,6 +271,7 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   ensureTracker();
   checkVersion();
   registerPwa();
+  mountFocusPodBar();
 
   // 切回前台时顺手补传断网暂存的录音
   flushOfflineRecs().then((n) => {

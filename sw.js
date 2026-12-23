@@ -1,14 +1,17 @@
-const CACHE_NAME = "ailearn-v20261224-2";
+const CACHE_NAME = "ailearn-v20261224-3";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",
   "/icons/icon.svg",
+  "/icons/apple-touch-icon.png",
+  "/icons/icon-192.png",
   "/shared/design.css",
   "/shared/config.js",
   "/shared/auth.js",
   "/shared/supabase.js",
   "/shared/srs.js",
   "/shared/coach.js",
+  "/shared/focus.js",
   "/shared/audio-guard.js",
   "/shared/shell.js"
 ];
@@ -34,16 +37,15 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Never intercept Supabase, monitor, or API requests
   if (
     url.hostname.includes("supabase.co") ||
     url.hostname.includes("monitor.xiaohaixiong.com") ||
+    url.hostname.includes("workers.dev") ||
     url.pathname.startsWith("/api/")
   ) {
     return;
   }
 
-  // Cache-first for offline ECDICT dictionary shards and icons
   if (url.origin === self.location.origin && (url.pathname.startsWith("/reading/dict/") || url.pathname.startsWith("/icons/"))) {
     event.respondWith(
       caches.match(req).then((cached) => {
@@ -60,7 +62,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with cache fallback for same-origin HTML/JS/CSS/JSON
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req)

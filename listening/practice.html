@@ -7,6 +7,7 @@
 <title>精听训练 · AI Learn</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
@@ -89,7 +90,10 @@
         <h1 style="margin:6px 0 2px;font-size:1.25rem" id="drillTitle">🎧 精听训练</h1>
         <div class="muted" id="drillSub" style="font-size:.82rem"></div>
       </div>
-      <select class="input" id="dateSelect" style="width:auto;min-width:170px;padding:7px 10px;font-size:.88rem" aria-label="选择期数"></select>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <select class="input" id="dateSelect" style="width:auto;min-width:170px;padding:7px 10px;font-size:.88rem" aria-label="选择期数"></select>
+        <button type="button" class="btn sm ghost" id="btnExtraDrill">➕ 加餐新精听</button>
+      </div>
     </div>
     <div id="doneBanner" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--ok-soft);color:#15803d;font-size:.86rem"></div>
   </div>
@@ -131,7 +135,9 @@
       <button type="button" class="btn sm secondary" data-m="blocks">🧱 词块拼句</button>
       <button type="button" class="btn sm secondary" data-m="sentence">⌨️ 逐句手写</button>
       <button type="button" class="btn sm secondary" data-m="keypoint">🎯 全文找重点</button>
+      <button type="button" class="btn sm amber" id="btnDictPanic">😵 卡住了·降阶急救</button>
     </div>
+    <div id="dictPanicBox" class="panic-box hidden" style="margin:0 0 10px"></div>
 
     <div id="dictDeck"></div>
 
@@ -514,6 +520,7 @@ function loadDictSentence() {
   if (!drill || !drill.sentences || !drill.sentences.length) return;
   const s = drill.sentences[senIdx];
   senGraded = false;
+  document.getElementById("dictPanicBox")?.classList.add("hidden");
   document.getElementById("senCounter").textContent = `第 ${senIdx + 1} / ${drill.sentences.length} 句`;
   dictDeck.setSource(s.audio || drill.audio, { resetCount: true });
   const hint = s.hint_cn ? `💡 关键提示：${s.hint_cn}` : "听音频完成本句";
@@ -1239,13 +1246,58 @@ document.getElementById("btnPeekVocab").onclick = () => {
   document.getElementById("vocabPeek").classList.toggle("hidden");
 };
 
+document.getElementById("btnDictPanic").onclick = () => {
+  if (!drill || !drill.sentences || !drill.sentences[senIdx]) return;
+  const s = drill.sentences[senIdx];
+  const words = String(s.text || "").trim().split(/\s+/);
+  const skeleton = words.map((w) => (w.length <= 2 ? w : w[0] + "_".repeat(Math.min(4, w.length - 1)))).join(" ");
+  const box = document.getElementById("dictPanicBox");
+  box.innerHTML = `
+    <b>🛟 1 秒降阶急救（别分心走神，看骨架再慢听 1 遍立刻过关！）</b>
+    <div style="margin-top:4px">• 本句共 <b>${words.length}</b> 个词${s.hint_cn ? ` · 意群提示：<b>${esc(s.hint_cn)}</b>` : ""}</div>
+    <div style="margin-top:4px;font-family:ui-monospace,monospace;font-size:.86rem;background:#fff;padding:6px 8px;border-radius:8px;color:var(--ink)">${esc(skeleton)}</div>
+    <div style="margin-top:4px;font-size:.8rem">提示：如果手写太挫败，直接点上方「🧩 智能挖空」降低门槛先拿分！</div>`;
+  box.classList.remove("hidden");
+  showToast("🛟 已亮出首字母骨架，点播放器 0.75x 慢听一遍就能听出！");
+};
+
+const EXTRA_DRILLS_KEY = "ailearn_extra_drills_v1";
+function loadExtraDrills() {
+  try { return JSON.parse(localStorage.getItem(EXTRA_DRILLS_KEY) || "[]"); } catch { return []; }
+}
+function saveExtraDrill(d) {
+  try {
+    const list = [d, ...loadExtraDrills().filter((x) => x.date !== d.date)].slice(0, 8);
+    localStorage.setItem(EXTRA_DRILLS_KEY, JSON.stringify(list));
+  } catch {}
+}
+
+document.getElementById("btnExtraDrill").onclick = async () => {
+  const btn = document.getElementById("btnExtraDrill");
+  btn.disabled = true;
+  btn.textContent = "生成新精听中…";
+  try {
+    const res = await callCoachApi("/api/coach/extra-drill", {}, { timeoutMs: 95000 });
+    if (res.drill) {
+      saveExtraDrill(res.drill);
+      showToast(`✅ 加餐新精听已就绪 (${formatModelBadge(res.provider, res.model)})`);
+      location.search = `?date=${encodeURIComponent(res.drill.date)}`;
+    }
+  } catch (e) {
+    showToast(e.message || "加餐生成失败，请先登录");
+    btn.disabled = false;
+    btn.textContent = "➕ 加餐新精听";
+  }
+};
+
 async function init() {
   listenDeck = createAudioDeck(document.getElementById("listenDeck"), { defaultRate: 1.0 });
   dictDeck = createAudioDeck(document.getElementById("dictDeck"), { defaultRate: 0.85, compact: true });
 
   try {
     const idx = await fetch("data/index.json").then((r) => r.json());
-    drills = (idx.drills || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+    const extras = loadExtraDrills();
+    drills = [...(idx.drills || []), ...extras].sort((a, b) => a.date.localeCompare(b.date));
     const want = params.get("date");
     const target = (want && drills.find((d) => d.date === want)) || drills[drills.length - 1];
     const sel = document.getElementById("dateSelect");
@@ -1258,7 +1310,7 @@ async function init() {
       location.search = `?date=${encodeURIComponent(sel.value)}`;
     };
 
-    drill = await fetch(target.data).then((r) => r.json());
+    drill = target.is_extra ? target : await fetch(target.data).then((r) => r.json());
     document.getElementById("drillLevelBadge").textContent = `${drill.date} · 听写 ${drill.level || "B1"} · 跟读 ${drill.shadow_level || "A2"}`;
     document.getElementById("drillTitle").textContent = drill.topic_cn || drill.topic;
     document.getElementById("drillSub").textContent = `${drill.topic} · ${drill.sentences.length} 句关键精听`;

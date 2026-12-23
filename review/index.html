@@ -7,6 +7,7 @@
 <title>错词复习本 · AI Learn</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
@@ -77,7 +78,10 @@
     <div class="card" id="sessionHeader">
       <div class="card-head" style="margin-bottom:6px">
         <span class="badge" id="modeBadge">今日间隔复习</span>
-        <span class="muted tabular" id="progText">加载中…</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button type="button" class="btn sm secondary" id="btnTrim3" style="min-height:28px;padding:2px 9px;font-size:.75rem">🛟 状态差·只刷 3 词</button>
+          <span class="muted tabular" id="progText">加载中…</span>
+        </div>
       </div>
       <div class="progress-bar"><span id="progFill" style="width:0%"></span></div>
     </div>
@@ -458,6 +462,16 @@ document.getElementById("filterRow").querySelectorAll("button").forEach((b) => {
     renderDeckList();
   };
 });
+
+document.getElementById("btnTrim3").onclick = () => {
+  if (queue.length > 3) {
+    queue = queue.slice(0, 3);
+    renderCard();
+    showToast("🛟 已缩减为 3 个词，刷完这 3 个立刻打卡算赢！");
+  } else {
+    showToast("就剩不到 3 个词了，一口气刷完！");
+  }
+};
 
 document.getElementById("btnAddWord").onclick = () => {
   const term = prompt("输入你想加入复习本的英文单词或词组：");
