@@ -1,0 +1,208 @@
+// 统一站点外壳：顶栏、移动端底栏、Supabase 单用户登录弹窗、t.js 兜底、版本自检与 PWA 注册
+import { SITE_VERSION, resolveRoot, esc } from "./config.js";
+import { isSignedIn, getUserEmail, signInWithPassword, signOut, onAuthChange } from "./auth.js";
+import { flushOfflineRecs } from "./audio-guard.js";
+
+let toastTimer = null;
+
+export function showToast(msg, ms = 2600) {
+  let el = document.getElementById("al-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "al-toast";
+    el.className = "al-toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), ms);
+}
+
+function renderAuthPill() {
+  const btn = document.getElementById("alAuthPill");
+  if (!btn) return;
+  if (isSignedIn()) {
+    const mail = getUserEmail();
+    const short = mail ? mail.split("@")[0].slice(0, 10) : "已登录";
+    btn.className = "al-auth-pill signed";
+    btn.innerHTML = `<span>●</span><span>${esc(short)}</span>`;
+    btn.title = `已登录 ${mail}，点击管理会话`;
+  } else {
+    btn.className = "al-auth-pill";
+    btn.innerHTML = `<span>🔒</span><span>登录</span>`;
+    btn.title = "登录个人账号以启用云端安全写入";
+  }
+}
+
+export function openAuthModal(reason = "") {
+  let backdrop = document.getElementById("alAuthModal");
+  if (backdrop) backdrop.remove();
+  backdrop = document.createElement("div");
+  backdrop.id = "alAuthModal";
+  backdrop.className = "al-modal-backdrop";
+
+  if (isSignedIn()) {
+    backdrop.innerHTML = `
+      <div class="al-modal">
+        <div class="card-head">
+          <h3>🔐 个人云端会话</h3>
+          <button class="btn sm secondary" id="alAuthClose" type="button">关闭</button>
+        </div>
+        <p class="muted" style="margin:6px 0 14px">当前已登录：<b>${esc(getUserEmail())}</b><br>会话自动续期，所有听写、阅读、跟读和错词进度均通过 RLS 安全同步。</p>
+        <div class="btn-row">
+          <button class="btn danger full" id="alLogoutBtn" type="button">退出登录</button>
+        </div>
+      </div>`;
+    document.body.appendChild(backdrop);
+    backdrop.querySelector("#alAuthClose").onclick = () => backdrop.remove();
+    backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
+    backdrop.querySelector("#alLogoutBtn").onclick = async () => {
+      await signOut();
+      backdrop.remove();
+      showToast("已退出登录");
+      location.reload();
+    };
+    return;
+  }
+
+  backdrop.innerHTML = `
+    <div class="al-modal">
+      <div class="card-head">
+        <h3>🔐 登录你的学习账号</h3>
+        <button class="btn sm secondary" id="alAuthClose" type="button">稍后</button>
+      </div>
+      <p class="muted" style="margin:4px 0 14px">${
+        reason
+          ? esc(reason)
+          : "登录一次后长期免登。开启 Supabase RLS 后，仅你本人账号可写入和同步学习记录。"
+      }</p>
+      <form id="alLoginForm" style="display:grid;gap:10px">
+        <input class="input" id="alEmail" type="email" autocomplete="username" placeholder="Supabase 邮箱" required>
+        <input class="input" id="alPass" type="password" autocomplete="current-password" placeholder="密码" required>
+        <div id="alLoginErr" class="muted" style="color:var(--danger);min-height:18px"></div>
+        <button class="btn full" id="alLoginSubmit" type="submit">登录并同步</button>
+      </form>
+    </div>`;
+  document.body.appendChild(backdrop);
+  backdrop.querySelector("#alAuthClose").onclick = () => backdrop.remove();
+  backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
+  backdrop.querySelector("#alLoginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = backdrop.querySelector("#alLoginSubmit");
+    const errEl = backdrop.querySelector("#alLoginErr");
+    errEl.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "登录中…";
+    try {
+      await signInWithPassword(
+        backdrop.querySelector("#alEmail").value,
+        backdrop.querySelector("#alPass").value
+      );
+      backdrop.remove();
+      showToast("✅ 登录成功，正在同步云端进度");
+      setTimeout(() => location.reload(), 350);
+    } catch (err) {
+      errEl.textContent = err.message || "登录失败，请检查账号密码";
+      btn.disabled = false;
+      btn.textContent = "登录并同步";
+    }
+  };
+}
+
+function ensureTracker() {
+  if (document.querySelector('script[src*="monitor.xiaohaixiong.com/t.js"]')) return;
+  const s = document.createElement("script");
+  s.defer = true;
+  s.src = "https://monitor.xiaohaixiong.com/t.js";
+  s.setAttribute("data-site", "listening");
+  document.head.appendChild(s);
+}
+
+function checkVersion() {
+  const url = resolveRoot("shared/config.js");
+  fetch(url, { cache: "no-store" })
+    .then((r) => (r.ok ? r.text() : ""))
+    .then((text) => {
+      const m = text.match(/SITE_VERSION\s*=\s*"([^"]+)"/);
+      if (m && m[1] !== SITE_VERSION) {
+        const key = "al_reloaded_" + m[1];
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, "1");
+          location.reload();
+        }
+      }
+    })
+    .catch(() => {});
+}
+
+function registerPwa() {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register(resolveRoot("sw.js")).catch(() => {});
+  }
+}
+
+export function mountShell({ active = "today", subtitle = "" } = {}) {
+  const navItems = [
+    { key: "today", icon: "🎯", label: "今日", href: resolveRoot("") },
+    { key: "listening", icon: "🎧", label: "听力", href: resolveRoot("listening/index.html") },
+    { key: "reading", icon: "📖", label: "阅读", href: resolveRoot("reading/reading.html") },
+    { key: "review", icon: "🧠", label: "错词", href: resolveRoot("review/index.html") },
+    { key: "stats", icon: "📊", label: "数据", href: resolveRoot("english/index.html") }
+  ];
+
+  const topbar = document.createElement("header");
+  topbar.className = "al-topbar";
+  topbar.innerHTML = `
+    <div class="al-topbar-inner">
+      <a class="al-brand" href="${resolveRoot("")}">
+        <span class="al-brand-dot">🎧</span>
+        <span>AI Learn${subtitle ? ` · <span style="font-weight:500;color:var(--muted)">${esc(subtitle)}</span>` : ""}</span>
+      </a>
+      <div class="al-top-right">
+        <a class="al-top-link" href="${resolveRoot("grammar/index.html")}">语法</a>
+        <a class="al-top-link hide-xs" href="${resolveRoot("ai/index.html")}">AI 笔记</a>
+        <button class="al-auth-pill" id="alAuthPill" type="button">🔒 登录</button>
+      </div>
+    </div>`;
+  document.body.prepend(topbar);
+
+  const bottom = document.createElement("nav");
+  bottom.className = "al-bottom-nav";
+  bottom.setAttribute("aria-label", "主导航");
+  bottom.innerHTML = `
+    <div class="al-bottom-nav-inner">
+      ${navItems
+        .map(
+          (it) => `<a class="al-tab${active === it.key ? " active" : ""}" href="${it.href}">
+            <span class="ico" aria-hidden="true">${it.icon}</span>
+            <span>${it.label}</span>
+          </a>`
+        )
+        .join("")}
+    </div>`;
+  document.body.appendChild(bottom);
+
+  renderAuthPill();
+  onAuthChange(renderAuthPill);
+  document.getElementById("alAuthPill").onclick = () => openAuthModal();
+
+  let prompted = false;
+  window.addEventListener("ailearn:auth-required", () => {
+    if (prompted || isSignedIn()) return;
+    prompted = true;
+    openAuthModal("当前数据库已开启安全保护（RLS），请先登录你的个人账号。");
+  });
+
+  ensureTracker();
+  checkVersion();
+  registerPwa();
+
+  // 切回前台时顺手补传断网暂存的录音
+  flushOfflineRecs().then((n) => {
+    if (n > 0) showToast(`☁️ 已自动补传 ${n} 条离线跟读录音`);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) flushOfflineRecs();
+  });
+}

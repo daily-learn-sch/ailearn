@@ -4,37 +4,37 @@
   "topic_cn": "今冬第一次开暖气",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-23.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-23.mp3",
   "passage": "Last Sunday night, the living room felt colder than usual. I looked at the thermometer and saw that it had dropped to ten degrees. I decided to turn on the heating for the first time this winter. First, I looked up the instructions in an old notebook and wiped the dust off the heater. Then I plugged it in and turned the switch on. Nothing happened at first, so I checked the plug and tried again. After a few seconds, the heater started. I sat down on the sofa and waited, but the air still felt cold. My wife walked over and pointed out that the window was still open. I jumped up, closed it, and pulled the curtains together. Then I turned the heat up a little and put on a thick sweater. Twenty minutes later, the room warmed up, and we took out a blanket and watched a short film. I wrote down a reminder to clean the filter next week. Before bed, I turned the heat down and promised not to leave it on all night. The first warm evening of winter cheered us up.",
   "sentences": [
     {
       "text": "First, I looked up the instructions in an old notebook and wiped the dust off the heater.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-23-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-23-s0.mp3",
       "hint_cn": "先查说明书并擦掉暖气上的灰"
     },
     {
       "text": "My wife walked over and pointed out that the window was still open.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-23-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-23-s1.mp3",
       "hint_cn": "妻子走过指出窗户还开着"
     },
     {
       "text": "Before bed, I turned the heat down and promised not to leave it on all night.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-23-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-23-s2.mp3",
       "hint_cn": "睡前调低暖气并答应不整晚开着"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I decided to turn on the heating last Sunday.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-23-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-23-sh0.mp3"
     },
     {
       "text": "My wife pointed out that the window was open.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-23-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-23-sh1.mp3"
     },
     {
       "text": "I turned the heat down before bed.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-23-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-23-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

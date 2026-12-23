@@ -4,37 +4,37 @@
   "topic_cn": "周三早上去医院做年度体检",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-16.mp3",
   "passage": "Last Wednesday morning, I went to the hospital for a yearly check-up. I booked the appointment online two weeks ago. At the entrance, a nurse greeted me and handed me a small card with a number. She pointed to the waiting area, and I sat down nearby.\n\nAfter ten minutes, a speaker called out my number. I walked into a bright room, and a doctor asked me about my sleep and my diet. She listened to my heart and checked my blood pressure. Then she asked me to roll up my sleeve, and a nurse took a small blood sample.\n\nNext, I moved on to the eye test. A young technician turned on a screen and asked me to read the letters at the bottom. After that, I put on a pair of headphones for the hearing test and pressed a button whenever I heard a soft sound.\n\nWhen all the tests were finished, I picked up my results at the front desk. The doctor looked through the report and told me that everything looked fine. She suggested that I drink more water and go to bed earlier. I thanked her and headed home, feeling relieved.",
   "sentences": [
     {
       "text": "At the entrance, a nurse greeted me and handed me a small card with a number.",
       "hint_cn": "护士递给我一张带号码的小卡片",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-16-s0.mp3"
     },
     {
       "text": "After that, I put on a pair of headphones for the hearing test and pressed a button whenever I heard a soft sound.",
       "hint_cn": "听力测试戴上耳机，听到声音就按键",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-16-s1.mp3"
     },
     {
       "text": "The doctor looked through the report and told me that everything looked fine.",
       "hint_cn": "医生看完报告，说一切正常",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-16-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "She pointed to the waiting area, and I sat down nearby.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-16-sh0.mp3"
     },
     {
       "text": "She listened to my heart and checked my blood pressure.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-16-sh1.mp3"
     },
     {
       "text": "When all the tests were finished, I picked up my results at the front desk.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-16-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-16-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

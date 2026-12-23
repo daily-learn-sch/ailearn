@@ -4,37 +4,37 @@
   "topic_cn": "周六早上带女儿去动物园",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-19.mp3",
   "passage": "Last Saturday morning, I took my daughter to the city zoo. We left home at eight and walked to the bus stop near our building. The bus arrived soon, and we sat by the window.\n\nAt the gate, I bought two tickets and picked up a small map. A keeper stood by the entrance and checked our tickets. He smiled and told us the panda house opened at nine. We walked along the main path and stopped by the bird area first. Colorful birds flew from branch to branch, and my daughter clapped her hands.\n\nThen we headed for the elephant yard. A large elephant lifted its trunk and sprayed water. My daughter laughed and stepped back. After that, we watched the monkeys climb up the rocks and jump down again.\n\nAt noon, we sat on a bench and ate the sandwiches we brought. She finished hers quickly and asked for a drink. I handed her a bottle of water. Before we left, we stopped by the gift shop, and she chose a small toy panda. We took the bus home in the afternoon. She fell asleep on my shoulder, and I was glad we went out early.",
   "sentences": [
     {
       "text": "At the gate, I bought two tickets and picked up a small map.",
       "hint_cn": "门口买了两张票，又拿了地图",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-19-s0.mp3"
     },
     {
       "text": "Then we headed for the elephant yard.",
       "hint_cn": "接着我们走向大象活动区",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-19-s1.mp3"
     },
     {
       "text": "I handed her a bottle of water.",
       "hint_cn": "我递给她一瓶水",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-19-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "We left home at eight and walked to the bus stop near our building.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-19-sh0.mp3"
     },
     {
       "text": "Colorful birds flew from branch to branch, and my daughter clapped her hands.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-19-sh1.mp3"
     },
     {
       "text": "She fell asleep on my shoulder, and I was glad we went out early.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-19-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-19-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

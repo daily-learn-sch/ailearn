@@ -4,37 +4,37 @@
   "topic_cn": "夜里接到生产告警",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-30.mp3",
   "passage": "Last Tuesday night, my phone rang at half past eleven. I had already gone to bed, but the alert sound woke me up. I sat up and looked at the screen. A production service had gone down, and the duty message asked me to look into it. I put on my glasses, turned on the desk lamp, and logged in from my laptop. I checked the error logs and scrolled through the latest lines. The messages pointed out a rise in failed requests after a change we had pushed out that afternoon. I wrote down the error code and called my teammate. We walked through the change list and figured out that a new setting had broken the payment path. I rolled the change back and waited for the charts to come back to normal. Ten minutes later, the errors dropped, and the service started up again. I sent a short note to the group chat and turned off the lamp. I climbed back into bed and tried to calm down. The next morning, I followed up with a short report. I pointed out what we had learned, and I looked forward to a quieter night.",
   "sentences": [
     {
       "text": "I put on my glasses, turned on the desk lamp, and logged in from my laptop.",
       "hint_cn": "戴上眼镜开台灯后登录",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-30-s0.mp3"
     },
     {
       "text": "We walked through the change list and figured out that a new setting had broken the payment path.",
       "hint_cn": "核对改动清单并找出问题",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-30-s1.mp3"
     },
     {
       "text": "I pointed out what we had learned, and I looked forward to a quieter night.",
       "hint_cn": "指出教训并期待更安静的夜",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-30-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I sat up and looked at the screen.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-30-sh0.mp3"
     },
     {
       "text": "I wrote down the error code and called my teammate.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-30-sh1.mp3"
     },
     {
       "text": "I sent a short note to the group chat.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-30-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-30-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

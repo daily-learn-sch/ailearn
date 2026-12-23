@@ -2,101 +2,411 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>学习记录</title>
-<meta name="description" content="按科目查看学过的内容。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16654e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>今日英语教练 · AI Learn</title>
+<meta name="description" content="IELTS 7.0 目标驱动的个人英语学习系统：3 分钟保底不断签、单手精听挖空、错词 SRS 复习与进度监控。">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="shared/design.css">
+<script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
-  :root {
-    --bg: #f7f6f3;
-    --card: #ffffff;
-    --ink: #1c1b19;
-    --muted: #6f6b64;
-    --line: #e6e2da;
-    --accent: #1f6b54;
-  }
-  * { box-sizing: border-box; }
-  html { color-scheme: light; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  }
-  a { color: inherit; text-decoration: none; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .page {
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 96px 24px 72px;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
-  .kicker {
-    margin: 0 0 14px;
-    font-size: 12px;
-    letter-spacing: .22em;
-    color: var(--muted);
-  }
-  h1 {
-    margin: 0;
-    font-size: 2.5rem;
-    font-weight: 650;
-    letter-spacing: -.03em;
-    line-height: 1.15;
-  }
-  .lead {
-    margin: 14px 0 48px;
-    color: var(--muted);
-  }
-  .subjects { display: grid; gap: 16px; }
-  .subject {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-    padding: 28px 26px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-  }
-  .subject:hover { border-color: #c9c3b6; }
-  .name { display: block; font-size: 1.45rem; font-weight: 650; letter-spacing: -.02em; }
-  .desc { display: block; margin-top: 6px; color: var(--muted); font-size: .95rem; }
-  .arrow { color: var(--accent); font-size: 1.25rem; line-height: 1; }
-  footer { margin-top: auto; padding-top: 72px; color: var(--muted); font-size: .9rem; }
-  @media (max-width: 640px) {
-    .page { padding: 64px 20px 48px; }
-    h1 { font-size: 2.1rem; }
-    .lead { margin-bottom: 32px; }
-    .subject { padding: 22px 18px; }
-    .name { font-size: 1.3rem; }
-  }
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.streak-pill {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.week-dots {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+.week-dot {
+  text-align: center;
+  padding: 6px 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+.week-dot.done {
+  background: rgba(52, 211, 153, 0.28);
+  color: #fff;
+  font-weight: 700;
+}
+.week-dot.today {
+  outline: 1.5px solid #fbbf24;
+}
+.ielts-track {
+  position: relative;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  margin: 22px 2px 6px;
+}
+.ielts-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #34d399, #fbbf24);
+}
+.ielts-dot {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #fbbf24;
+  transform: translate(-50%, -50%);
+}
+.ielts-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.task-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+.task-row + .task-row { margin-top: 8px; }
+.task-title { font-weight: 700; font-size: 0.95rem; }
+.task-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+.word-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.word-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.quick-links {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.qlink {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.qlink:hover { border-color: #b7e2ce; }
+.qlink b { display: block; font-size: 0.94rem; }
+.qlink span { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
 </style>
 </head>
 <body>
-<main class="page">
-  <p class="kicker">LEARN</p>
-  <h1>学习记录</h1>
-  <p class="lead">按科目查看学过的内容。</p>
-  <nav class="subjects" aria-label="科目">
-    <a class="subject" href="english/">
-      <span>
-        <span class="name">英语</span>
-        <span class="desc">精听、EnglishPod、跟读、阅读</span>
-      </span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a>
-    <a class="subject" href="ai/">
-      <span>
-        <span class="name">AI</span>
-        <span class="desc">Python、大语言模型、Prompt 工程</span>
-      </span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a>
-  </nav>
-  <footer>sunchaohai</footer>
+<main class="al-main">
+  <!-- 顶部教练驾驶舱 Hero -->
+  <section class="card hero" id="heroCard">
+    <div class="hero-top">
+      <div>
+        <div class="muted" id="heroDate" style="font-size:.82rem">正在同步你的学习状态…</div>
+        <h1 style="margin:4px 0 0;font-size:1.38rem;line-height:1.28" id="heroHeadline">今日英语教练台</h1>
+      </div>
+      <div class="streak-pill tabular" id="streakPill">🔥 加载中</div>
+    </div>
+    <div class="week-dots" id="weekDots"></div>
+    <div id="ieltsArea" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 3 分钟保底模式（忙日不断签核心） -->
+  <section class="card amber" id="quickCard">
+    <div class="card-head">
+      <div>
+        <span class="badge amber">⚡ 忙日续命 · 3 分钟保底</span>
+        <h2 style="margin-top:6px" id="quickTitle">哪怕今天再忙，3 分钟也能稳住节奏</h2>
+      </div>
+      <span id="quickBadge" class="badge gray">今日待打卡</span>
+    </div>
+    <p class="muted" style="margin:0 0 12px" id="quickSub">不用手打长句、不卡 30 分钟计时——任选一项完成即算今日保底打卡。</p>
+    <div class="grid-2">
+      <a class="btn amber full" id="btnQuickCloze" href="listening/practice.html?mode=quick">⚡ 3 句智能挖空（2 分钟）</a>
+      <a class="btn secondary full" id="btnQuickReview" href="review/index.html?mode=quick">🧠 听音复习 5 个错词</a>
+    </div>
+  </section>
+
+  <!-- 15 分钟标准推进 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <span class="badge">🎯 标准推进 · 15 分钟</span>
+        <h2 style="margin-top:6px">今日精听 + 阅读双闭环</h2>
+      </div>
+    </div>
+    <div id="stdTasks">
+      <div class="task-row"><div class="muted">正在加载今日任务…</div></div>
+    </div>
+  </section>
+
+  <!-- 错词与弱项实时诊断（真·因材施教） -->
+  <section class="card" id="focusCard">
+    <div class="card-head">
+      <h2>🧠 个人弱项与到期错词</h2>
+      <a class="btn sm ghost" href="review/index.html">进入错词本 →</a>
+    </div>
+    <div id="weakSummary" class="muted">正在分析你的真实错题记录…</div>
+    <div id="duePills" class="word-pills"></div>
+  </section>
+
+  <!-- 今日教练思路（可折叠） -->
+  <section class="card" id="rationaleCard" style="display:none">
+    <div class="card-head" style="margin-bottom:0">
+      <h3>📋 今日教练思路</h3>
+      <button type="button" class="btn sm secondary" id="rationaleBtn">展开 ▾</button>
+    </div>
+    <div id="rationaleBody" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.9rem;line-height:1.75;color:var(--ink-2)"></div>
+  </section>
+
+  <!-- 其他平级学习模块 -->
+  <section style="margin-top:4px">
+    <div class="quick-links">
+      <a class="qlink" href="listening/englishpod.html">
+        <div><b>📻 EnglishPod365</b><span>自由选章精听对话与生词</span></div>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a class="qlink" href="grammar/index.html">
+        <div><b>📐 分级语法训练</b><span>云端同步进度 + 核心句型测验</span></div>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a class="qlink" href="english/index.html">
+        <div><b>📊 全站数据驾驶舱</b><span>趋势折线、热力图与弱项分布</span></div>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a class="qlink" href="ai/index.html">
+        <div><b>🤖 AI 学习笔记</b><span>Python / LLM / Prompt 路线</span></div>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
 </main>
+
+<script type="module">
+import {
+  shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, fmtTime,
+  currentStreak, bestStreak, ieltsEstimate, IELTS_MILES, WK_CATS, wkAggregate
+} from "./shared/config.js";
+import { sbGet } from "./shared/supabase.js";
+import { loadReviewDeck, loadDailyCheckins } from "./shared/srs.js";
+import { mountShell } from "./shared/shell.js";
+
+mountShell({ active: "today" });
+
+const today = shanghaiToday();
+const params = new URLSearchParams(location.search);
+if (params.get("quick") === "1") {
+  location.replace("listening/practice.html?mode=quick");
+}
+
+function greetingText() {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date()));
+  if (h < 11) return "早安，用 3 分钟先启动英语语感";
+  if (h < 18) return "午安，碎片时间刷一轮精听";
+  return "晚上好，睡前 3 分钟保住今日连胜";
+}
+
+function renderWeekDots(activeDates) {
+  const mon = mondayOf(today);
+  const labels = ["一", "二", "三", "四", "五", "六", "日"];
+  const html = labels.map((lbl, idx) => {
+    const d = addDays(mon, idx);
+    const done = activeDates.has(d);
+    const isToday = d === today;
+    return `<div class="week-dot${done ? " done" : ""}${isToday ? " today" : ""}">
+      <div>${lbl}</div>
+      <div style="margin-top:2px;font-size:.82rem">${done ? "✓" : (d > today ? "·" : "○")}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("weekDots").innerHTML = html;
+}
+
+function renderIelts(sessions) {
+  const est = ieltsEstimate(sessions);
+  const pct = Math.max(0, Math.min(100, ((est.band - 4.5) / 2.5) * 100));
+  const next = IELTS_MILES.find((m) => m[0] > est.band + 0.04);
+  const hint = est.enough
+    ? `当前粗估 ≈ <b>${est.band.toFixed(1)}</b>（近 ${est.n} 次听写均分 ${est.avg.toFixed(1)}）${next ? ` · 距下一档 ${next[1]} 差 ${(next[0] - est.band).toFixed(1)}` : ""}`
+    : `已完成 ${est.n} 次带分听写，满 3 次开始估算 IELTS 里程碑`;
+  document.getElementById("ieltsArea").innerHTML = `
+    <div class="ielts-track">
+      <div class="ielts-fill" style="width:${pct.toFixed(1)}%"></div>
+      <div class="ielts-dot" style="left:${pct.toFixed(1)}%"></div>
+    </div>
+    <div class="ielts-ticks">${IELTS_MILES.map((m) => `<span>${m[1]}</span>`).join("")}</div>
+    <div class="muted" style="margin-top:6px;font-size:.78rem">${hint}（非官方粗估）</div>`;
+}
+
+async function init() {
+  document.getElementById("heroDate").textContent = `${today} · 目标 IELTS 7.0`;
+  document.getElementById("heroHeadline").textContent = greetingText();
+
+  const [idxRes, drillsRes, sdRes, readArtRes, readSessRes, epDoneRes, checkinsRes, deckRes] = await Promise.allSettled([
+    fetch("listening/data/index.json").then((r) => r.json()),
+    sbGet("drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=100"),
+    sbGet("sentence_dictations", "select=drill_date,mistakes&order=drill_date.desc&limit=300"),
+    sbGet("reading_articles", "select=id,title,read_date,level,est_minutes,reason_cn&order=read_date.desc&limit=5"),
+    sbGet("reading_sessions", "select=article_id,read_date,quiz_score,passed&order=created_at.desc&limit=50"),
+    sbGet("englishpod_completions", "select=chapter,completed_at&limit=50"),
+    loadDailyCheckins(),
+    loadReviewDeck()
+  ]);
+
+  const activeDates = new Set();
+  const drillsDone = drillsRes.status === "fulfilled" && Array.isArray(drillsRes.value) ? drillsRes.value : [];
+  const sdRows = sdRes.status === "fulfilled" && Array.isArray(sdRes.value) ? sdRes.value : [];
+  const readSess = readSessRes.status === "fulfilled" && Array.isArray(readSessRes.value) ? readSessRes.value : [];
+  const epDone = epDoneRes.status === "fulfilled" && Array.isArray(epDoneRes.value) ? epDoneRes.value : [];
+  const checkins = checkinsRes.status === "fulfilled" ? checkinsRes.value : {};
+
+  drillsDone.forEach((r) => r.drill_date && activeDates.add(r.drill_date));
+  sdRows.forEach((r) => r.drill_date && activeDates.add(r.drill_date));
+  readSess.forEach((r) => r.read_date && activeDates.add(r.read_date));
+  epDone.forEach((r) => { const d = shanghaiYMD(r.completed_at); if (d) activeDates.add(d); });
+  Object.keys(checkins || {}).forEach((d) => activeDates.add(d));
+
+  const streak = currentStreak(activeDates, today);
+  const best = bestStreak(activeDates);
+  const doneToday = activeDates.has(today);
+
+  document.getElementById("streakPill").textContent = streak > 0
+    ? `🔥 连续 ${streak} 天`
+    : `✨ 最长 ${best} 天 · 今日重启`;
+  renderWeekDots(activeDates);
+  renderIelts(drillsDone);
+
+  // 保底打卡状态
+  const qb = document.getElementById("quickBadge");
+  if (doneToday) {
+    qb.className = "badge ok";
+    qb.textContent = "✅ 今日已续签";
+    document.getElementById("quickTitle").textContent = "今天已经完成打卡，状态很稳！";
+    document.getElementById("quickSub").textContent = "有余力可以再刷一轮标准精听或阅读，没空就可以安心收工。";
+  }
+
+  // 今日精听 + 阅读任务
+  const drillsList = idxRes.status === "fulfilled" && idxRes.value && Array.isArray(idxRes.value.drills)
+    ? idxRes.value.drills.slice().sort((a, b) => b.date.localeCompare(a.date))
+    : [];
+  const latestDrill = drillsList[0] || null;
+  const latestDone = latestDrill ? drillsDone.find((r) => r.drill_date === latestDrill.date) : null;
+
+  const articles = readArtRes.status === "fulfilled" && Array.isArray(readArtRes.value) ? readArtRes.value : [];
+  const latestArticle = articles[0] || null;
+  const articlePassed = latestArticle ? readSess.find((r) => r.article_id === latestArticle.id && r.passed) : null;
+
+  if (latestDrill) {
+    document.getElementById("btnQuickCloze").href = `listening/practice.html?date=${latestDrill.date}&mode=quick`;
+  }
+
+  const stdRows = [];
+  if (latestDrill) {
+    const score = latestDone?.modules?.dictation?.score;
+    stdRows.push(`
+      <div class="task-row">
+        <div>
+          <div class="task-title">🎧 ${esc(latestDrill.topic_cn || latestDrill.topic)}</div>
+          <div class="task-sub">${esc(latestDrill.date)} · 听写 ${esc(latestDrill.level || "B1")} · ${
+            latestDone ? `✅ 已完成${score != null ? ` (${score}分)` : ""} · ${fmtTime(latestDone.total_seconds)}` : "精听 → 挖空/手写 → 跟读"
+          }</div>
+        </div>
+        <a class="btn sm${latestDone ? " secondary" : ""}" href="listening/practice.html?date=${esc(latestDrill.date)}">${latestDone ? "重练" : "去练"}</a>
+      </div>`);
+  }
+  if (latestArticle) {
+    stdRows.push(`
+      <div class="task-row">
+        <div>
+          <div class="task-title">📖 ${esc(latestArticle.title)}</div>
+          <div class="task-sub">${esc(latestArticle.read_date || "")} · ${esc(latestArticle.level || "A2")} · 约 ${latestArticle.est_minutes || 8} 分钟 · ${
+            articlePassed ? `✅ 已通过 (${articlePassed.quiz_score}分)` : "离线点词 + 随时测试打卡"
+          }</div>
+        </div>
+        <a class="btn sm${articlePassed ? " secondary" : ""}" href="reading/reading.html">${articlePassed ? "重读" : "去读"}</a>
+      </div>`);
+  }
+  document.getElementById("stdTasks").innerHTML = stdRows.length
+    ? stdRows.join("")
+    : `<div class="muted">暂时没有拉到今日任务，点底部导航进入「听力」或「阅读」查看。</div>`;
+
+  // 弱项诊断 + 错词 SRS 预览
+  const deck = deckRes.status === "fulfilled" && Array.isArray(deckRes.value) ? deckRes.value : [];
+  const dueCards = deck.filter((c) => c.isDue);
+  const agg = wkAggregate(sdRows);
+  let topCat = null;
+  for (const c of WK_CATS) {
+    if (!topCat || agg.cats[c.key].count > agg.cats[topCat.key].count) topCat = c;
+  }
+  const weakHtml = agg.total > 0 && topCat
+    ? `当前第一攻克项：<b>${esc(topCat.name)}</b>（累计错 ${agg.cats[topCat.key].count} 次）· 错词本待复习 <b>${dueCards.length}</b> 词。<br>${esc(topCat.tip)}`
+    : `错词本共收录 <b>${deck.length}</b> 词，当前到期 <b>${dueCards.length}</b> 词。每次听写错词与阅读标星都会自动进入这里复习。`;
+  document.getElementById("weakSummary").innerHTML = weakHtml;
+  document.getElementById("btnQuickReview").textContent = dueCards.length
+    ? `🧠 听音复习 ${Math.min(5, dueCards.length)} 个到期词`
+    : "🧠 浏览个人错词本";
+  document.getElementById("duePills").innerHTML = dueCards.slice(0, 8)
+    .map((c) => `<span class="word-pill">${esc(c.term)}</span>`)
+    .join("");
+
+  // 今日教练思路
+  let rationaleParts = [];
+  if (latestDrill && latestDrill.data) {
+    try {
+      const dj = await fetch(`listening/${latestDrill.data}`).then((r) => r.json());
+      if (dj.coach_rationale) rationaleParts.push(`<div><b>🎧 精听出题思路</b><br>${esc(dj.coach_rationale)}</div>`);
+    } catch {}
+  }
+  if (latestArticle && latestArticle.reason_cn) {
+    rationaleParts.push(`<div style="margin-top:10px"><b>📖 阅读推荐理由</b><br>${esc(latestArticle.title)}：${esc(latestArticle.reason_cn)}</div>`);
+  }
+  if (rationaleParts.length) {
+    const rCard = document.getElementById("rationaleCard");
+    const rBody = document.getElementById("rationaleBody");
+    const rBtn = document.getElementById("rationaleBtn");
+    rBody.innerHTML = rationaleParts.join("");
+    rCard.style.display = "block";
+    rBtn.onclick = () => {
+      const hidden = rBody.classList.toggle("hidden");
+      rBtn.textContent = hidden ? "展开 ▾" : "收起 ▴";
+    };
+  }
+}
+
+init();
+</script>
 </body>
 </html>

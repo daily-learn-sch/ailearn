@@ -2,77 +2,44 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>AI · 学习记录</title>
-<style>
-  :root {
-    --bg: #f7f6f3;
-    --ink: #1c1b19;
-    --muted: #6f6b64;
-    --line: #e6e2da;
-    --accent: #1f6b54;
-    --chip: #f3ece4;
-    --chip-ink: #8a4e2c;
-  }
-  * { box-sizing: border-box; }
-  html { color-scheme: light; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .page { max-width: 640px; margin: 0 auto; padding: 40px 24px 80px; }
-  .back { display: inline-block; margin-bottom: 28px; color: var(--muted); font-size: .92rem; }
-  .back:hover { color: var(--ink); }
-  h1 { margin: 0 0 36px; font-size: 2.2rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
-  h2 { margin: 0 0 14px; font-size: 1rem; font-weight: 650; }
-  section + section { margin-top: 40px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
-  .tags li {
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--chip);
-    color: var(--chip-ink);
-    font-size: .92rem;
-  }
-  .log { list-style: none; padding: 0; margin: 0; }
-  .log li { padding: 0 0 18px 0; }
-  .log li:last-child { padding-bottom: 0; }
-  .log time { display: block; color: var(--muted); font-size: .85rem; }
-  @media (max-width: 640px) {
-    .page { padding: 28px 20px 64px; }
-    h1 { font-size: 1.9rem; }
-  }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16654e">
+<title>AI 学习笔记 · AI Learn</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../shared/design.css">
+<script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 </head>
 <body>
-<main class="page">
-  <a class="back" href="../">← 学习记录</a>
-  <h1>AI</h1>
+<main class="al-main">
+  <div class="al-page-head">
+    <h1>🤖 AI 学习路线</h1>
+    <p class="sub">当前主战场在英语 IELTS 7.0；这里保留 AI 工程方向的轻记录入口。</p>
+  </div>
 
-  <section>
-    <h2>正在学习</h2>
-    <ul class="tags">
-      <li>Python</li>
-      <li>大语言模型</li>
-      <li>Prompt 工程</li>
-      <li>AI 编程助手</li>
-      <li>机器学习基础</li>
-    </ul>
+  <section class="card">
+    <h2>正在跟进的主题</h2>
+    <div class="btn-row" style="margin-top:12px">
+      <span class="badge">Python</span>
+      <span class="badge blue">大语言模型</span>
+      <span class="badge amber">Prompt 工程</span>
+      <span class="badge gray">AI 编程助手</span>
+      <span class="badge gray">机器学习基础</span>
+    </div>
   </section>
 
-  <section>
-    <h2>学习记录</h2>
-    <ol class="log">
-      <li><time datetime="2026-10-05">2026-10-05</time>搭建了这个个人主页，用 GitHub Pages 发布上线。</li>
-      <li><time datetime="2026-09-14">2026-09-14</time>写了第一个小工具：用 Python 把文本转成 URL slug。</li>
-    </ol>
+  <section class="card">
+    <h2>里程碑日志</h2>
+    <div style="margin-top:10px;display:grid;gap:12px;font-size:.94rem">
+      <div><div class="muted" style="font-size:.8rem">2026-12-23</div>完成 AI Learn 全站安全加固、R2 音频迁移、移动端精听与错词 SRS 重构。</div>
+      <div><div class="muted" style="font-size:.8rem">2026-10-05</div>搭建个人学习站，通过 GitHub Pages 发布上线。</div>
+      <div><div class="muted" style="font-size:.8rem">2026-09-14</div>写了第一个小工具：用 Python 把文本转成 URL slug。</div>
+    </div>
   </section>
 </main>
+<script type="module">
+import { mountShell } from "../shared/shell.js";
+mountShell({ active: "today", subtitle: "AI 笔记" });
+</script>
 </body>
 </html>

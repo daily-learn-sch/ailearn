@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16654e">
+<title>错词复习本 · AI Learn</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../shared/design.css">
+<script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
+<style>
+.flash-card {
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+.flash-word {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-align: center;
+  margin: 8px 0 4px;
+}
+.flash-context {
+  background: var(--surface-soft);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.96rem;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+.flash-meaning {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.96rem;
+  line-height: 1.65;
+}
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.deck-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.deck-item:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<main class="al-main">
+  <div class="al-page-head">
+    <h1>🧠 跨模块错词与弱句本</h1>
+    <p class="sub">自动汇总精听错词、阅读标星词与 EnglishPod 听辨盲区，按遗忘曲线听音复活。</p>
+  </div>
+
+  <!-- 顶部模式切换 -->
+  <div class="btn-row" style="margin-bottom:14px">
+    <button type="button" class="btn sm" id="tabQuiz">⚡ 听音复习</button>
+    <button type="button" class="btn sm secondary" id="tabList">📚 全部词库 (<span id="totalCnt">0</span>)</button>
+    <button type="button" class="btn sm ghost" id="btnAddWord">+ 手动加词</button>
+  </div>
+
+  <!-- 听音复习视图 -->
+  <section id="viewQuiz">
+    <div class="card" id="sessionHeader">
+      <div class="card-head" style="margin-bottom:6px">
+        <span class="badge" id="modeBadge">今日间隔复习</span>
+        <span class="muted tabular" id="progText">加载中…</span>
+      </div>
+      <div class="progress-bar"><span id="progFill" style="width:0%"></span></div>
+    </div>
+
+    <div class="card flash-card" id="flashBox">
+      <div class="muted" style="text-align:center;padding:40px 0">正在聚合你的真实错词记录…</div>
+    </div>
+  </section>
+
+  <!-- 全部词库视图 -->
+  <section id="viewList" class="hidden">
+    <div class="card">
+      <div class="btn-row" style="margin-bottom:10px" id="filterRow">
+        <button type="button" class="btn sm" data-filter="due">今日到期</button>
+        <button type="button" class="btn sm secondary" data-filter="listening">听写错词</button>
+        <button type="button" class="btn sm secondary" data-filter="reading">阅读重点</button>
+        <button type="button" class="btn sm secondary" data-filter="all">全部</button>
+      </div>
+      <div id="deckList"></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { esc, shanghaiToday } from "../shared/config.js";
+import { loadReviewDeck, saveSrsCard, scheduleNext, addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
+import { speakEnglish } from "../shared/audio-guard.js";
+import { mountShell, showToast } from "../shared/shell.js";
+
+mountShell({ active: "review", subtitle: "错词本" });
+
+const isQuick = new URLSearchParams(location.search).get("mode") === "quick";
+const SESSION_LIMIT = isQuick ? 5 : 10;
+const dictCache = {};
+
+async function lookupOfflineDict(word) {
+  const clean = String(word || "").toLowerCase().replace(/[^a-z']/g, "");
+  if (!clean) return null;
+  const letter = clean[0];
+  if (!/[a-z]/.test(letter)) return null;
+  if (!dictCache[letter]) {
+    dictCache[letter] = fetch(`../reading/dict/${letter}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  }
+  const shard = await dictCache[letter];
+  const candidates = [clean];
+  if (clean.endsWith("ed") && clean.length > 4) candidates.push(clean.slice(0, -2), clean.slice(0, -1));
+  if (clean.endsWith("ing") && clean.length > 5) candidates.push(clean.slice(0, -3), clean.slice(0, -3) + "e");
+  if (clean.endsWith("s") && clean.length > 3) candidates.push(clean.slice(0, -1), clean.slice(0, -2));
+  for (const c of candidates) {
+    if (shard[c]) return { phonetic: shard[c][0], meaning: shard[c][1] };
+  }
+  return null;
+}
+
+function sourceBadge(src) {
+  if (src === "listening_mistake") return `<span class="badge blue">🎧 听写错词</span>`;
+  if (src === "englishpod_B") return `<span class="badge amber">📻 EP 听不出(B)</span>`;
+  if (src === "reading_star") return `<span class="badge">⭐ 阅读标星</span>`;
+  if (src === "reading_tap") return `<span class="badge gray">👆 阅读查过</span>`;
+  return `<span class="badge gray">📝 自定义词</span>`;
+}
+
+function maskInSentence(sentence, term) {
+  if (!sentence) return "";
+  const re = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "ig");
+  return esc(sentence).replace(re, `<span style="background:var(--amber-soft);color:var(--amber-ink);padding:1px 8px;border-radius:6px;font-weight:700">_____</span>`);
+}
+
+function highlightInSentence(sentence, term) {
+  if (!sentence) return "";
+  const re = new RegExp(`\\b(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "ig");
+  return esc(sentence).replace(re, `<mark style="background:#fef08a;padding:1px 4px;border-radius:4px">$1</mark>`);
+}
+
+let fullDeck = [];
+let queue = [];
+let doneCount = 0;
+let revealed = false;
+let sessionStart = Date.now();
+let currentFilter = "due";
+
+function updateProgress() {
+  const total = doneCount + queue.length;
+  const pct = total ? Math.round((doneCount / total) * 100) : 100;
+  document.getElementById("progText").textContent = `${doneCount} / ${total}`;
+  document.getElementById("progFill").style.width = `${pct}%`;
+}
+
+async function renderCard() {
+  updateProgress();
+  const box = document.getElementById("flashBox");
+  if (!queue.length) {
+    const sec = Math.max(30, Math.round((Date.now() - sessionStart) / 1000));
+    await recordDailyCheckin({
+      mode: "quick_3min",
+      activity: "srs_review",
+      seconds: sec
+    });
+    box.innerHTML = `
+      <div style="text-align:center;padding:18px 8px">
+        <div style="font-size:2.6rem">🎉</div>
+        <h2 style="margin:8px 0">本轮 ${doneCount} 词复习完成！</h2>
+        <p class="muted" style="margin:6px 0 18px">已自动为你记录今日 3 分钟保底打卡 ✅，下次到期时间已按记忆曲线排好。</p>
+        <div class="btn-row" style="justify-content:center">
+          <a class="btn" href="../">回今日教练台</a>
+          <a class="btn secondary" href="../listening/practice.html?mode=quick">再刷 3 句听写 →</a>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const card = queue[0];
+  let phonetic = card.phonetic || "";
+  if (!card.meaning && !card.term.includes(" ")) {
+    const hit = await lookupOfflineDict(card.term);
+    if (hit) {
+      card.meaning = hit.meaning;
+      card.phonetic = hit.phonetic;
+      phonetic = hit.phonetic;
+    }
+  }
+
+  if (!revealed) {
+    box.innerHTML = `
+      <div>
+        <div class="card-head">
+          ${sourceBadge(card.source)}
+          <span class="muted" style="font-size:.78rem">已复习 ${card.reps} 次 · 错/查 ${card.hits} 次</span>
+        </div>
+        <div style="text-align:center;margin:16px 0">
+          <button type="button" class="btn ghost" id="btnSpeakWord" style="min-width:180px">🔊 先听发音，再回想意思</button>
+        </div>
+        ${card.context_en ? `<div class="flash-context">语境：${maskInSentence(card.context_en, card.term)}</div>` : `<div class="flash-word">${esc(card.term)}</div>`}
+        ${card.wrong_as ? `<p class="muted" style="margin:10px 0 0;font-size:.82rem">⚠️ 上次你听写成了：<b>${esc(card.wrong_as)}</b></p>` : ""}
+      </div>
+      <div style="display:grid;gap:8px">
+        <input class="input" id="recallInput" placeholder="可选：默拼一下这个词（不填也能直接翻卡）" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button type="button" class="btn full" id="btnReveal">翻开答案</button>
+      </div>`;
+    document.getElementById("btnSpeakWord").onclick = () => {
+      speakEnglish(card.context_en ? card.term : card.term, 0.88);
+    };
+    document.getElementById("btnReveal").onclick = () => {
+      const typed = (document.getElementById("recallInput").value || "").trim().toLowerCase();
+      card._typed = typed;
+      revealed = true;
+      renderCard();
+      speakEnglish(card.term, 0.9);
+    };
+    return;
+  }
+
+  const typedNote = card._typed
+    ? (card._typed === card.term.toLowerCase()
+      ? `<div class="badge ok" style="margin:0 auto 8px">✅ 拼写全对</div>`
+      : `<div class="badge danger" style="margin:0 auto 8px">拼写差一点：你写 ${esc(card._typed)}</div>`)
+    : "";
+
+  const nextGood = scheduleNext(card, 4).interval_days;
+  const nextHard = scheduleNext(card, 3).interval_days;
+
+  box.innerHTML = `
+    <div>
+      <div class="card-head">
+        ${sourceBadge(card.source)}
+        <button type="button" class="btn sm secondary" id="btnSpeakWord">🔊 单词</button>
+      </div>
+      <div style="text-align:center">${typedNote}</div>
+      <div class="flash-word">${esc(card.term)}</div>
+      ${phonetic ? `<div class="muted" style="text-align:center;margin-bottom:10px">/${esc(phonetic)}/</div>` : ""}
+      <div class="flash-meaning">${esc(card.meaning || "内置词典暂未收录释义，可结合下方语境记忆或点欧路词典。")}</div>
+      ${card.context_en ? `<div class="flash-context" style="margin-top:10px">
+        <div>${highlightInSentence(card.context_en, card.term)}</div>
+        <button type="button" class="btn sm secondary" id="btnSpeakSent" style="margin-top:8px">🔊 朗读原句</button>
+      </div>` : ""}
+      <div style="margin-top:8px;font-size:.82rem">
+        <a href="eudic://dict/${encodeURIComponent(card.term)}">在欧路词典打开 →</a>
+      </div>
+    </div>
+    <div>
+      <div class="muted" style="margin-bottom:8px;font-size:.82rem;text-align:center">诚实评估熟悉度，系统自动排下次复习</div>
+      <div class="rate-grid">
+        <button type="button" class="btn danger" id="rateAgain">忘了<br><span style="font-size:.72rem;font-weight:500">本轮再练</span></button>
+        <button type="button" class="btn amber" id="rateHard">模糊<br><span style="font-size:.72rem;font-weight:500">${nextHard} 天后</span></button>
+        <button type="button" class="btn" id="rateGood">记住了<br><span style="font-size:.72rem;font-weight:500">${nextGood} 天后</span></button>
+      </div>
+    </div>`;
+
+  document.getElementById("btnSpeakWord").onclick = () => speakEnglish(card.term, 0.88);
+  const sentBtn = document.getElementById("btnSpeakSent");
+  if (sentBtn) sentBtn.onclick = () => speakEnglish(card.context_en, 0.86);
+
+  async function rate(grade) {
+    const updated = scheduleNext(card, grade);
+    await saveSrsCard(updated);
+    queue.shift();
+    if (grade <= 1) {
+      // 忘了：放回本轮队列末尾立即巩固
+      queue.push({ ...updated, _typed: "" });
+      showToast("已排到本轮末尾再练一次");
+    } else {
+      doneCount++;
+    }
+    revealed = false;
+    renderCard();
+  }
+
+  document.getElementById("rateAgain").onclick = () => rate(1);
+  document.getElementById("rateHard").onclick = () => rate(3);
+  document.getElementById("rateGood").onclick = () => rate(4);
+}
+
+function renderDeckList() {
+  const today = shanghaiToday();
+  let rows = fullDeck;
+  if (currentFilter === "due") rows = fullDeck.filter((c) => c.due_date <= today);
+  else if (currentFilter === "listening") rows = fullDeck.filter((c) => c.source === "listening_mistake" || c.source === "englishpod_B");
+  else if (currentFilter === "reading") rows = fullDeck.filter((c) => c.source === "reading_star" || c.source === "reading_tap");
+
+  const el = document.getElementById("deckList");
+  if (!rows.length) {
+    el.innerHTML = `<div class="muted" style="padding:14px 0">当前筛选下暂无词条。</div>`;
+    return;
+  }
+  el.innerHTML = rows.slice(0, 120).map((c) => `
+    <div class="deck-item">
+      <div style="min-width:0">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b>${esc(c.term)}</b>
+          ${sourceBadge(c.source)}
+          <span class="muted" style="font-size:.76rem">${c.due_date <= today ? "今天到期" : `下次 ${c.due_date}`}</span>
+        </div>
+        ${c.meaning ? `<div class="muted" style="margin-top:3px;font-size:.84rem">${esc(c.meaning.slice(0, 80))}</div>` : ""}
+        ${c.wrong_as ? `<div class="muted" style="font-size:.78rem">曾误听为：${esc(c.wrong_as)}</div>` : ""}
+      </div>
+      <button type="button" class="btn sm secondary speak-row" data-w="${esc(c.term)}">🔊</button>
+    </div>`).join("");
+  el.querySelectorAll(".speak-row").forEach((b) => {
+    b.onclick = () => speakEnglish(b.dataset.w, 0.88);
+  });
+}
+
+function switchTab(tab) {
+  const isQuiz = tab === "quiz";
+  document.getElementById("viewQuiz").classList.toggle("hidden", !isQuiz);
+  document.getElementById("viewList").classList.toggle("hidden", isQuiz);
+  document.getElementById("tabQuiz").className = `btn sm${isQuiz ? "" : " secondary"}`;
+  document.getElementById("tabList").className = `btn sm${isQuiz ? " secondary" : ""}`;
+  if (!isQuiz) renderDeckList();
+}
+
+document.getElementById("tabQuiz").onclick = () => switchTab("quiz");
+document.getElementById("tabList").onclick = () => switchTab("list");
+document.getElementById("filterRow").querySelectorAll("button").forEach((b) => {
+  b.onclick = () => {
+    currentFilter = b.dataset.filter;
+    document.getElementById("filterRow").querySelectorAll("button").forEach((x) => {
+      x.className = `btn sm${x === b ? "" : " secondary"}`;
+    });
+    renderDeckList();
+  };
+});
+
+document.getElementById("btnAddWord").onclick = () => {
+  const term = prompt("输入你想加入复习本的英文单词或词组：");
+  if (!term || !term.trim()) return;
+  const meaning = prompt("输入中文释义（可留空，复习时自动查内置离线词典）：") || "";
+  addWordToSrs({ term: term.trim(), meaning: meaning.trim(), source: "manual" }).then(() => {
+    showToast(`✅ 已加入错词本：${term.trim()}`);
+    init();
+  });
+};
+
+async function init() {
+  document.getElementById("modeBadge").textContent = isQuick ? "⚡ 3 分钟保底复习（5 词）" : "🧠 今日间隔复习（10 词）";
+  fullDeck = await loadReviewDeck();
+  document.getElementById("totalCnt").textContent = String(fullDeck.length);
+  const due = fullDeck.filter((c) => c.isDue);
+  queue = (due.length ? due : fullDeck).slice(0, SESSION_LIMIT).map((c) => ({ ...c }));
+  doneCount = 0;
+  revealed = false;
+  sessionStart = Date.now();
+  renderCard();
+}
+
+init();
+</script>
+</body>
+</html>

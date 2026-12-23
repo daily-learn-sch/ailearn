@@ -4,37 +4,37 @@
   "topic_cn": "和妈妈一起包饺子",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-10-23.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-10-23.mp3",
   "passage": "Last Sunday, my mother decided to teach me how to make dumplings at home. Although I had watched her make them many times before, I had never tried to do it by myself. In the morning, we walked to the market together and picked up fresh pork, cabbage, and flour. My mother explained that good dumplings need soft dough and fresh filling, so we chose the ingredients with great care. After we returned home, she showed me how to mix the flour with water and roll out thin pieces of dough. I tried to copy her movements, but my first dumplings looked strange and fell apart in my hands. My mother laughed and helped me fold the edges again, one by one. We talked about my childhood while we worked, and she remembered the first time she cooked for our family. At noon, we cooked the dumplings in a large pot and tasted them together. They tasted fresh and delicious, and my father praised our work. I felt proud because I had learned a new skill that I will keep for a long time.",
   "sentences": [
     {
       "text": "In the morning, we walked to the market together and picked up fresh pork, cabbage, and flour.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-10-23-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-10-23-s0.mp3",
       "hint_cn": "早上去市场买了猪肉白菜面粉"
     },
     {
       "text": "My mother laughed and helped me fold the edges again, one by one.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-10-23-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-10-23-s1.mp3",
       "hint_cn": "妈妈笑着帮我一个个重新包边"
     },
     {
       "text": "They tasted fresh and delicious, and my father praised our work.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-10-23-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-10-23-s2.mp3",
       "hint_cn": "饺子新鲜好吃，爸爸夸了我们"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I like dumplings because they taste fresh and warm.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-10-23-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-10-23-sh0.mp3"
     },
     {
       "text": "My mother makes dumplings for our family every winter.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-10-23-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-10-23-sh1.mp3"
     },
     {
       "text": "We bought flour and vegetables at the market this morning.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-10-23-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-10-23-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

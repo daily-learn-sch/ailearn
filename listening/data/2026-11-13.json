@@ -4,37 +4,37 @@
   "topic_cn": "第一次去看牙医",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-13.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-13.mp3",
   "passage": "Last Tuesday morning, I visited the dentist for the first time in two years. Although I felt nervous, I knew I had to go because my tooth had hurt for three days. I called the clinic the day before and booked an appointment for ten in the morning. The dentist asked me to open my mouth wide and looked at the bad tooth carefully. He said the tooth needed a small filling, and he asked me to come back the next day. The nurse smiled and told me to relax. She handed me a glass of water and asked me to rinse my mouth. Then she picked up a small mirror and showed me the tooth on a screen. After the check, I walked to the front desk and paid the bill. The woman at the desk gave me a small card and reminded me to brush my teeth twice a day. On the way home, I stopped at a fruit shop and picked up some apples for my family. That evening, I told my wife about the visit, and she laughed because I had waited so long. I promised to visit the dentist every six months from now on.",
   "sentences": [
     {
       "text": "Last Tuesday morning, I visited the dentist for the first time in two years.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-13-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-13-s0.mp3",
       "hint_cn": "周二早上第一次去看牙医（两年来的第一次）"
     },
     {
       "text": "She handed me a glass of water and asked me to rinse my mouth.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-13-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-13-s1.mp3",
       "hint_cn": "护士递水让我漱口"
     },
     {
       "text": "I promised to visit the dentist every six months from now on.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-13-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-13-s2.mp3",
       "hint_cn": "保证以后每半年看一次牙"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I went to the dentist last Tuesday morning.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-13-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-13-sh0.mp3"
     },
     {
       "text": "My tooth hurt, so I called the clinic for help.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-13-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-13-sh1.mp3"
     },
     {
       "text": "The nurse smiled and told me to relax.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-13-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-13-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

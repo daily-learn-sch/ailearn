@@ -1,1644 +1,1248 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>精听训练 - AI Learn</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f7fa;color:#333;max-width:800px;margin:0 auto;padding:20px}
-h1{font-size:1.4em;margin-bottom:4px}
-h3{font-size:1.05em;margin-bottom:10px}
-.subtitle{color:#888;font-size:.9em;margin-bottom:16px}
-.card{background:#fff;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-audio{width:100%;margin:8px 0}
-textarea{width:100%;min-height:110px;border:1px solid #ddd;border-radius:8px;padding:12px;font-size:15px;line-height:1.7;resize:vertical}
-textarea:focus{outline:none;border-color:#4a90d9}
-.btn{display:inline-block;background:#4a90d9;color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:15px;cursor:pointer;margin-top:12px;margin-right:8px}
-.btn:hover{background:#3a7bc0}
-.btn:disabled{background:#ccc;cursor:default}
-.btn.secondary{background:#eee;color:#333}
-.btn.ghost{background:#fff;color:#4a90d9;border:1px solid #4a90d9}
-.btn.small{padding:6px 14px;font-size:13px;margin-top:8px}
-.view{display:none}
-.view.active{display:block}
-.tabs{display:flex;gap:8px;margin-bottom:16px}
-.tabs .btn{margin-top:0}
-.step-badge{display:inline-block;background:#e8f1fc;color:#2b6cb0;font-size:12px;border-radius:20px;padding:2px 12px;margin-bottom:10px}
-.timer{font-size:13px;color:#888;margin-top:8px}
-.mode-toggle{margin-bottom:12px}
-.mode-toggle .btn{margin-top:0;padding:8px 18px;font-size:14px}
-.sen-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px;color:#666}
-.fallback-hint{font-size:12px;color:#b7791f;background:#fff7e6;border-radius:6px;padding:6px 10px;margin:6px 0}
-.sen-result{margin-top:10px;font-size:14px}
-.diff{line-height:2;margin-top:8px;font-size:14px}
-.diff .ok{color:#333}
-.diff .miss{background:#ffe0e0;border-radius:4px;padding:1px 4px;color:#c00}
-.diff .extra{background:#e0f0ff;border-radius:4px;padding:1px 4px;color:#06c;text-decoration:line-through}
-.mistake-list{margin-top:8px;font-size:13px;color:#666}
-.mistake-list li{margin-bottom:3px}
-.status{font-size:13px;color:#888;margin-top:8px}
-.score-big{font-size:2em;font-weight:700;color:#4a90d9}
-.shadow-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f0;font-size:14px}
-.shadow-item:last-child{border-bottom:none}
-.shadow-item .idx{background:#e8f1fc;color:#2b6cb0;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
-.shadow-item .txt{flex:1;color:#555}
-.stat-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
-.stat-table th,.stat-table td{padding:8px 6px;border-bottom:1px solid #eee;text-align:left}
-.stat-table th{color:#888;font-weight:500;font-size:13px}
-.summary-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:15px}
-.summary-row:last-child{border-bottom:none}
-.summary-row .k{color:#666}
-.summary-row .v{font-weight:600}
-.done-check{font-size:3em;text-align:center;margin:10px 0}
-.shadow-rec{padding:10px 0;border-bottom:1px solid #f0f0f0}
-.shadow-rec:last-child{border-bottom:none}
-.shadow-item{border-bottom:none;padding:6px 0}
-.rec-result{font-size:14px;background:#f0f7ff;border-radius:8px;padding:8px 12px;margin:8px 0;line-height:1.7}
-.rec-live{color:#4a90d9}
-.rec-actions{margin:6px 0}
-.btn.rec-on{background:#e05252}
-.btn.rec-on:hover{background:#c93f3f}
-.ielts-track{position:relative;height:12px;background:#e9e9ee;border-radius:6px;margin:30px 2px 4px}
-.ielts-fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#4a90d9,#30d158)}
-.ielts-mark{position:absolute;top:50%;width:6px;height:6px;border-radius:50%;background:#fff;border:1.5px solid #bbb;transform:translate(-50%,-50%);z-index:1}
-.ielts-dot{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #4a90d9;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:2}
-.ielts-bubble{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1d1f;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px;white-space:nowrap}
-.ielts-ticks{position:relative;height:18px;margin:2px 2px 0}
-.ielts-tick{position:absolute;transform:translateX(-50%);font-size:11px;color:#888;white-space:nowrap}
-.ielts-tick.first{transform:none}
-.ielts-tick.last{transform:translateX(-100%)}
-.ielts-note{font-size:13px;color:#555;margin-top:6px;line-height:1.6}
-.ielts-sub{color:#999;font-size:12px}
-.day-item{padding:10px 0;border-bottom:1px solid #f0f0f0}
-.day-item:last-child{border-bottom:none}
-.day-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px}
-.day-head span{color:#666}
-.day-mist{font-size:13px;color:#666;margin-top:5px;line-height:1.6}
-.day-coach{font-size:13px;color:#2b6cb0;background:#f0f7ff;border-radius:8px;padding:7px 10px;margin-top:6px;line-height:1.6}
-.weak-row{padding:9px 0;border-bottom:1px solid #f0f0f0}
-.weak-row:last-child{border-bottom:none}
-.weak-head{display:flex;justify-content:space-between;font-size:14px}
-.weak-n{color:#888;font-size:13px}
-.weak-bar{height:8px;background:#f0f0f3;border-radius:4px;margin:6px 0 4px}
-.weak-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#ff9f0a,#e05252)}
-.weak-ex{font-size:13px;color:#666}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16654e">
+<title>精听训练 · AI Learn</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
+<style>
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.step-pill {
+  padding: 9px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+.step-pill.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.step-pill.done {
+  background: var(--brand-soft);
+  border-color: #b7e2ce;
+  color: var(--brand-ink);
+}
+.mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.peek-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fafbf8;
+  border: 1px dashed var(--line);
+  font-size: 0.96rem;
+  line-height: 1.85;
+}
+.shadow-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+  background: #fcfdf9;
+}
+.shadow-text {
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.65;
+  margin: 6px 0 10px;
+}
+.rec-on {
+  background: var(--danger) !important;
+  color: #fff !important;
+  border-color: var(--danger) !important;
+}
+.mistake-ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+.mistake-ul li { margin-bottom: 4px; }
+</style>
 </head>
 <body>
-<div style="display:flex;gap:10px;margin-bottom:12px;max-width:800px">
-  <a href="index.html" class="btn secondary" style="text-decoration:none;margin-top:0;padding:8px 18px;font-size:14px">← 返回</a>
-  <a href="englishpod.html" class="btn ghost" style="text-decoration:none;margin-top:0;padding:8px 18px;font-size:14px">📻 EnglishPod365 每日一课 →</a>
-</div>
-<h1>🎧 精听训练</h1>
-<div class="subtitle" id="drillInfo">加载中…</div>
-<div style="margin:8px 0 4px"><label style="font-size:14px;color:#555">选择日期：</label>
-<select id="dateSelect" onchange="location.search='?date='+this.value" style="font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid #ccc"></select></div>
-<div class="tabs">
-<button class="btn" id="tabTrain" onclick="showTab('train')">训练</button>
-<button class="btn secondary" id="tabStats" onclick="showTab('stats')">统计</button>
-</div>
-
-<!-- ============ 训练 ============ -->
-<div id="view-train">
-  <!-- 开始 -->
-  <div class="card view active" id="v-start">
-    <div class="step-badge">今日训练</div>
-    <p id="startDesc" style="line-height:1.8">三步走：精听 → 听写（逐句/整篇）→ 跟读打卡，全程计时。</p>
-    <button class="btn" id="startBtn" onclick="startTraining()">开始训练</button>
-    <div class="status" id="startStatus"></div>
+<main class="al-main">
+  <!-- 顶部期数选择 -->
+  <div class="card" style="padding:14px 16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div>
+        <div class="badge" id="drillLevelBadge">加载中…</div>
+        <h1 style="margin:6px 0 2px;font-size:1.25rem" id="drillTitle">🎧 精听训练</h1>
+        <div class="muted" id="drillSub" style="font-size:.82rem"></div>
+      </div>
+      <select class="input" id="dateSelect" style="width:auto;min-width:170px;padding:7px 10px;font-size:.88rem" aria-label="选择期数"></select>
+    </div>
+    <div id="doneBanner" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--ok-soft);color:#15803d;font-size:.86rem"></div>
   </div>
 
-  <!-- 步骤1 精听 -->
-  <div class="card view" id="v-listen">
-    <div class="step-badge">步骤 1 / 3 · 精听</div>
-    <h3>👂 先盲听几遍，抓大意</h3>
-    <audio id="listenPlayer" controls preload="metadata"></audio>
-    <div class="timer">播放次数：<span id="listenPlays">0</span></div>
-    <button class="btn" onclick="enterDictation()">下一步：听写 →</button>
+  <!-- 三步切换器（随时自由跳转，不再死锁） -->
+  <div class="stepper" id="stepper">
+    <button type="button" class="step-pill active" data-step="listen">1 · 盲听</button>
+    <button type="button" class="step-pill" data-step="dict">2 · 听写</button>
+    <button type="button" class="step-pill" data-step="shadowing">3 · 跟读</button>
   </div>
 
-  <!-- 步骤2 听写 -->
-  <div class="card view" id="v-dict">
-    <div class="step-badge">步骤 2 / 3 · 听写</div>
-    <h3>✍️ 听写</h3>
-    <div class="mode-toggle">
-      <button class="btn" id="modeSenBtn" onclick="setDictMode('sentence')">听一句写一句</button>
-      <button class="btn secondary" id="modeKeyBtn" onclick="setDictMode('keypoint')">全文找重点</button>
-      <button class="btn secondary" id="modePassBtn" onclick="setDictMode('passage')">整篇听写</button>
+  <!-- ============ 步骤 1：盲听 ============ -->
+  <section class="card" id="sec-listen">
+    <div class="card-head">
+      <h2>👂 步骤 1 · 先盲听抓大意</h2>
+      <span class="badge blue" id="listenModeHint">单手控制台</span>
+    </div>
+    <p class="muted" style="margin:0 0 8px">建议先不看文本听 1–2 遍；听不清的地方直接点 <b>↺ 3s</b> 复听连读。</p>
+    <div id="listenDeck"></div>
+    <div class="btn-row" style="margin-top:12px">
+      <button type="button" class="btn secondary sm" id="btnPeekTranscript">👁 偷看/隐藏原文</button>
+      <button type="button" class="btn secondary sm" id="btnPeekVocab">🗂 关键词提示</button>
+    </div>
+    <div id="transcriptPeek" class="peek-box hidden"></div>
+    <div id="vocabPeek" class="peek-box hidden"></div>
+    <div style="margin-top:14px">
+      <button type="button" class="btn full" id="btnToDict">听完了，进入听写 →</button>
+    </div>
+  </section>
+
+  <!-- ============ 步骤 2：多模式听写（智能挖空 / 词块拼句 / 逐句手写 / 全文找重点） ============ -->
+  <section class="card hidden" id="sec-dict">
+    <div class="card-head">
+      <h2 id="dictHeading">✍️ 步骤 2 · 听写训练</h2>
+      <span class="badge amber" id="senCounter">1 / 3</span>
+    </div>
+    <div class="mode-pills" id="dictModeRow">
+      <button type="button" class="btn sm" data-m="cloze">🧩 智能挖空（手机推荐）</button>
+      <button type="button" class="btn sm secondary" data-m="blocks">🧱 词块拼句</button>
+      <button type="button" class="btn sm secondary" data-m="sentence">⌨️ 逐句手写</button>
+      <button type="button" class="btn sm secondary" data-m="keypoint">🎯 全文找重点</button>
     </div>
 
-    <div id="senMode">
-      <div class="sen-nav"><span>第 <b id="senIdx">1</b> / <span id="senTotal"></span> 句</span><span id="senScore"></span></div>
-      <audio id="senPlayer" controls preload="metadata"></audio>
-      <div class="fallback-hint" id="senFallback" style="display:none">⚠️ 本句独立音频未生成，播放整段音频</div>
-      <textarea id="senInput" placeholder="听上面这句，把听到的英文写在这里…"></textarea><br>
-      <button class="btn" id="senNextBtn" onclick="nextSentence()">判分</button>
-      <div class="sen-result" id="senResult"></div>
+    <div id="dictDeck"></div>
+
+    <!-- 模式 A：智能挖空 -->
+    <div id="mode-cloze">
+      <div class="muted" id="clozeHint" style="margin:8px 0;font-size:.85rem"></div>
+      <div class="cloze-sentence" id="clozeSentence"></div>
+      <div class="chip-bank" id="clozeBank"></div>
+      <div class="btn-row" style="margin-top:14px">
+        <button type="button" class="btn full" id="btnClozeAction">判分</button>
+      </div>
+      <div id="clozeResult" style="margin-top:10px"></div>
     </div>
 
-    <div id="passMode" style="display:none">
-      <audio id="passPlayer" controls preload="metadata"></audio>
-      <div class="status">建议：先盲听写一遍，再对照检查</div>
-      <textarea id="passInput" placeholder="听音频，把听到的英文写在这里…" style="min-height:160px"></textarea><br>
-      <button class="btn" onclick="checkPassage()">对答案</button>
-      <button class="btn secondary" onclick="toggleAnswer()">显示/隐藏原文</button>
-      <div class="sen-result" id="passResult"></div>
+    <!-- 模式 B：词块拼句 -->
+    <div id="mode-blocks" class="hidden">
+      <div class="muted" id="blocksHint" style="margin:8px 0;font-size:.85rem"></div>
+      <div class="cloze-sentence" id="blocksAnswer" style="min-height:66px"></div>
+      <div class="chip-bank" id="blocksBank"></div>
+      <div class="btn-row" style="margin-top:14px">
+        <button type="button" class="btn secondary sm" id="btnBlocksReset">清空重拼</button>
+        <button type="button" class="btn" style="flex:1" id="btnBlocksAction">判分</button>
+      </div>
+      <div id="blocksResult" style="margin-top:10px"></div>
     </div>
 
-    <div id="keyMode" style="display:none">
-      <audio id="keyPlayer" controls preload="metadata"></audio>
-      <div class="status">先听整段音频，抓住每张卡片的重点信息，把对应的英文句子写下来</div>
+    <!-- 模式 C：逐句手写 -->
+    <div id="mode-sentence" class="hidden">
+      <div class="muted" id="senHint" style="margin:8px 0;font-size:.85rem"></div>
+      <textarea class="input" id="senInput" rows="3" placeholder="听上面这句，把听到的英文写下来…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="btn-row" style="margin-top:12px">
+        <button type="button" class="btn full" id="btnSenAction">判分</button>
+      </div>
+      <div id="senResult" style="margin-top:10px"></div>
+    </div>
+
+    <!-- 模式 D：全文找重点 -->
+    <div id="mode-keypoint" class="hidden">
+      <p class="muted" style="margin:6px 0 10px">听整篇音频，按每张中文提示写出对应的英文句子：</p>
       <div id="keyCards"></div>
-      <button class="btn" onclick="checkKeypoint()">对答案</button>
+      <button type="button" class="btn full" id="btnKeyCheck" style="margin-top:8px">全部对答案</button>
     </div>
 
-    <div style="margin-top:12px"><button class="btn secondary" id="toShadowBtn" onclick="enterShadowing()" disabled>下一步：跟读 →</button></div>
-    <div class="status" id="dictStatus"></div>
-  </div>
+    <div id="dictSummaryBox" class="hidden" style="margin-top:14px;padding:14px;border-radius:12px;background:var(--brand-soft);color:var(--brand-ink)"></div>
+  </section>
 
-  <!-- 步骤3 跟读 -->
-  <div class="card view" id="v-shadow">
-    <div class="step-badge">步骤 3 / 3 · 跟读</div>
-    <h3>🗣️ 逐句跟读</h3>
+  <!-- ============ 步骤 3：跟读与 A/B 对比（保留 0945 iPhone 护栏 + 离线重试 + 快速 ASR） ============ -->
+  <section class="card hidden" id="sec-shadowing">
+    <div class="card-head">
+      <h2>🗣️ 步骤 3 · 跟读与 A/B 对比</h2>
+      <span class="badge" id="shadowLevelBadge">跟读 A2</span>
+    </div>
+    <p class="muted" style="margin:0 0 12px">
+      先点 <b>▶ 原音 0.85x</b>，再点 <b>🎤 录音</b>。录完无需等待即可 <b>一键对比原音 vs 自录</b>，并支持秒级云端转写打分。
+    </p>
     <div id="shadowList"></div>
-    <button class="btn" id="shadowDoneBtn" onclick="finishShadowing()" style="background:#22a06b">跟读完成打卡 ✅</button>
-    <div class="status" id="shadowStatus"></div>
-  </div>
+    <button type="button" class="btn full" id="btnFinishAll" style="margin-top:6px">✅ 完成今日训练并打卡</button>
+    <div class="muted" id="shadowStatus" style="margin-top:8px;text-align:center"></div>
+  </section>
 
-  <!-- 完成总结 -->
-  <div class="card view" id="v-done">
-    <div class="done-check">🎉</div>
-    <h3 style="text-align:center">本次训练完成</h3>
-    <div id="summaryBody"></div>
-    <div style="text-align:center"><button class="btn ghost" onclick="showTab('stats')">查看统计 →</button></div>
-  </div>
-</div>
-
-<!-- ============ 统计 ============ -->
-<div id="view-stats" style="display:none">
-  <div class="card"><h3>🏁 通往 IELTS 7.0</h3><div id="ieltsBarBody" class="status">加载中…</div></div>
-  <div class="card"><h3>📈 听写分数趋势</h3><div id="trendBody" class="status">加载中…</div></div>
-  <div class="card"><h3>🔥 连续打卡</h3><div id="streakBody" class="status">加载中…</div></div>
-  <div class="card"><h3>📅 每日详情</h3><div id="dailyDetailBody" class="status">加载中…</div></div>
-  <div class="card"><h3>🎯 薄弱点分析</h3><div id="weakBody" class="status">加载中…</div></div>
-  <div class="card"><h3>📅 最近记录</h3><div id="dailyBody" class="status">加载中…</div></div>
-  <div class="card"><h3>📊 周统计</h3><div id="weeklyBody" class="status">加载中…</div></div>
-  <div class="card"><h3>📊 月统计</h3><div id="monthlyBody" class="status">加载中…</div></div>
-  <div class="card"><h3>🎯 高频错词 TOP</h3><div id="mistakesBody" class="status">加载中…</div></div>
-</div>
-
-<div class="card" id="answerCard" style="display:none">
-<h3>📖 原文</h3>
-<p id="answerText" style="line-height:1.9;font-size:15px"></p>
-</div>
+  <!-- ============ 打卡总结 ============ -->
+  <section class="card hidden" id="sec-done" style="text-align:center">
+    <div style="font-size:2.8rem;margin:6px 0">🎉</div>
+    <h2 style="font-size:1.3rem" id="doneHeading">本次训练已完成打卡！</h2>
+    <div id="summaryBody" style="text-align:left;margin:16px 0"></div>
+    <div class="grid-2">
+      <a class="btn full" href="../">回今日教练台</a>
+      <a class="btn secondary full" href="../review/index.html">去错词本巩固 →</a>
+    </div>
+  </section>
+</main>
 
 <audio id="recPlayer" playsinline style="display:none"></audio>
-<script>
-// 版本自检：发现线上已更新就自动刷新，避免手机缓存旧页面（2026-10-20 教训）
-const PAGE_V = "20261023-0050";
-fetch(location.pathname, {cache: "no-store"}).then(r => r.text()).then(t => {
-  const m = t.match(/const PAGE_V = "([^"]+)"/);
-  if (m && m[1] !== PAGE_V) location.reload();
-}).catch(() => {});
 
-const SUPABASE_URL = "https://qydtzdewqkzonzwmxapa.supabase.co";
-const SUPABASE_KEY = "sb_publishable_979g0z6Xf84og_vjDliW-Q_Jyia_y4N";
-const SBH = {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json"};
+<script type="module">
+import {
+  esc, fmtTime, resolveAudioUrl, scoreText, normWords, wkClassify, shanghaiToday
+} from "../shared/config.js";
+import { sbGet, sbPost, sbPatch, sbUploadStorage } from "../shared/supabase.js";
+import { createAudioDeck } from "../shared/player.js";
+import { recordDailyCheckin, addWordToSrs } from "../shared/srs.js";
+import {
+  REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
+  isIOSDevice, canRecordAudio, canLocalSpeechRecognition,
+  releaseOwnedStream, pauseAllPageAudio, waitForAudibleTrack,
+  inspectRecBlob, retryMsgText, enqueueOfflineRec, transcribeViaWorker
+} from "../shared/audio-guard.js";
+import { mountShell, showToast } from "../shared/shell.js";
 
-let drill = null;            // 当前 drill JSON
-let sessionId = null;        // Supabase drill_sessions id
-let sessionStart = 0;        // 训练开始时间戳
-let moduleStart = 0;         // 当前模块开始时间戳
-let modStats = {};           // {listening:{seconds,plays}, dictation:{seconds,mode,score}, shadowing:{seconds,completed}}
-let dictMode = "sentence";
-let senIdx = 0, senPlays = 0, senStart = 0;
-let senResults = [];         // 每句 {idx,expected,actual,score,mistakes,plays,seconds}
-let dictDone = false;
-let sbOk = true;             // Supabase 是否可用（失败则降级本地）
+mountShell({ active: "listening", subtitle: "精听" });
 
-function getDateParam(){
-  const m = location.search.match(/[?&]date=(\d{4}-\d{2}-\d{2})/);
-  return m ? m[1] : null;
-}
-function norm(s){ return s.toLowerCase().replace(/[^a-z0-9']+/g," ").split(/\s+/).filter(Boolean); }
-function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
-function fmtTime(sec){
-  sec = Math.round(sec);
-  if(sec < 60) return sec + "秒";
-  const m = Math.floor(sec/60), s = sec % 60;
-  return m + "分" + (s ? s + "秒" : "");
-}
-function showView(id){
-  document.querySelectorAll("#view-train .view").forEach(v => v.classList.remove("active"));
-  document.getElementById(id).classList.add("active");
-  window.scrollTo(0,0);
-}
-function showTab(t){
-  const isTrain = t === "train";
-  document.getElementById("view-train").style.display = isTrain ? "block" : "none";
-  document.getElementById("view-stats").style.display = isTrain ? "none" : "block";
-  document.getElementById("tabTrain").className = "btn" + (isTrain ? "" : " secondary");
-  document.getElementById("tabStats").className = "btn" + (isTrain ? " secondary" : "");
-  if(!isTrain) loadStats();
-}
+const params = new URLSearchParams(location.search);
+const isQuickMode = params.get("mode") === "quick";
+const initStep = params.get("step") || (isQuickMode ? "dict" : "listen");
 
-// ---------- 词级判分（复用原逻辑） ----------
-function alignWords(exp, got){
-  // LCS 对齐：漏词/多词/标点差异都不会再连环错位
-  const m = exp.length, n = got.length;
-  const dp = Array.from({length: m+1}, () => new Array(n+1).fill(0));
-  for(let i=m-1;i>=0;i--) for(let j=n-1;j>=0;j--)
-    dp[i][j] = exp[i]===got[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
-  const ops = []; let i=0, j=0;
-  while(i<m || j<n){
-    if(i<m && j<n && exp[i]===got[j]){ ops.push({t:"ok", e:exp[i]}); i++; j++; }
-    else if(j<n && (i>=m || dp[i][j+1] >= dp[i+1][j])){ ops.push({t:"extra", g:got[j]}); j++; }
-    else { ops.push({t:"miss", e:exp[i]}); i++; }
-  }
-  // 同一段错误区内，漏词与多词按位置一一配对成"替换"，剩余的单独保留
-  const out = []; let run = [];
-  function flushRun(){
-    if(!run.length) return;
-    const es = run.filter(o=>o.t==="miss").map(o=>o.e);
-    const gs = run.filter(o=>o.t==="extra").map(o=>o.g);
-    const pairs = Math.min(es.length, gs.length);
-    for(let k=0;k<pairs;k++) out.push({t:"sub", e:es[k], g:gs[k]});
-    for(let k=pairs;k<es.length;k++) out.push({t:"miss", e:es[k]});
-    for(let k=pairs;k<gs.length;k++) out.push({t:"extra", g:gs[k]});
-    run = [];
-  }
-  for(const op of ops){
-    if(op.t==="ok"){ flushRun(); out.push(op); } else run.push(op);
-  }
-  flushRun();
-  return out;
-}
-function scoreText(expected, actual){
-  const exp = norm(expected), got = norm(actual);
-  const ops = alignWords(exp, got);
-  let correct = 0; const mistakes = []; let html = "";
-  for(const op of ops){
-    if(op.t==="ok"){ correct++; html += `<span class="ok">${esc(op.e)} </span>`; }
-    else if(op.t==="sub"){ html += `<span class="miss">${esc(op.e)}</span> <span class="extra">${esc(op.g)}</span> `; mistakes.push({expected: op.e, actual: op.g}); }
-    else if(op.t==="miss"){ html += `<span class="miss">${esc(op.e)}</span> `; mistakes.push({expected: op.e, actual: "(未写)"}); }
-    else { html += `<span class="extra">${esc(op.g)}</span> `; mistakes.push({expected: "(缺失)", actual: op.g}); }
-  }
-  const score = exp.length ? Math.round(correct/exp.length*100) : 0;
-  return {score, mistakes, html};
-}
-
-// ---------- 加载 ----------
-async function load(){
-  try{
-    const idx = await (await fetch("data/index.json")).json();
-    const drills = idx.drills.slice().sort((a,b)=>a.date.localeCompare(b.date));
-    const want = getDateParam();
-    let target = want ? drills.find(d=>d.date===want) : null;
-    if(!target) target = drills[drills.length-1];
-    const sel = document.getElementById("dateSelect");
-    sel.innerHTML = drills.slice().reverse().map(d =>
-      `<option value="${d.date}"${d.date===target.date?" selected":""}>${d.date} · ${d.topic_cn}</option>`
-    ).join("");
-    drill = await (await fetch(target.data)).json();
-    document.getElementById("drillInfo").textContent =
-      `${drill.date} · ${drill.topic}（${drill.topic_cn}）· ${drill.level}`;
-    document.getElementById("answerText").textContent = drill.passage;
-    document.getElementById("senTotal").textContent = drill.sentences.length;
-    document.getElementById("startDesc").textContent =
-      `${drill.date} · ${drill.topic_cn}（${drill.topic}）· ${drill.sentences.length} 个关键句，三步走全程计时。`;
-    await checkCompletion(drill.date);
-  }catch(e){
-    document.getElementById("drillInfo").textContent = "加载失败，请刷新重试";
-    document.getElementById("startBtn").disabled = true;
-  }
-}
-
-// ---------- 已完成横幅（查 drill_sessions，避免"学完再点又重学一次"） ----------
-function redoDrill(date){
-  sessionStorage.setItem("redo_"+date, "1");
-  location.reload();
-}
-function modLine(m){
-  const parts = [];
-  if(m.listening) parts.push(`精听 ${fmtTime(m.listening.seconds||0)}`);
-  if(m.dictation) parts.push(`听写 ${fmtTime(m.dictation.seconds||0)}${m.dictation.score!=null?" · "+m.dictation.score+" 分":""}`);
-  if(m.shadowing) parts.push("跟读已打卡");
-  return parts.join(" · ");
-}
-async function checkCompletion(date){
-  if(sessionStorage.getItem("redo_"+date)) return;
-  try{
-    const r = await fetch(
-      `${SUPABASE_URL}/rest/v1/drill_sessions?drill_date=eq.${date}&finished_at=not.is.null&select=finished_at,total_seconds,modules&order=finished_at.desc&limit=1`,
-      {headers: SBH});
-    if(!r.ok) return;
-    const rows = await r.json();
-    const done = rows[0];
-    if(!done) return;
-    const m = done.modules || {};
-    const ds = (m.dictation && m.dictation.score != null) ? ` · 听写 ${m.dictation.score} 分` : "";
-    const banner = document.createElement("div");
-    banner.innerHTML = `
-      <div style="background:#f0faf3;border:1px solid #bfe6c8;border-radius:10px;padding:14px;margin-bottom:14px">
-        <div style="font-size:16px;margin-bottom:6px">✅ ${date} 已完成${ds} · 总用时 ${fmtTime(done.total_seconds||0)}</div>
-        <div class="status">${esc(modLine(m))}</div>
-        <div style="margin-top:10px">
-          <button class="btn" onclick="redoDrill('${date}')">重新练习</button>
-          <button class="btn secondary" onclick="showTab('stats')">查看统计</button>
-        </div>
-      </div>`;
-    document.getElementById("v-start").prepend(banner);
-  }catch(e){ /* 查询失败则正常开始流程 */ }
-}
-
-// ---------- 会话 ----------
-async function sbPost(table, body, prefer){
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
-    method:"POST", headers:{...SBH, "Prefer": prefer || "return=minimal"},
-    body: JSON.stringify(body)
-  });
-  if(!r.ok) throw new Error(table+" POST "+r.status);
-  return r;
-}
-async function sbPatch(table, query, body){
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
-    method:"PATCH", headers:{...SBH, "Prefer":"return=minimal"},
-    body: JSON.stringify(body)
-  });
-  if(!r.ok) throw new Error(table+" PATCH "+r.status);
-  return r;
-}
-
-async function startTraining(){
-  if(!drill) return;
-  sessionStart = Date.now();
-  document.getElementById("startStatus").textContent = "创建训练会话…";
-  try{
-    const r = await sbPost("drill_sessions", {drill_date: drill.date}, "return=representation");
-    const j = await r.json();
-    sessionId = j[0].id;
-    document.getElementById("startStatus").textContent = "";
-  }catch(e){
-    sbOk = false;
-    document.getElementById("startStatus").textContent = "⚠️ 云端会话创建失败，本次成绩仅本地显示";
-  }
-  // 步骤1 精听
-  document.getElementById("listenPlayer").src = drill.audio;
-  moduleStart = Date.now();
-  showView("v-listen");
-}
-document.getElementById("listenPlayer")?.addEventListener("play", ()=>{
-  const el = document.getElementById("listenPlays");
-  el.textContent = parseInt(el.textContent||"0")+1;
-});
-
-// ---------- 步骤2 听写 ----------
-function setDictMode(m){
-  dictMode = m;
-  document.getElementById("modeSenBtn").className = "btn" + (m==="sentence"?"":" secondary");
-  document.getElementById("modeKeyBtn").className = "btn" + (m==="keypoint"?"":" secondary");
-  document.getElementById("modePassBtn").className = "btn" + (m==="passage"?"":" secondary");
-  document.getElementById("senMode").style.display = m==="sentence" ? "block" : "none";
-  document.getElementById("keyMode").style.display = m==="keypoint" ? "block" : "none";
-  document.getElementById("passMode").style.display = m==="passage" ? "block" : "none";
-}
-function enterDictation(){
-  modStats.listening = {
-    seconds: Math.round((Date.now()-moduleStart)/1000),
-    plays: parseInt(document.getElementById("listenPlays").textContent||"0")
-  };
-  moduleStart = Date.now();
-  senIdx = 0; senResults = []; dictDone = false;
-  document.getElementById("toShadowBtn").disabled = true;
-  document.getElementById("senResult").innerHTML = "";
-  document.getElementById("passResult").innerHTML = "";
-  document.getElementById("dictStatus").textContent = "";
-  setDictMode("sentence");
-  loadSentence();
-  document.getElementById("passPlayer").src = drill.audio;
-  document.getElementById("keyPlayer").src = drill.audio;
-  buildKeyCards();
-  showView("v-dict");
-}
-function senAudio(i){
-  const s = drill.sentences[i];
-  return (s && s.audio) ? s.audio : drill.audio;
-}
-// 跟读分轨（2026-10-21：听写 B1、跟读 A2）：跟读页用 shadow_sentences，没有则回落听写句
-function shList(){
-  return (drill.shadow_sentences && drill.shadow_sentences.length) ? drill.shadow_sentences : drill.sentences;
-}
-function shAudio(i){
-  const s = shList()[i];
-  return (s && s.audio) ? s.audio : drill.audio;
-}
-function loadSentence(){
-  const s = drill.sentences[senIdx];
-  document.getElementById("senIdx").textContent = senIdx+1;
-  document.getElementById("senInput").value = "";
-  document.getElementById("senScore").textContent = "";
-  document.getElementById("senPlayer").src = senAudio(senIdx);
-  document.getElementById("senFallback").style.display = (s && s.audio) ? "none" : "block";
-  document.getElementById("senNextBtn").textContent = "判分";
-  senGraded = false;
-  senPlays = 0; senStart = Date.now();
-}
-document.getElementById("senPlayer")?.addEventListener("play", ()=>{ senPlays++; });
-
+let drills = [];
+let drill = null;
+let sessionId = null;
+let sessionStart = Date.now();
+let stepStart = Date.now();
+let sbOk = true;
+let curStep = "listen";
+let dictMode = "cloze";
+let senIdx = 0;
 let senGraded = false;
-async function nextSentence(){
-  if(senGraded){
-    // 第二段：用户看完错点，手动进下一句
+let senResults = [];
+let modStats = {};
+let listenDeck = null;
+let dictDeck = null;
+
+// 智能挖空状态
+let clozeModel = null;
+// 词块拼句状态
+let blocksModel = null;
+// 跟读状态（保留 0945 代次机制）
+let shRec = {};
+let refShadowAudio = null;
+
+function shList() {
+  return drill && drill.shadow_sentences && drill.shadow_sentences.length
+    ? drill.shadow_sentences
+    : (drill ? drill.sentences : []);
+}
+
+async function ensureSession() {
+  if (sessionId || !drill || !sbOk) return;
+  try {
+    const rows = await sbPost("drill_sessions", { drill_date: drill.date }, { prefer: "return=representation" });
+    if (rows && rows[0] && rows[0].id) sessionId = rows[0].id;
+  } catch {
+    sbOk = false;
+  }
+}
+
+// ---------- 步骤切换 ----------
+function goStep(step) {
+  const elapsed = Math.round((Date.now() - stepStart) / 1000);
+  if (curStep === "listen" && listenDeck) {
+    modStats.listening = { seconds: (modStats.listening?.seconds || 0) + elapsed, plays: listenDeck.getPlayCount() };
+    listenDeck.pause();
+  } else if (curStep === "dict" && dictDeck) {
+    dictDeck.pause();
+  }
+  curStep = step;
+  stepStart = Date.now();
+
+  ["listen", "dict", "shadowing", "done"].forEach((s) => {
+    const sec = document.getElementById("sec-" + s);
+    if (sec) sec.classList.toggle("hidden", s !== step);
+  });
+  document.querySelectorAll("#stepper .step-pill").forEach((b) => {
+    b.classList.toggle("active", b.dataset.step === step);
+  });
+
+  if (step === "dict") {
+    ensureSession();
+    loadDictSentence();
+  } else if (step === "shadowing") {
+    ensureSession();
+    renderShadowing();
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelectorAll("#stepper .step-pill").forEach((b) => {
+  b.onclick = () => goStep(b.dataset.step);
+});
+
+// ---------- 智能挖空生成器（优先挖过去式 -ed / 短语动词 / 介词 / 冠词） ----------
+const DISTRACTORS_POOL = {
+  ed: (w) => {
+    const out = [];
+    if (w.endsWith("ed") && w.length > 4) {
+      out.push(w.slice(0, -2), w.slice(0, -1), w.slice(0, -2) + "ing");
+    } else {
+      const map = { went: ["go", "gone"], took: ["take", "taken"], gave: ["give", "given"], wrote: ["write", "written"], left: ["leave", "leaving"], won: ["win", "winning"], told: ["tell", "telling"], made: ["make", "making"], felt: ["feel", "feeling"], saw: ["see", "seen"] };
+      if (map[w]) out.push(...map[w]);
+      else out.push(w + "s", w + "ing");
+    }
+    return out;
+  },
+  prep: () => ["in", "on", "at", "up", "down", "by", "for", "into", "out", "to"],
+  articles: () => ["a", "an", "the"],
+  s: (w) => [w.slice(0, -1), w + "ed"],
+  content: () => ["made", "took", "small", "early", "quick", "near"]
+};
+
+function buildCloze(sentenceText) {
+  const rawTokens = sentenceText.split(/(\s+)/);
+  const candidates = [];
+  rawTokens.forEach((tok, idx) => {
+    if (!/[A-Za-z]/.test(tok)) return;
+    const clean = tok.toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, "");
+    if (clean.length < 2) return;
+    const cat = wkClassify(clean);
+    let score = 1;
+    if (cat === "ed") score = 10;
+    else if (cat === "prep") score = 8;
+    else if (cat === "articles") score = 5;
+    else if (cat === "s") score = 6;
+    else if (clean.length >= 5) score = 7;
+    candidates.push({ idx, tok, clean, cat, score });
+  });
+
+  // 选 3 个间隔分布的最高价值靶词
+  candidates.sort((a, b) => b.score - a.score);
+  const chosen = [];
+  for (const c of candidates) {
+    if (chosen.length >= 3) break;
+    if (chosen.some((x) => Math.abs(x.idx - c.idx) <= 2)) continue;
+    chosen.push(c);
+  }
+  chosen.sort((a, b) => a.idx - b.idx);
+
+  const slots = chosen.map((c, slotIdx) => {
+    const m = c.tok.match(/^([^A-Za-z']*)([A-Za-z']+)([^A-Za-z']*)$/);
+    return {
+      slotIdx,
+      tokIdx: c.idx,
+      prefix: m ? m[1] : "",
+      answer: m ? m[2] : c.tok,
+      answerLower: c.clean,
+      suffix: m ? m[3] : "",
+      cat: c.cat,
+      picked: null
+    };
+  });
+
+  // 构造词块选项（3 个正确答案 + 3 个形态/词类干扰项）
+  const answerSet = new Set(slots.map((s) => s.answerLower));
+  const chips = slots.map((s, k) => ({ id: "a" + k, text: s.answer.toLowerCase(), used: false }));
+  const distCandidates = [];
+  for (const s of slots) {
+    const fn = DISTRACTORS_POOL[s.cat] || DISTRACTORS_POOL.content;
+    for (const d of fn(s.answerLower)) {
+      const cleanD = String(d || "").toLowerCase().trim();
+      if (cleanD && cleanD.length >= 1 && !answerSet.has(cleanD) && !distCandidates.includes(cleanD)) {
+        distCandidates.push(cleanD);
+      }
+    }
+  }
+  distCandidates.slice(0, Math.min(4, slots.length + 1)).forEach((d, k) => {
+    chips.push({ id: "d" + k, text: d, used: false });
+  });
+  // Fisher-Yates 洗牌
+  for (let i = chips.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [chips[i], chips[j]] = [chips[j], chips[i]];
+  }
+  return { rawTokens, slots, chips, activeSlot: 0 };
+}
+
+function renderClozeUI() {
+  if (!clozeModel) return;
+  const slotByTok = new Map(clozeModel.slots.map((s) => [s.tokIdx, s]));
+  const sentHtml = clozeModel.rawTokens
+    .map((tok, idx) => {
+      const sl = slotByTok.get(idx);
+      if (!sl) return esc(tok);
+      let cls = "cloze-slot";
+      if (senGraded) {
+        cls += sl.picked && sl.picked.text.toLowerCase() === sl.answerLower ? " right" : " wrong";
+      } else if (sl.picked) {
+        cls += " filled";
+      } else if (clozeModel.activeSlot === sl.slotIdx) {
+        cls += " active";
+      }
+      const label = sl.picked ? sl.picked.text : `空 ${sl.slotIdx + 1}`;
+      return `${esc(sl.prefix)}<button type="button" class="${cls}" data-slot="${sl.slotIdx}">${esc(label)}</button>${esc(sl.suffix)}`;
+    })
+    .join("");
+  document.getElementById("clozeSentence").innerHTML = sentHtml;
+
+  document.getElementById("clozeBank").innerHTML = clozeModel.chips
+    .map((ch) => `<button type="button" class="chip-word${ch.used ? " used" : ""}" data-chip="${ch.id}">${esc(ch.text)}</button>`)
+    .join("");
+
+  if (!senGraded) {
+    document.querySelectorAll("#clozeSentence .cloze-slot").forEach((btn) => {
+      btn.onclick = () => {
+        const si = Number(btn.dataset.slot);
+        const sl = clozeModel.slots[si];
+        if (sl.picked) {
+          sl.picked.used = false;
+          sl.picked = null;
+        }
+        clozeModel.activeSlot = si;
+        renderClozeUI();
+      };
+    });
+    document.querySelectorAll("#clozeBank .chip-word").forEach((btn) => {
+      btn.onclick = () => {
+        const ch = clozeModel.chips.find((x) => x.id === btn.dataset.chip);
+        if (!ch || ch.used) return;
+        let targetIdx = clozeModel.activeSlot;
+        if (targetIdx == null || !clozeModel.slots[targetIdx] || clozeModel.slots[targetIdx].picked) {
+          targetIdx = clozeModel.slots.findIndex((s) => !s.picked);
+        }
+        if (targetIdx < 0) return;
+        clozeModel.slots[targetIdx].picked = ch;
+        ch.used = true;
+        const nextEmpty = clozeModel.slots.findIndex((s) => !s.picked);
+        clozeModel.activeSlot = nextEmpty >= 0 ? nextEmpty : targetIdx;
+        renderClozeUI();
+      };
+    });
+  }
+}
+
+// ---------- 词块拼句生成器 ----------
+function buildBlocks(sentenceText) {
+  const words = sentenceText.trim().split(/\s+/);
+  const chunks = [];
+  for (let i = 0; i < words.length; ) {
+    const step = words.length - i <= 3 ? words.length - i : (i % 2 === 0 ? 2 : 3);
+    chunks.push({ id: "b" + chunks.length, text: words.slice(i, i + step).join(" "), used: false });
+    i += step;
+  }
+  const bank = chunks.slice();
+  for (let i = bank.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [bank[i], bank[j]] = [bank[j], bank[i]];
+  }
+  return { bank, picked: [] };
+}
+
+function renderBlocksUI() {
+  if (!blocksModel) return;
+  const ansBox = document.getElementById("blocksAnswer");
+  ansBox.innerHTML = blocksModel.picked.length
+    ? blocksModel.picked.map((b, idx) => `<button type="button" class="chip-word" data-unpick="${idx}" style="margin:3px">${esc(b.text)}</button>`).join("")
+    : `<span class="muted">点下方词块，按听到的顺序拼出完整句子…</span>`;
+  document.getElementById("blocksBank").innerHTML = blocksModel.bank
+    .map((b) => `<button type="button" class="chip-word${b.used ? " used" : ""}" data-bid="${b.id}">${esc(b.text)}</button>`)
+    .join("");
+  if (!senGraded) {
+    ansBox.querySelectorAll("[data-unpick]").forEach((btn) => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.unpick);
+        const item = blocksModel.picked.splice(idx, 1)[0];
+        if (item) item.used = false;
+        renderBlocksUI();
+      };
+    });
+    document.querySelectorAll("#blocksBank [data-bid]").forEach((btn) => {
+      btn.onclick = () => {
+        const item = blocksModel.bank.find((x) => x.id === btn.dataset.bid);
+        if (!item || item.used) return;
+        item.used = true;
+        blocksModel.picked.push(item);
+        renderBlocksUI();
+      };
+    });
+  }
+}
+
+// ---------- 加载当前听写句 ----------
+function setDictMode(m) {
+  dictMode = m;
+  document.querySelectorAll("#dictModeRow button").forEach((b) => {
+    b.className = `btn sm${b.dataset.m === m ? "" : " secondary"}`;
+  });
+  ["cloze", "blocks", "sentence", "keypoint"].forEach((k) => {
+    document.getElementById("mode-" + k).classList.toggle("hidden", k !== m);
+  });
+  if (m === "keypoint") {
+    dictDeck.setSource(drill.audio, { resetCount: true });
+    buildKeyCards();
+  } else {
+    loadDictSentence();
+  }
+}
+
+document.querySelectorAll("#dictModeRow button").forEach((b) => {
+  b.onclick = () => setDictMode(b.dataset.m);
+});
+
+function loadDictSentence() {
+  if (!drill || !drill.sentences || !drill.sentences.length) return;
+  const s = drill.sentences[senIdx];
+  senGraded = false;
+  document.getElementById("senCounter").textContent = `第 ${senIdx + 1} / ${drill.sentences.length} 句`;
+  dictDeck.setSource(s.audio || drill.audio, { resetCount: true });
+  const hint = s.hint_cn ? `💡 关键提示：${s.hint_cn}` : "听音频完成本句";
+
+  if (dictMode === "cloze") {
+    document.getElementById("clozeHint").textContent = hint;
+    document.getElementById("clozeResult").innerHTML = "";
+    document.getElementById("btnClozeAction").textContent = "判分";
+    clozeModel = buildCloze(s.text);
+    renderClozeUI();
+  } else if (dictMode === "blocks") {
+    document.getElementById("blocksHint").textContent = hint;
+    document.getElementById("blocksResult").innerHTML = "";
+    document.getElementById("btnBlocksAction").textContent = "判分";
+    blocksModel = buildBlocks(s.text);
+    renderBlocksUI();
+  } else if (dictMode === "sentence") {
+    document.getElementById("senHint").textContent = hint;
+    document.getElementById("senInput").value = "";
     document.getElementById("senResult").innerHTML = "";
-    senGraded = false;
-    if(senIdx < drill.sentences.length-1){ senIdx++; loadSentence(); }
-    else finishDictation();
+    document.getElementById("btnSenAction").textContent = "判分";
+  }
+}
+
+async function saveDictationResult(idx, expected, actual, scored) {
+  senResults.push({ idx, expected, actual, score: scored.score, mistakes: scored.mistakes });
+  // 把每个错词加入跨模块错词本（SRS 立即生效！）
+  for (const m of (scored.mistakes || []).slice(0, 4)) {
+    if (m.expected && !m.expected.startsWith("(")) {
+      addWordToSrs({ term: m.expected, context_en: expected, source: "listening_mistake" }).catch(() => {});
+    }
+  }
+  if (sbOk && sessionId) {
+    try {
+      await sbPost("sentence_dictations", {
+        session_id: sessionId,
+        drill_date: drill.date,
+        sentence_idx: idx,
+        expected,
+        actual,
+        score: scored.score,
+        mistakes: scored.mistakes,
+        plays: dictDeck ? dictDeck.getPlayCount() : 1,
+        seconds: Math.max(5, Math.round((Date.now() - stepStart) / 1000))
+      });
+    } catch {
+      sbOk = false;
+    }
+  }
+}
+
+async function finishDictationStep() {
+  const avg = senResults.length
+    ? Math.round(senResults.reduce((a, b) => a + b.score, 0) / senResults.length)
+    : 100;
+  const elapsed = Math.max(15, Math.round((Date.now() - stepStart) / 1000));
+  modStats.dictation = { seconds: elapsed, mode: dictMode, score: avg };
+  document.querySelector('#stepper [data-step="dict"]').classList.add("done");
+
+  if (isQuickMode) {
+    // 3 分钟保底模式：听完 3 句直接完成今日打卡！
+    await recordDailyCheckin({
+      mode: "quick_3min",
+      activity: `listening_${dictMode}`,
+      seconds: elapsed,
+      score: avg
+    });
+    if (sbOk && sessionId) {
+      try {
+        await sbPatch("drill_sessions", `id=eq.${sessionId}`, {
+          finished_at: new Date().toISOString(),
+          total_seconds: Math.round((Date.now() - sessionStart) / 1000),
+          modules: modStats
+        });
+      } catch {}
+    }
+    showDoneSummary(true);
+    return;
+  }
+
+  const box = document.getElementById("dictSummaryBox");
+  box.classList.remove("hidden");
+  box.innerHTML = `
+    <div style="font-weight:700;font-size:1rem">✅ 听写完成 · 平均 ${avg} 分</div>
+    <p style="margin:4px 0 10px;font-size:.86rem">错词已自动收入你的错词复习本。可以继续 2 分钟跟读，或直接完成打卡。</p>
+    <div class="btn-row">
+      <button type="button" class="btn" id="btnGoShadow">下一步：跟读与 A/B 对比 →</button>
+      <button type="button" class="btn secondary" id="btnQuickFinish">先打卡收工</button>
+    </div>`;
+  document.getElementById("btnGoShadow").onclick = () => goStep("shadowing");
+  document.getElementById("btnQuickFinish").onclick = () => finishAllTraining();
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function advanceOrFinish() {
+  if (senIdx < drill.sentences.length - 1) {
+    senIdx++;
+    loadDictSentence();
+  } else {
+    finishDictationStep();
+  }
+}
+
+function renderGradeFeedback(targetId, scored, expected) {
+  const mistHtml = scored.mistakes.length
+    ? `<ul class="mistake-ul">${scored.mistakes.slice(0, 6).map((m) => `<li>应为 <b>${esc(m.expected)}</b>，你选/写 <b>${esc(m.actual)}</b></li>`).join("")}</ul>`
+    : `<div class="badge ok" style="margin-top:8px">🎉 本句全对！</div>`;
+  document.getElementById(targetId).innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b>本句得分：${scored.score} 分</b>
+      <span class="muted" style="font-size:.8rem">看清错点再进下一句</span>
+    </div>
+    <div class="diff-box">${scored.html}</div>
+    ${mistHtml}`;
+}
+
+// 模式 A 判分
+document.getElementById("btnClozeAction").onclick = async () => {
+  if (senGraded) {
+    advanceOrFinish();
+    return;
+  }
+  const unfilled = clozeModel.slots.filter((s) => !s.picked);
+  if (unfilled.length) {
+    showToast(`还有 ${unfilled.length} 个空没选词`);
     return;
   }
   const s = drill.sentences[senIdx];
-  const actual = document.getElementById("senInput").value.trim();
-  if(!actual){ alert("先写下你听到的内容"); return; }
-  const r = scoreText(s.text, actual);
-  const seconds = Math.round((Date.now()-senStart)/1000);
-  senResults.push({idx: senIdx, expected: s.text, actual, score: r.score, mistakes: r.mistakes, plays: senPlays, seconds});
-  document.getElementById("senScore").textContent = r.score + " 分";
-  document.getElementById("senResult").innerHTML =
-    `<div class="diff">${r.html}</div>` +
-    (r.mistakes.length ? `<ul class="mistake-list">${r.mistakes.slice(0,8).map(m=>`<li>应为 <b>${esc(m.expected)}</b>，你写 <b>${esc(m.actual)}</b></li>`).join("")}</ul>` : `<div class="status">🎉 全对</div>`);
-  // 写库（逐句实时保存，失败不阻塞）
-  if(sbOk && sessionId){
-    try{
-      await sbPost("sentence_dictations", {
-        session_id: sessionId, drill_date: drill.date, sentence_idx: senIdx,
-        expected: s.text, actual, score: r.score, mistakes: r.mistakes, plays: senPlays, seconds
-      });
-    }catch(e){ sbOk = false; }
-  }
-  // 判分完成：停在本句等用户看完错点，按钮变"下一句"，不自动跳转
+  const slotByTok = new Map(clozeModel.slots.map((sl) => [sl.tokIdx, sl]));
+  const built = clozeModel.rawTokens
+    .map((tok, idx) => {
+      const sl = slotByTok.get(idx);
+      return sl ? `${sl.prefix}${sl.picked.text}${sl.suffix}` : tok;
+    })
+    .join("");
+  const scored = scoreText(s.text, built);
   senGraded = true;
-  document.getElementById("senNextBtn").textContent = senIdx === drill.sentences.length-1 ? "完成听写 ✅" : "下一句 →";
-  document.getElementById("senResult").scrollIntoView({behavior:"smooth", block:"nearest"});
+  renderClozeUI();
+  renderGradeFeedback("clozeResult", scored, s.text);
+  await saveDictationResult(senIdx, s.text, built, scored);
+  document.getElementById("btnClozeAction").textContent =
+    senIdx === drill.sentences.length - 1
+      ? (isQuickMode ? "✅ 完成 3 分钟保底打卡" : "✅ 完成听写")
+      : "下一句 →";
+};
+
+// 模式 B 词块拼句判分
+document.getElementById("btnBlocksReset").onclick = () => {
+  if (!blocksModel || senGraded) return;
+  blocksModel.bank.forEach((b) => (b.used = false));
+  blocksModel.picked = [];
+  renderBlocksUI();
+};
+document.getElementById("btnBlocksAction").onclick = async () => {
+  if (senGraded) {
+    advanceOrFinish();
+    return;
+  }
+  if (!blocksModel.picked.length) {
+    showToast("请先点词块拼出句子");
+    return;
+  }
+  const s = drill.sentences[senIdx];
+  const actual = blocksModel.picked.map((b) => b.text).join(" ");
+  const scored = scoreText(s.text, actual);
+  senGraded = true;
+  renderGradeFeedback("blocksResult", scored, s.text);
+  await saveDictationResult(senIdx, s.text, actual, scored);
+  document.getElementById("btnBlocksAction").textContent =
+    senIdx === drill.sentences.length - 1 ? "✅ 完成听写" : "下一句 →";
+};
+
+// 模式 C 逐句手写判分
+document.getElementById("btnSenAction").onclick = async () => {
+  if (senGraded) {
+    advanceOrFinish();
+    return;
+  }
+  const actual = document.getElementById("senInput").value.trim();
+  if (!actual) {
+    showToast("先写下你听到的英文");
+    return;
+  }
+  const s = drill.sentences[senIdx];
+  const scored = scoreText(s.text, actual);
+  senGraded = true;
+  renderGradeFeedback("senResult", scored, s.text);
+  await saveDictationResult(senIdx, s.text, actual, scored);
+  document.getElementById("btnSenAction").textContent =
+    senIdx === drill.sentences.length - 1 ? "✅ 完成听写" : "下一句 →";
+};
+
+// 模式 D 全文找重点
+function buildKeyCards() {
+  document.getElementById("keyCards").innerHTML = drill.sentences
+    .map(
+      (s, i) => `
+      <div class="card soft" style="padding:12px;margin-bottom:10px">
+        <div class="badge blue">重点 ${i + 1}</div>
+        <div style="font-weight:700;margin:6px 0">${esc(s.hint_cn || "听写对应句子")}</div>
+        <textarea class="input" id="keyInput${i}" rows="2" placeholder="写出听到的完整英文句…"></textarea>
+        <div id="keyRes${i}" style="margin-top:8px"></div>
+      </div>`
+    )
+    .join("");
 }
 
-async function checkPassage(){
-  const userText = document.getElementById("passInput").value.trim();
-  if(!userText){ alert("先写下你听到的内容"); return; }
-  const r = scoreText(drill.passage, userText);
-  document.getElementById("passResult").innerHTML =
-    `<div class="score-big">${r.score} 分</div><div class="diff">${r.html}</div>` +
-    `<ul class="mistake-list">${r.mistakes.slice(0,20).map(m=>`<li>应为 <b>${esc(m.expected)}</b>，你写 <b>${esc(m.actual)}</b></li>`).join("")}` +
-    (r.mistakes.length>20?`<li>…等共 ${r.mistakes.length} 处</li>`:"") + `</ul>`;
-  // 兼容旧表 dictation_practice（晨练读错题用）
-  const st = document.getElementById("dictStatus");
-  if(sbOk){
-    st.textContent = "保存中…";
-    try{
-      await sbPost("dictation_practice", {drill_date: drill.date, user_text: userText, score: r.score, mistakes: r.mistakes});
-      st.textContent = "✅ 已保存";
-    }catch(e){ sbOk=false; st.textContent = "⚠️ 保存失败，成绩已显示"; }
-  }
-  // 整篇模式也按"一句"记入 sentence_dictations（idx=-1 标记整篇）
-  if(sbOk && sessionId){
-    try{
-      await sbPost("sentence_dictations", {
-        session_id: sessionId, drill_date: drill.date, sentence_idx: -1,
-        expected: drill.passage, actual: userText, score: r.score, mistakes: r.mistakes, plays: 0,
-        seconds: Math.round((Date.now()-moduleStart)/1000)
-      });
-    }catch(e){ sbOk=false; }
-  }
-  senResults.push({idx:-1, expected:drill.passage, actual:userText, score:r.score, mistakes:r.mistakes, plays:0, seconds:0});
-  finishDictation();
-}
-function toggleAnswer(){
-  const c = document.getElementById("answerCard");
-  c.style.display = c.style.display === "none" ? "block" : "none";
-}
-// ---------- 全文找重点 ----------
-function buildKeyCards(){
-  document.getElementById("keyCards").innerHTML = drill.sentences.map((s,i)=>`
-    <div class="card" style="padding:14px;margin:12px 0;background:#f8fafc">
-      <div class="step-badge">重点 ${i+1}</div>
-      <div style="font-size:15px;margin:6px 0 8px;color:#2b6cb0"><b>${esc(s.hint_cn || "（暂无提示）")}</b></div>
-      <textarea id="keyInput${i}" placeholder="听到这段重点对应的英文句子，写在这里…"></textarea>
-      <div class="sen-result" id="keyRes${i}"></div>
-    </div>`).join("");
-}
-async function checkKeypoint(){
-  const perSec = Math.round((Date.now()-moduleStart)/1000);
-  let allFilled = true;
+document.getElementById("btnKeyCheck").onclick = async () => {
   senResults = [];
-  for(let i=0;i<drill.sentences.length;i++){
+  for (let i = 0; i < drill.sentences.length; i++) {
+    const actual = (document.getElementById("keyInput" + i).value || "").trim();
+    if (!actual) {
+      showToast(`重点 ${i + 1} 还没填完`);
+      return;
+    }
     const s = drill.sentences[i];
-    const actual = (document.getElementById("keyInput"+i).value||"").trim();
-    if(!actual){ allFilled = false; continue; }
-    const r = scoreText(s.text, actual);
-    senResults.push({idx:i, expected:s.text, actual, score:r.score, mistakes:r.mistakes, plays:0, seconds:perSec});
-    document.getElementById("keyRes"+i).innerHTML =
-      `<div class="status">得分 <b>${r.score} 分</b></div><div class="diff">${r.html}</div>` +
-      (r.mistakes.length ? `<ul class="mistake-list">${r.mistakes.slice(0,8).map(m=>`<li>应为 <b>${esc(m.expected)}</b>，你写 <b>${esc(m.actual)}</b></li>`).join("")}</ul>` : `<div class="status">🎉 全对</div>`);
-    // 写库（复用 sentence_dictations，sentence_idx=0/1/2）
-    if(sbOk && sessionId){
-      try{
-        await sbPost("sentence_dictations", {
-          session_id: sessionId, drill_date: drill.date, sentence_idx: i,
-          expected: s.text, actual, score: r.score, mistakes: r.mistakes, plays: 0, seconds: perSec
-        });
-      }catch(e){ sbOk = false; }
-    }
+    const scored = scoreText(s.text, actual);
+    renderGradeFeedback("keyRes" + i, scored, s.text);
+    await saveDictationResult(i, s.text, actual, scored);
   }
-  if(!allFilled){
-    document.getElementById("dictStatus").textContent = "⚠️ 还有重点没写完，写完再对答案";
-    return;
-  }
-  finishDictation();
-}
-function finishDictation(){
-  if(dictDone) return; dictDone = true;
-  const avg = senResults.length ? Math.round(senResults.reduce((a,b)=>a+b.score,0)/senResults.length) : 0;
-  modStats.dictation = {seconds: Math.round((Date.now()-moduleStart)/1000), mode: dictMode, score: avg};
-  document.getElementById("toShadowBtn").disabled = false;
-  document.getElementById("dictStatus").textContent = `听写完成，平均 ${avg} 分 →`;
-  document.getElementById("toShadowBtn").scrollIntoView({behavior:"smooth"});
-}
+  finishDictationStep();
+};
 
-// ---------- 步骤3 跟读 ----------
-// ---------- 步骤3 跟读（含录音打分） ----------
-const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-const canSR = !!(window.webkitSpeechRecognition || window.SpeechRecognition);
-let shRec = {};  // idx -> {recorder,recognition,stream,recording,transcribed,result}
-function enterShadowing(){
-  // 再进跟读页时放掉上一次的麦克风，避免 iOS 音频会话一直被占着
-  Object.keys(shRec).forEach(k => {
-    const prev = shRec[k];
-    if(!prev) return;
-    prev.finalized = true;
-    prev.recording = false;
-    prev.starting = false;
-    try{ prev.recognition && prev.recognition.abort && prev.recognition.abort(); }catch(e){}
-    releaseOwnedStream(prev);
-    try{ if(prev.recorder && prev.recorder.state === "recording") prev.recorder.stop(); }catch(e){}
-  });
-  moduleStart = Date.now();
-  shRec = {};
-  const list = document.getElementById("shadowList");
-  const noMic = !canRec;               // 按钮只看 MediaRecorder，不再绑定语音识别
-  const isIOS = isIOSDevice();
-  const iosNoSR = canRec && (!canSR || isIOS);  // iPhone：转写不可用或不可靠，只保证录音
-  list.innerHTML = shList().map((s,i)=>`
-    <div class="shadow-rec" id="shRec${i}">
-      <div class="shadow-item">
-        <span class="idx">${i+1}</span>
-        <span class="txt">${esc(s.text)}</span>
-        <button class="btn small" onclick="playShadow(${i})">▶ 播放</button>
-        <button class="btn small ghost" id="recBtn${i}" onclick="toggleRec(${i})" ${noMic?"disabled":""}>🎤 录音</button>
-      </div>
-      ${noMic?'<div class="status">⚠️ 当前浏览器不支持录音（无麦克风权限或不支持 MediaRecorder）</div>':""}
-      ${iosNoSR?'<div class="status">📱 iPhone 录完点「发送给 Muse 点评」：服务端转写文字 + 自动打分（约 1–3 分钟），不用电脑</div>':""}
-      <div class="rec-result" id="recRes${i}" style="display:none"></div>
-      <div class="rec-actions" id="recAct${i}" style="display:none">
-        <button class="btn small" onclick="submitShadowScore(${i})">提交打分</button>
-        <button class="btn small ghost" id="replayBtn${i}" onclick="replayRec(${i})" style="display:none">▶ 回放我的录音</button>
-        <button class="btn small ghost" onclick="toggleRec(${i})">🔁 重新录制</button>
-        <button class="btn small secondary" id="sendBtn${i}" onclick="sendToMuse(${i})" disabled>发送给 Muse 点评</button>
-        <div class="status" id="uploadMsg${i}" style="margin-top:4px"></div>
-      </div>
-      <div class="sen-result" id="shadowScore${i}"></div>
-    </div>`).join("");
-  showView("v-shadow");
-  restoreShadowResults();
-}
-// 结果恢复：转写结果以云端为准。进跟读页/切回前台时拉回已转写的提交渲染出来，
-// 不依赖页面内轮询在手机 webview 里存活数分钟（2026-10-21 结构修复：切走/锁屏/重进都不丢结果）
-async function restoreShadowResults(){
-  if(!drill || !sbOk) return;
-  let rows = [];
-  try{
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/shadowing_submissions?drill_date=eq.${encodeURIComponent(drill.date)}&select=id,sentence_idx,transcribed,score,created_at,audio_url&order=created_at.desc&limit=30`, {headers: SBH});
-    rows = await r.json();
-  }catch(e){ return; }
-  if(!Array.isArray(rows)) return;
-  const seen = {};
-  for(const row of rows){
-    const i = row.sentence_idx;
-    if(seen[i]) continue;
-    const _t = (row.transcribed || "").trim();
-    if(!_t || _t === "__working__"){   // 转写中/待转写的行不挡旧结果：跳过，往下找上一条可展示的
-      const _box = document.getElementById("shadowScore"+i);
-      if(_box && !_box.innerHTML) _box.innerHTML = '<div class="status">☁️ 转写进行中，完成后自动显示</div>';
-      continue;
-    }
-    seen[i] = true;   // 每句只取最新一条可展示的
-    const act = document.getElementById("recAct"+i);
-    if(!act) continue;                       // 跟读页还没渲染
-    const st = shRec[i] || (shRec[i] = {recording:false, transcribed:""});
-    if(st.recording || st.restoredRowId === row.id || st.audioBlob) continue;   // 刚录的新录音优先于旧云端行
-    const t = (row.transcribed || "").trim();
-    if(t && t !== "__working__" && t !== "__failed_empty__"){
-      if(st.transcribed) continue;           // 本次会话已有实时结果，不覆盖
-      st.transcribed = t; st.restoredRowId = row.id;
-      if(row.audio_url) st.audio_url = row.audio_url;   // 恢复的句子也能回放云端录音
-      act.style.display = "block";
-      const res = document.getElementById("recRes"+i);
-      res.style.display = "block";
-      res.innerHTML = `识别结果（服务端转写）：${esc(t)}`;
-      const rb = document.getElementById("replayBtn"+i);
-      if(rb && row.id) rb.style.display = "";
-      submitShadowScore(i);
-      const sb = document.getElementById("sendBtn"+i);
-      if(sb){ sb.disabled = true; sb.textContent = "已发送 ✅"; }
-    } else if(t === "__failed_empty__" && !st.transcribed){
-      st.restoredRowId = row.id;
-      act.style.display = "block";
-      const box = document.getElementById("shadowScore"+i);
-      if(box && !box.innerHTML) box.innerHTML = '<div class="status">⚠️ 上次录音没有人声，请重录后再发送</div>';
-    }
-  }
-}
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) restoreShadowResults(); });
-
-// ---------- 录音护栏（2026-10-21 iPhone：约 0.51 秒、无人声，仍被当成成功上传） ----------
-// 根因在本页，不在 Whisper：1) recorder.stop() 同一拍里停掉音轨，Safari 往往只剩半秒；
-// 2) iOS 的 webkitSpeechRecognition 会抢走麦克风；3) start(250) 在会话被打断时只留下约两片；
-// 4) 非 0 字节的短/静音文件以前照样上传。太短或没人声一律不上传，提示请重录。
-const REC_MIN_SEC = 0.8;
-const REC_SILENCE_RMS = 0.004;
-const REC_SILENCE_PEAK = 0.02;
-const REC_MIN_BYTES = 800;
-const REC_STOP_GUARD_MS = 500;
-const REC_ARM_MS = 1500;
-const REC_SETTLE_MS = 250;
-const REC_FLUSH_MS = 100;
-
-function isIOSDevice(){
-  const ua = navigator.userAgent || "";
-  if(/iPhone|iPad|iPod/i.test(ua)) return true;
-  // iPadOS 13+ 桌面 UA 仍是同一套 WebKit 音频会话
-  return navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
-}
-function releaseOwnedStream(st, stream){
-  const target = stream || (st && st.stream);
-  if(st && target && st.stream === target) st.stream = null;
-  try{ target && target.getTracks().forEach(t => { try{ t.stop(); }catch(e){} }); }catch(e){}
-}
-function pausePageAudio(){
-  // 先停播放再开麦：播放中的音频元素会把 iOS 音频会话打乱（耳机嗒嗒声、点录音串上一句）
-  try{ document.querySelectorAll("audio").forEach(a => { try{ a.pause(); }catch(e){} }); }catch(e){}
-  try{
-    const rp = document.getElementById("recPlayer");
-    if(rp){ rp.pause(); rp.removeAttribute("src"); rp.load(); }
-  }catch(e){}
-  try{ if(shadowAudio) shadowAudio.pause(); }catch(e){}
-}
-function waitForAudibleTrack(track){
-  return new Promise(resolve => {
-    if(!track || track.readyState === "ended"){ resolve(false); return; }
-    let done = false;
-    const finish = (ok) => {
-      if(done) return;
-      done = true;
-      try{ track.removeEventListener("unmute", onUnmute); }catch(e){}
-      try{ track.removeEventListener("ended", onEnded); }catch(e){}
-      clearTimeout(timer);
-      resolve(ok);
-    };
-    const onUnmute = () => { if(track.readyState === "live" && !track.muted) finish(true); };
-    const onEnded = () => finish(false);
-    track.addEventListener("unmute", onUnmute);
-    track.addEventListener("ended", onEnded);
-    const timer = setTimeout(() => finish(track.readyState === "live"), REC_ARM_MS);
-    if(track.readyState === "live" && !track.muted) finish(true);
-  });
-}
-function judgeRecSample(sample){
-  const wall = Number(sample.wallSec) || 0;
-  const bytes = sample.byteSize || 0;
-  if(!bytes) return {ok:false, reason:"empty", sec: wall, rms: null};
-  const durOk = !!(sample.decoded && isFinite(sample.duration) && sample.duration > 0);
-  if(durOk){
-    const sec = sample.duration;
-    if(sec < REC_MIN_SEC) return {ok:false, reason:"short", sec, rms: sample.rms == null ? null : sample.rms};
-    // 按了好几秒，文件却不到 1 秒：会话中途断了，不要当成功
-    if(wall >= 2 && sec < wall * 0.5 && sec < 1) return {ok:false, reason:"short", sec, rms: sample.rms == null ? null : sample.rms};
-    if(sample.energyKnown !== false){
-      const rms = sample.rms || 0;
-      const peak = sample.peak || 0;
-      if(rms < REC_SILENCE_RMS && peak < REC_SILENCE_PEAK)
-        return {ok:false, reason:"silent", sec, rms};
-    }
-    return {ok:true, reason:"", sec, rms: sample.rms == null ? null : sample.rms};
-  }
-  if(wall < REC_MIN_SEC) return {ok:false, reason:"short", sec: wall, rms: null};
-  if(bytes < REC_MIN_BYTES) return {ok:false, reason:"empty", sec: wall, rms: null};
-  return {ok:true, reason:"", sec: wall, rms: null};
-}
-function retryMsg(info){
-  const sec = (info && isFinite(info.sec)) ? info.sec.toFixed(1) : "";
-  if(info && info.reason === "silent")
-    return '<span style="color:#c00">⚠️ 这次几乎没有人声' + (sec ? "（" + sec + " 秒）" : "") + "，请重录</span>";
-  if(info && info.reason === "short")
-    return '<span style="color:#c00">⚠️ 录音太短' + (sec ? "（只有 " + sec + " 秒）" : "") + "，没有可用的人声，请重录</span>";
-  if(info && info.reason === "unready")
-    return '<span style="color:#c00">⚠️ 麦克风还没准备好，请重录</span>';
-  return '<span style="color:#c00">⚠️ 没采到声音，请重录</span>';
-}
-function mp4DurationSeconds(buf){
-  // iOS 录音是 audio/mp4。decodeAudioData 失败时仍要读出容器时长，
-  // 否则「按了好几秒、文件只有 0.51 秒」会因为墙钟很长而被放过。
-  try{
-    const view = new DataView(buf);
-    const bytes = new Uint8Array(buf);
-    const scan = (start, end) => {
-      let off = start;
-      while(off + 8 <= end){
-        let size = view.getUint32(off);
-        const type = String.fromCharCode(bytes[off+4], bytes[off+5], bytes[off+6], bytes[off+7]);
-        let header = 8;
-        if(size === 1){
-          if(off + 16 > end) return null;
-          size = view.getUint32(off+8) * 4294967296 + view.getUint32(off+12);
-          header = 16;
-        } else if(size === 0) size = end - off;
-        if(size < header || off + size > end) return null;
-        if(type === "moov" || type === "trak" || type === "mdia"){
-          const found = scan(off + header, off + size);
-          if(found) return found;
-        } else if(type === "mvhd" || type === "mdhd"){
-          const base = off + header;
-          const ver = bytes[base];
-          let timescale = 0, duration = 0;
-          if(ver === 1){
-            if(base + 32 > end) return null;
-            timescale = view.getUint32(base + 20);
-            duration = view.getUint32(base + 24) * 4294967296 + view.getUint32(base + 28);
-          } else {
-            if(base + 20 > end) return null;
-            timescale = view.getUint32(base + 12);
-            duration = view.getUint32(base + 16);
-          }
-          if(timescale > 0 && duration > 0) return duration / timescale;
-        }
-        off += size;
-      }
-      return null;
-    };
-    return scan(0, bytes.length);
-  }catch(e){ return null; }
-}
-async function decodeRecBuffer(copy){
-  let ctx;
-  try{ ctx = new OfflineAudioContext(1, 1, 16000); }
-  catch(e){
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if(!Ctx) throw e;
-    ctx = new Ctx();
-  }
-  try{ return await ctx.decodeAudioData(copy); }
-  finally{ if(ctx && ctx.close){ try{ await ctx.close(); }catch(e){} } }
-}
-function elementDuration(blob){
-  return new Promise(resolve => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("audio");
-    a.preload = "metadata";
-    a.muted = true;
-    a.volume = 0;
-    let done = false;
-    const finish = (sec) => {
-      if(done) return;
-      done = true;
-      clearTimeout(timer);
-      try{ URL.revokeObjectURL(url); }catch(e){}
-      try{ a.removeAttribute("src"); a.load(); }catch(e){}
-      resolve(sec);
-    };
-    const timer = setTimeout(() => finish(NaN), 1500);
-    a.onerror = () => finish(NaN);
-    a.onloadedmetadata = () => {
-      if(isFinite(a.duration) && a.duration > 0){ finish(a.duration); return; }
-      const onTime = () => {
-        a.removeEventListener("timeupdate", onTime);
-        finish(isFinite(a.duration) ? a.duration : NaN);
-      };
-      a.addEventListener("timeupdate", onTime);
-      try{ a.currentTime = 1e101; }catch(e){ finish(NaN); }
-    };
-    a.src = url;
-  });
-}
-async function inspectRecBlob(blob, wallSec){
-  const wall = wallSec || 0;
-  const byteSize = blob && blob.size ? blob.size : 0;
-  if(!byteSize) return judgeRecSample({decoded:false, wallSec:wall, byteSize:0});
-  let raw = null;
-  try{ raw = await blob.arrayBuffer(); }catch(e){ raw = null; }
-  if(raw){
-    try{
-      const audioBuf = await decodeRecBuffer(raw.slice(0));
-      const ch = audioBuf.getChannelData(0);
-      const step = Math.max(1, Math.floor(ch.length / 8000));
-      let sum = 0, n = 0, peak = 0;
-      for(let p = 0; p < ch.length; p += step){
-        const v = ch[p];
-        const mag = v < 0 ? -v : v;
-        if(mag > peak) peak = mag;
-        sum += v * v;
-        n++;
-      }
-      return judgeRecSample({
-        decoded:true, duration: audioBuf.duration, rms: n ? Math.sqrt(sum / n) : 0,
-        peak, wallSec: wall, byteSize, energyKnown: true
-      });
-    }catch(e){}
-    const mp4 = mp4DurationSeconds(raw);
-    if(isFinite(mp4) && mp4 > 0)
-      return judgeRecSample({decoded:true, duration:mp4, wallSec:wall, byteSize, energyKnown:false});
-  }
-  let sec = NaN;
-  try{ sec = await elementDuration(blob); }catch(e){}
-  if(isFinite(sec) && sec > 0)
-    return judgeRecSample({decoded:true, duration:sec, wallSec:wall, byteSize, energyKnown:false});
-  return judgeRecSample({decoded:false, wallSec:wall, byteSize});
-}
-function markRecFailed(i, html, gen, owner){
-  const st = owner || shRec[i];
-  if(st && gen != null && (st.gen !== gen || shRec[i] !== st)) return;
-  if(st){
-    st.audioBlob = null;
-    st.clipOk = false;
-    st.recording = false;
-    st.starting = false;
-    st.finalized = true;
-    if(st.audioUrl){ try{ URL.revokeObjectURL(st.audioUrl); }catch(e){} st.audioUrl = null; }
-  }
-  const res = document.getElementById("recRes"+i);
-  if(res){ res.style.display = "block"; res.innerHTML = html; }
-  const act = document.getElementById("recAct"+i);
-  if(act) act.style.display = "none";
-  const btn = document.getElementById("recBtn"+i);
-  if(btn){ btn.disabled = false; btn.textContent = "🎤 录音"; btn.classList.remove("rec-on"); }
-  const sb = document.getElementById("sendBtn"+i);
-  if(sb) sb.disabled = true;
-}
-async function finalizeRec(i, gen, chunks, mime, owner){
-  const st = owner;
-  if(!st || st.gen !== gen || st.finalized || shRec[i] !== st) return;
-  st.finalized = true;
-  st.recording = false;
-  st.starting = false;
-  const wall = st.wallSec || (st.recStart ? (Date.now() - st.recStart) / 1000 : 0);
-  let blob;
-  try{ blob = new Blob(chunks || [], {type: mime || "audio/webm"}); }
-  catch(e){ blob = new Blob([]); }
-  let info;
-  try{ info = await inspectRecBlob(blob, wall); }
-  catch(e){ info = {ok:false, reason:"empty", sec: wall}; }
-  if(shRec[i] !== st || st.gen !== gen) return;
-  if(!info.ok || !blob.size){
-    markRecFailed(i, retryMsg(info), gen, st);
-    return;
-  }
-  st.audioBlob = blob;
-  st.clipOk = true;
-  if(st.audioUrl){ try{ URL.revokeObjectURL(st.audioUrl); }catch(e){} }
-  st.audioUrl = URL.createObjectURL(blob);
-  const rb = document.getElementById("replayBtn"+i);
-  if(rb) rb.style.display = "";
-  const btn = document.getElementById("recBtn"+i);
-  if(btn){ btn.disabled = false; btn.textContent = "🎤 录音"; btn.classList.remove("rec-on"); }
-  st.transcribed = (st.transcribed || "").trim();
-  const res = document.getElementById("recRes"+i);
-  if(res){
-    res.style.display = "block";
-    res.innerHTML = st.transcribed
-      ? `识别结果：${esc(st.transcribed)}`
-      : '<span style="color:#2b6cb0">录音已保存。点「发送给 Muse 点评」，服务端会转写出文字并自动打分（约 1–3 分钟）</span>';
-  }
-  const act = document.getElementById("recAct"+i);
-  if(act) act.style.display = "block";
-  const sb = document.getElementById("sendBtn"+i);
-  if(sb) sb.disabled = false;
-  uploadRec(i);
-}
-window.addEventListener("pagehide", () => {
-  Object.keys(shRec).forEach(k => {
+// ---------- 步骤 3：跟读与 A/B 对比（保留 0945 iPhone 录音护栏 + 快速 ASR + 离线重试） ----------
+function cleanupAllMics() {
+  Object.keys(shRec).forEach((k) => {
     const st = shRec[k];
-    if(!st) return;
+    if (!st) return;
     st.finalized = true;
     st.recording = false;
     st.starting = false;
-    try{ st.recognition && st.recognition.abort && st.recognition.abort(); }catch(e){}
+    try { st.recognition?.abort?.(); } catch {}
     releaseOwnedStream(st);
-    try{ if(st.recorder && st.recorder.state === "recording") st.recorder.stop(); }catch(e){}
+    try { if (st.recorder && st.recorder.state === "recording") st.recorder.stop(); } catch {}
   });
+}
+window.addEventListener("pagehide", cleanupAllMics);
+
+function renderShadowing() {
+  cleanupAllMics();
+  shRec = {};
+  const list = shList();
+  const noMic = !canRecordAudio();
+  document.getElementById("shadowLevelBadge").textContent = `跟读 ${drill.shadow_level || "A2"} · ${list.length} 句`;
+  document.getElementById("shadowList").innerHTML = list
+    .map(
+      (s, i) => `
+      <div class="shadow-card" id="shCard${i}">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="badge blue">第 ${i + 1} / ${list.length} 句</span>
+          <span class="muted" style="font-size:.78rem" id="shMeta${i}"></span>
+        </div>
+        <div class="shadow-text">${esc(s.text)}</div>
+        <div class="btn-row">
+          <button type="button" class="btn sm secondary" data-play-ref="${i}">▶ 原音 0.85x</button>
+          <button type="button" class="btn sm ghost" id="recBtn${i}" data-rec="${i}" ${noMic ? "disabled" : ""}>🎤 录音</button>
+          <button type="button" class="btn sm secondary hidden" id="replayBtn${i}" data-replay="${i}">▶ 听我读的</button>
+          <button type="button" class="btn sm ghost hidden" id="scoreBtn${i}" data-score="${i}">⚡ 秒速转写打分</button>
+        </div>
+        <div class="muted" id="recMsg${i}" style="margin-top:8px;font-size:.84rem"></div>
+        <div id="shScore${i}" style="margin-top:8px"></div>
+      </div>`
+    )
+    .join("");
+
+  document.querySelectorAll("[data-play-ref]").forEach((b) => {
+    b.onclick = () => playRefShadow(Number(b.dataset.playRef));
+  });
+  document.querySelectorAll("[data-rec]").forEach((b) => {
+    b.onclick = () => toggleRec(Number(b.dataset.rec));
+  });
+  document.querySelectorAll("[data-replay]").forEach((b) => {
+    b.onclick = () => replayRec(Number(b.dataset.replay));
+  });
+  document.querySelectorAll("[data-score]").forEach((b) => {
+    b.onclick = () => scoreShadowSentence(Number(b.dataset.score));
+  });
+
+  restoreShadowCloud();
+}
+
+function playRefShadow(i) {
+  pauseAllPageAudio(refShadowAudio);
+  const s = shList()[i];
+  const url = resolveAudioUrl((s && s.audio) || drill.audio);
+  refShadowAudio = new Audio(url);
+  refShadowAudio.playbackRate = 0.85;
+  refShadowAudio.play().catch(() => showToast("音频播放失败，请再点一次"));
+}
+
+async function restoreShadowCloud() {
+  if (!drill || !sbOk) return;
+  try {
+    const rows = await sbGet(
+      "shadowing_submissions",
+      `drill_date=eq.${encodeURIComponent(drill.date)}&select=id,sentence_idx,transcribed,score,audio_url,created_at&order=created_at.desc&limit=30`
+    );
+    const seen = {};
+    for (const row of rows || []) {
+      const i = row.sentence_idx;
+      if (seen[i]) continue;
+      const t = (row.transcribed || "").trim();
+      if (!t || t === "__working__") continue;
+      seen[i] = true;
+      const st = shRec[i] || (shRec[i] = { recording: false, transcribed: "" });
+      if (st.recording || st.audioBlob) continue;
+      if (t === "__failed_empty__") {
+        const el = document.getElementById("recMsg" + i);
+        if (el) el.textContent = "⚠️ 上次录音无有效人声，请贴近麦克风重录";
+        continue;
+      }
+      st.transcribed = t;
+      if (row.audio_url) {
+        st.audio_url = row.audio_url;
+        document.getElementById("replayBtn" + i)?.classList.remove("hidden");
+      }
+      renderShadowScore(i, t);
+    }
+  } catch {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && curStep === "shadowing") restoreShadowCloud();
 });
-async function toggleRec(i){
-  const st = shRec[i] || (shRec[i] = {recording:false, transcribed:""});
-  if(st.recording){
-    // 点一下录音时，iOS 常会再送一次 click，把刚开始的录音立刻停掉
-    if(st.recStart && Date.now() - st.recStart < REC_STOP_GUARD_MS) return;
+
+function renderShadowScore(i, saidText) {
+  const s = shList()[i];
+  const scored = scoreText(s.text, saidText);
+  const st = shRec[i] || (shRec[i] = {});
+  st.result = scored;
+  document.getElementById("shScore" + i).innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span class="badge ${scored.score >= 80 ? "ok" : "amber"}">跟读得分 ${scored.score} 分</span>
+      <span class="muted" style="font-size:.78rem">识别：${esc(saidText)}</span>
+    </div>
+    <div class="diff-box">${scored.html}</div>`;
+}
+
+async function toggleRec(i) {
+  const st = shRec[i] || (shRec[i] = { recording: false, transcribed: "" });
+  if (st.recording) {
+    if (st.recStart && Date.now() - st.recStart < REC_STOP_GUARD_MS) return;
     stopRec(i);
     return;
   }
-  if(st.starting) return;
-  for(const k of Object.keys(shRec)){
-    if(String(k) === String(i)) continue;
-    const o = shRec[k];
-    if(o && o.starting) return;
-    if(o && o.recording){
-      if(o.recStart && Date.now() - o.recStart < REC_STOP_GUARD_MS) return;
-      stopRec(k);
-      const res0 = document.getElementById("recRes"+i);
-      if(res0){
-        res0.style.display = "block";
-        res0.innerHTML = '<span style="color:#c00">已停下另一句的录音，请再点一次开始</span>';
-      }
+  if (st.starting) return;
+
+  for (const k of Object.keys(shRec)) {
+    if (String(k) !== String(i) && shRec[k]?.recording) {
+      stopRec(Number(k));
+      showToast("已先停止另一句的录音，请再点一次开始");
       return;
     }
   }
-  const btn = document.getElementById("recBtn"+i);
-  const res = document.getElementById("recRes"+i);
+
+  const btn = document.getElementById("recBtn" + i);
+  const msg = document.getElementById("recMsg" + i);
   st.starting = true;
   st.finalized = false;
   st.clipOk = false;
-  st.gen = (st.gen || 0) + 1;   // 代次+1：上一轮的转写轮询、迟到的 onstop 都不许覆盖这次
+  st.gen = (st.gen || 0) + 1;
   const gen = st.gen;
   st.transcribed = "";
-  st.audioBlob = null; st.audio_url = null; st.result = null; st.wallSec = 0;
-  st.srError = null; st.srDead = false;
-  if(st.audioUrl){ try{ URL.revokeObjectURL(st.audioUrl); }catch(e){} st.audioUrl = null; }
+  st.audioBlob = null;
+  st.audio_url = null;
+  st.wallSec = 0;
+  if (st.audioUrl) {
+    try { URL.revokeObjectURL(st.audioUrl); } catch {}
+    st.audioUrl = null;
+  }
   releaseOwnedStream(st);
-  if(btn){ btn.disabled = true; btn.textContent = "准备中…"; btn.classList.remove("rec-on"); }
-  const act0 = document.getElementById("recAct"+i);
-  if(act0) act0.style.display = "none";
-  const score0 = document.getElementById("shadowScore"+i);
-  if(score0) score0.innerHTML = "";
-  const um0 = document.getElementById("uploadMsg"+i); if(um0) um0.textContent = "";
-  const sb0 = document.getElementById("sendBtn"+i);
-  if(sb0){ sb0.disabled = true; sb0.textContent = "发送给 Muse 点评"; }
-  if(res){ res.style.display = "block"; res.innerHTML = '<span class="rec-live">正在打开麦克风…</span>'; }
-  pausePageAudio();
-  let stream = null;
-  try{
-    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
-  }catch(e){
+  pauseAllPageAudio(refShadowAudio);
+
+  btn.disabled = true;
+  btn.textContent = "准备中…";
+  msg.textContent = "正在打开麦克风…";
+  document.getElementById("shScore" + i).innerHTML = "";
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch {
     st.starting = false;
-    if(btn){ btn.disabled = false; btn.textContent = "🎤 录音"; }
-    if(res){
-      res.style.display = "block";
-      res.innerHTML = '<span style="color:#c00">⚠️ 无法访问麦克风，请在浏览器地址栏允许麦克风权限后重试</span>';
-    }
+    btn.disabled = false;
+    btn.textContent = "🎤 录音";
+    msg.textContent = "⚠️ 无法访问麦克风，请在 Safari 设置允许麦克风权限";
     return;
   }
-  if(st.gen !== gen || shRec[i] !== st){ releaseOwnedStream(null, stream); return; }
+  if (st.gen !== gen || shRec[i] !== st) {
+    releaseOwnedStream(null, stream);
+    return;
+  }
   st.stream = stream;
   const track = stream.getAudioTracks()[0];
   const audible = await waitForAudibleTrack(track);
-  if(st.gen !== gen || shRec[i] !== st){ releaseOwnedStream(st, stream); return; }
-  if(!audible){
+  if (!audible || st.gen !== gen) {
     releaseOwnedStream(st, stream);
     st.starting = false;
-    markRecFailed(i, retryMsg({reason:"unready"}), gen, st);
+    btn.disabled = false;
+    btn.textContent = "🎤 录音";
+    msg.textContent = retryMsgText({ reason: "unready" });
     return;
   }
-  // 音轨已 unmute 再等一小会儿，躲开 iOS 音频会话刚起来时的空缓冲
-  if(track && !track.muted) await new Promise(r => setTimeout(r, REC_SETTLE_MS));
-  if(st.gen !== gen || shRec[i] !== st){ releaseOwnedStream(st, stream); return; }
-  if(!track || track.readyState !== "live"){
-    releaseOwnedStream(st, stream);
-    st.starting = false;
-    markRecFailed(i, retryMsg({reason:"unready"}), gen, st);
-    return;
-  }
+  if (track && !track.muted) await new Promise((r) => setTimeout(r, REC_SETTLE_MS));
+
   const chunks = [];
-  st.chunks = chunks;
   let rec;
-  try{ rec = new MediaRecorder(stream); }
-  catch(e){
+  try {
+    rec = new MediaRecorder(stream);
+  } catch {
     releaseOwnedStream(st, stream);
     st.starting = false;
-    markRecFailed(i, '<span style="color:#c00">⚠️ 录音启动失败（浏览器不支持或麦克风被占用），请刷新页面再试</span>', gen, st);
+    btn.disabled = false;
+    btn.textContent = "🎤 录音";
+    msg.textContent = "⚠️ 录音器启动失败，请刷新重试";
     return;
   }
   st.recorder = rec;
-  rec.ondataavailable = (e) => { if(e.data && e.data.size) chunks.push(e.data); };
+  rec.ondataavailable = (e) => {
+    if (e.data && e.data.size) chunks.push(e.data);
+  };
+
   let sealed = false;
   const sealOnce = () => {
-    if(sealed) return;
+    if (sealed) return;
     sealed = true;
-    if(st._watchdog){ clearTimeout(st._watchdog); st._watchdog = null; }
-    if(st.gen !== gen || st.finalized || shRec[i] !== st){
-      releaseOwnedStream(st, stream);
-      return;
+    if (st._watchdog) {
+      clearTimeout(st._watchdog);
+      st._watchdog = null;
     }
     releaseOwnedStream(st, stream);
-    if(!st.wallSec) st.wallSec = st.recStart ? (Date.now() - st.recStart) / 1000 : 0;
+    if (st.gen !== gen || st.finalized || shRec[i] !== st) return;
+    if (!st.wallSec) st.wallSec = st.recStart ? (Date.now() - st.recStart) / 1000 : 0;
     finalizeRec(i, gen, chunks, rec.mimeType || "audio/webm", st);
   };
   st.sealOnce = sealOnce;
-  rec.onerror = () => {
-    st.recording = false;
-    if(st.gen !== gen || st.finalized || shRec[i] !== st){
-      releaseOwnedStream(st, stream);
-      return;
-    }
-    releaseOwnedStream(st, stream);
-    markRecFailed(i, retryMsg({reason:"empty"}), gen, st);
-  };
-  // Safari 有时先发 stop 再发最后一片 dataavailable。先让出事件循环再停音轨、再封口。
   rec.onstop = () => {
     st.recording = false;
     setTimeout(sealOnce, REC_FLUSH_MS);
   };
-  track.addEventListener("ended", () => {
-    if(st.gen !== gen || st.finalized || sealed || shRec[i] !== st) return;
-    if(!st.wallSec) st.wallSec = st.recStart ? (Date.now() - st.recStart) / 1000 : 0;
-    try{ if(rec.state === "recording") rec.stop(); }
-    catch(e){ sealOnce(); }
-  });
-  try{
-    // 不传 timeslice。iOS 上 start(250) 在音频会话被打断时往往只留下约 0.5 秒静音。
-    rec.start();
-  }catch(e){
+  rec.onerror = () => {
+    st.recording = false;
+    releaseOwnedStream(st, stream);
+    btn.disabled = false;
+    btn.textContent = "🎤 录音";
+    btn.classList.remove("rec-on");
+    msg.textContent = retryMsgText({ reason: "empty" });
+  };
+
+  try {
+    rec.start(); // 不传 timeslice，遵守 iOS 0945 护栏
+  } catch {
     releaseOwnedStream(st, stream);
     st.starting = false;
-    markRecFailed(i, '<span style="color:#c00">⚠️ 录音启动失败，请刷新页面再试</span>', gen, st);
+    btn.disabled = false;
+    btn.textContent = "🎤 录音";
+    msg.textContent = "⚠️ 录音启动失败，请重试";
     return;
   }
+
   st.recStart = Date.now();
-  // iPhone 上 webkitSpeechRecognition 和 MediaRecorder 抢同一个音频会话：录音变成半秒静音，
-  // 耳机里还有嗒嗒声。实时转写只留给不抢麦的桌面浏览器，iPhone 走服务端 Whisper。
-  if(canSR && !isIOSDevice()){
-    try{
+  if (canLocalSpeechRecognition()) {
+    try {
       const SRC = window.webkitSpeechRecognition || window.SpeechRecognition;
       st.recognition = new SRC();
       st.recognition.lang = "en-US";
       st.recognition.continuous = true;
       st.recognition.interimResults = true;
       st.recognition.onresult = (e) => {
-        if(st.srDead) return;
         let fin = "";
-        for(let k=e.resultIndex;k<e.results.length;k++){
-          if(e.results[k].isFinal) fin += e.results[k][0].transcript + " ";
+        for (let k = e.resultIndex; k < e.results.length; k++) {
+          if (e.results[k].isFinal) fin += e.results[k][0].transcript + " ";
         }
-        if(fin) st.transcribed += fin;
-        const interim = Array.from(e.results).slice(-1)[0][0].transcript;
-        if(res){
-          res.style.display = "block";
-          res.innerHTML = `<span class="rec-live">🎙️ 识别中：</span>${esc(st.transcribed + interim)}`;
-        }
+        if (fin) st.transcribed += fin;
       };
-      st.recognition.onerror = (e) => { st.srError = (e && e.error) || "error"; };
-      st.recognition.onend = () => { if(st.recording && !st.srError && !st.srDead){ try{ st.recognition.start(); }catch(e){} } };
       st.recognition.start();
-    }catch(e){ st.srError = "ctor"; st.recognition = null; }
+    } catch {}
   }
+
   st.recording = true;
   st.starting = false;
-  if(btn){
-    btn.disabled = false;
-    btn.textContent = "⏹ 停止";
-    btn.classList.add("rec-on");
-  }
-  if(res){
-    res.style.display = "block";
-    res.innerHTML = (canSR && !isIOSDevice())
-      ? '<span class="rec-live">🎙️ 录音中，请跟读…</span>'
-      : '<span class="rec-live">🎙️ 录音中，请跟读（iPhone 不支持实时转写）…</span>';
-  }
+  btn.disabled = false;
+  btn.textContent = "⏹ 停止";
+  btn.classList.add("rec-on");
+  msg.textContent = isIOSDevice() ? "🎙️ 录音中，请清晰跟读整句…" : "🎙️ 录音并实时识别中…";
 }
-function stopRec(i){
+
+function stopRec(i) {
   const st = shRec[i];
-  if(!st || !st.recording) return;
-  if(st.recStart && Date.now() - st.recStart < REC_STOP_GUARD_MS) return;
+  if (!st || !st.recording) return;
+  if (st.recStart && Date.now() - st.recStart < REC_STOP_GUARD_MS) return;
   st.recording = false;
-  st.srDead = true;   // 彻底停识别：防止它继续占音频通道、压住回放声音
-  try{ st.recognition && st.recognition.abort && st.recognition.abort(); }catch(e){}
-  try{ st.recognition && st.recognition.stop(); }catch(e){}
+  try { st.recognition?.abort?.(); } catch {}
   st.recognition = null;
   st.wallSec = st.recStart ? (Date.now() - st.recStart) / 1000 : 0;
-  const btn = document.getElementById("recBtn"+i);
-  if(btn){ btn.disabled = true; btn.textContent = "处理中…"; btn.classList.remove("rec-on"); }
-  const res = document.getElementById("recRes"+i);
-  if(res){ res.style.display = "block"; res.innerHTML = '<span class="rec-live">正在检查录音…</span>'; }
-  const act = document.getElementById("recAct"+i);
-  if(act) act.style.display = "none";
-  // 只 stop() 录音器。音轨要等 onstop 之后再放，否则 Safari 会把整段截成约 0.5 秒。
-  const rec = st.recorder;
-  st._watchdog = setTimeout(() => { if(st.sealOnce) st.sealOnce(); }, 8000);
-  if(rec && rec.state === "recording"){
-    try{ rec.stop(); return; }catch(e){}
+
+  const btn = document.getElementById("recBtn" + i);
+  btn.disabled = true;
+  btn.textContent = "检查中…";
+  btn.classList.remove("rec-on");
+  document.getElementById("recMsg" + i).textContent = "正在检测音量与时长…";
+
+  st._watchdog = setTimeout(() => st.sealOnce?.(), 8000);
+  if (st.recorder && st.recorder.state === "recording") {
+    try { st.recorder.stop(); return; } catch {}
   }
-  if(st.sealOnce) st.sealOnce();
-  else markRecFailed(i, retryMsg({reason:"empty", sec: st.wallSec}), st.gen, st);
+  st.sealOnce?.();
 }
-async function uploadRec(i){
-  const st = shRec[i];
-  if(!st || !st.audioBlob || !st.clipOk) return;
-  const gen = st.gen || 0;
-  const blob = st.audioBlob;
-  const msg = document.getElementById("uploadMsg"+i);
-  const mt = blob.type || (st.recorder && st.recorder.mimeType) || "audio/webm";
-  const ext = mt.includes("mp4") ? "m4a" : (mt.includes("caf") ? "caf" : "webm");
-  const fn = `${drill.date}-s${i}-${Date.now()}.${ext}`;
-  try{
-    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/shadowing-recordings/${fn}`, {
-      method: "POST",
-      headers: {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": mt},
-      body: blob
-    });
-    if(!r.ok) throw new Error("http " + r.status);
-    if(!shRec[i] || shRec[i] !== st || st.gen !== gen || !st.clipOk) return;
-    st.audio_url = `${SUPABASE_URL}/storage/v1/object/public/shadowing-recordings/${fn}`;
-    if(msg) msg.textContent = "☁️ 录音已存云端，可随时回放";
-  }catch(e){
-    if(!shRec[i] || shRec[i] !== st || st.gen !== gen) return;
-    if(msg) msg.textContent = "⚠️ 云端保存失败，录音保留在本地可回放";
-  }
-}
-function replayRec(i){
-  const st = shRec[i];
-  const msg = document.getElementById("uploadMsg"+i);
-  if(!st) return;
-  if(Object.values(shRec).some(s => s && s.recording)){ if(msg) msg.textContent = "⏺ 正在录音，停录后再回放"; return; }
-  const srcAudio = st.audio_url || st.audioUrl;
-  if(!srcAudio){ if(msg) msg.textContent = "⚠️ 还没有可回放的录音，请先录音"; return; }
-  const a = document.getElementById("recPlayer");
-  try{
-    a.pause();
-    a.removeAttribute("src"); a.load();
-    a.src = srcAudio;
-    a.load();
-    a.onended = ()=>{ if(msg) msg.textContent = "✅ 回放结束，可再点重播"; try{ a.removeAttribute("src"); a.load(); }catch(e){} };
-    const p = a.play();
-    if(msg) msg.textContent = "▶ 正在回放…";
-    if(p && p.catch) p.catch(()=>{ setTimeout(()=>{ const p2 = a.play(); if(p2 && p2.catch) p2.catch(()=>{ if(msg) msg.textContent = "⚠️ 回放没成功，再点一次试试"; }); }, 350); });
-  }catch(e){ if(msg) msg.textContent = "⚠️ 回放失败，再点一次试试"; }
-}
-function submitShadowScore(i){
-  const st = shRec[i];
-  const s = shList()[i];
-  const said = (st.transcribed||"").trim();
-  if(!said){ alert("先录音，识别出你说的话再打分"); return; }
-  const r = scoreText(s.text, said);
-  st.result = {score: r.score, mistakes: r.mistakes};
-  document.getElementById("shadowScore"+i).innerHTML =
-    `<div class="score-big">${r.score} 分</div><div class="diff">${r.html}</div>` +
-    (r.mistakes.length ? `<ul class="mistake-list">${r.mistakes.slice(0,8).map(m=>`<li>应为 <b>${esc(m.expected)}</b>，你说 <b>${esc(m.actual)}</b></li>`).join("")}</ul>` : `<div class="status">🎉 发音全对</div>`);
-  document.getElementById("sendBtn"+i).disabled = false;
-}
-async function sendToMuse(i){
-  const st = shRec[i];
-  if(!st || st.recording || st.starting) return;
-  if(!st.clipOk){
-    const res = document.getElementById("recRes"+i);
-    if(res){ res.style.display = "block"; res.innerHTML = retryMsg({reason:"empty"}); }
+
+async function finalizeRec(i, gen, chunks, mime, st) {
+  st.finalized = true;
+  st.recording = false;
+  st.starting = false;
+  const btn = document.getElementById("recBtn" + i);
+  const msg = document.getElementById("recMsg" + i);
+
+  const blob = new Blob(chunks || [], { type: mime || "audio/webm" });
+  const info = await inspectRecBlob(blob, st.wallSec);
+  if (st.gen !== gen || shRec[i] !== st) return;
+
+  btn.disabled = false;
+  btn.textContent = "🎤 重录";
+  btn.classList.remove("rec-on");
+
+  if (!info.ok || !blob.size) {
+    st.clipOk = false;
+    msg.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}</span>`;
     return;
   }
-  const gen = st.gen || 0;
-  const s = shList()[i];
-  const btn = document.getElementById("sendBtn"+i);
-  btn.disabled = true;
-  const box = document.getElementById("shadowScore"+i);
-  const note = document.createElement("div");
-  note.className = "status"; note.textContent = "发送中…"; box.appendChild(note);
-  try{
-    if(!st.audio_url && st.audioBlob){ note.textContent = "☁️ 录音上传中…"; await uploadRec(i); note.textContent = "发送中…"; }
-    if(!st.audio_url) throw new Error("no audio");
-    const r = await sbPost("shadowing_submissions", {
-      drill_date: drill.date, sentence_idx: i,
-      expected: s.text, transcribed: st.transcribed || "", score: st.result ? st.result.score : null,
-      audio_url: st.audio_url || null
-    }, "return=representation");
-    const row = (await r.json())[0] || {};
-    if(st.transcribed){
-      note.textContent = "✅ 已发送，Muse 会在聊天里给你逐句点评";
-    }else{
-      // iPhone：浏览器转写不可用，等服务端 Whisper 转写
-      note.textContent = "☁️ 已发送，服务端转写中（约1-3分钟），完成后自动打分…";
-      if(row.id) pollTranscription(row.id, i, box, gen);
-      else note.textContent = "⚠️ 发送成功但没拿到记录ID，录音已保存，可回放";
-    }
-  }catch(e){
-    note.textContent = "⚠️ 发送失败，稍后再试（录音还在，可回放）";
-    btn.disabled = false;
+
+  st.clipOk = true;
+  st.audioBlob = blob;
+  st.audioUrl = URL.createObjectURL(blob);
+  document.getElementById("replayBtn" + i).classList.remove("hidden");
+  document.getElementById("scoreBtn" + i).classList.remove("hidden");
+  msg.textContent = `✅ 录音合格（${(info.sec || st.wallSec).toFixed(1)} 秒），可直接点「▶ 听我读的」与原音对比，或点「⚡ 秒速转写打分」。`;
+
+  if (st.transcribed.trim()) {
+    renderShadowScore(i, st.transcribed.trim());
+  }
+  // 自动后台存云端（失败自动进 IndexedDB 队列）
+  uploadShadowBlob(i, st);
+}
+
+async function uploadShadowBlob(i, st) {
+  if (!st || !st.audioBlob || !st.clipOk) return null;
+  const mt = st.audioBlob.type || "audio/mp4";
+  const ext = mt.includes("mp4") ? "m4a" : "webm";
+  const fn = `${drill.date}-s${i}-${Date.now()}.${ext}`;
+  try {
+    const url = await sbUploadStorage("shadowing-recordings", fn, st.audioBlob, mt);
+    st.audio_url = url;
+    return url;
+  } catch {
+    await enqueueOfflineRec({
+      filename: fn,
+      blob: st.audioBlob,
+      mimeType: mt,
+      drill_date: drill.date,
+      sentence_idx: i,
+      expected: shList()[i].text,
+      transcribed: st.transcribed || "",
+      score: st.result ? st.result.score : null
+    });
+    showToast("网络不稳定，录音已安全暂存本地，回网后自动补传");
+    return null;
   }
 }
 
-// 服务端转写轮询（iPhone 用）：拿到文字后自动打分并把分数回写到该行
-async function pollTranscription(rowId, i, box, gen){
-  const t0 = Date.now();
-  while(Date.now() - t0 < 6*60*1000){
-    await new Promise(r=>setTimeout(r, 10000));
-    if((shRec[i].gen || 0) !== gen) return;   // 已重新录制：旧轮询作废
-    let t = "";
-    try{
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/shadowing_submissions?id=eq.${rowId}&select=transcribed`, {headers: SBH});
-      const j = await r.json();
-      t = (j[0] && j[0].transcribed) || "";
-    }catch(e){}
-    if(t && t !== "__working__"){
-      if((shRec[i].gen || 0) !== gen) return;
-      if(t === "__failed_empty__"){
-        const note = document.createElement("div");
-        note.className = "status";
-        note.textContent = "⚠️ 服务端没听到人声，请重录";
-        box.appendChild(note);
-        return;
-      }
-      const st = shRec[i];
-      st.transcribed = t;
-      submitShadowScore(i);
-      document.getElementById("shadowScore"+i).insertAdjacentHTML("afterbegin",
-        `<div class="status">识别结果（服务端转写）：${esc(t)}</div>`);
-      const btn = document.getElementById("sendBtn"+i);
-      btn.disabled = true; btn.textContent = "已发送 ✅";
-      try{
-        await fetch(`${SUPABASE_URL}/rest/v1/shadowing_submissions?id=eq.${rowId}`, {
-          method:"PATCH", headers:{...SBH, "Prefer":"return=minimal"},
-          body: JSON.stringify({score: st.result.score})
-        });
-      }catch(e){}
-      return;
-    }
-  }
-  if((shRec[i].gen || 0) !== gen) return;
-  const note = document.createElement("div");
-  note.className = "status";
-  note.textContent = "⚠️ 转写超时（可能排队中），录音已保存；可回放自查，或过几分钟刷新页面重试";
-  box.appendChild(note);
-}
-let shadowAudio = null;
-function playShadow(i){
-  if(shadowAudio) shadowAudio.pause();
-  shadowAudio = new Audio(shAudio(i));
-  shadowAudio.playbackRate = 0.75;
-  shadowAudio.play();
-}
-async function finishShadowing(){
-  modStats.shadowing = {seconds: Math.round((Date.now()-moduleStart)/1000), completed: true};
-  const btn = document.getElementById("shadowDoneBtn");
-  btn.disabled = true;
-  const st = document.getElementById("shadowStatus");
-  st.textContent = "保存中…";
-  const total = Math.round((Date.now()-sessionStart)/1000);
-  if(sbOk && sessionId){
-    try{
-      await sbPatch("drill_sessions", `id=eq.${sessionId}`, {
-        finished_at: new Date().toISOString(), total_seconds: total, modules: modStats
-      });
-      st.textContent = "✅ 打卡成功";
-    }catch(e){ st.textContent = "⚠️ 打卡保存失败，本地成绩如下"; }
-  } else {
-    st.textContent = sbOk ? "" : "⚠️ 云端不可用，本地成绩如下";
-  }
-  renderSummary(total);
-  showView("v-done");
-}
-function renderSummary(total){
-  const m = modStats;
-  const row = (k,v)=>`<div class="summary-row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
-  document.getElementById("summaryBody").innerHTML =
-    row("总用时", fmtTime(total)) +
-    row("👂 精听", `${fmtTime(m.listening?.seconds||0)} · 播放 ${m.listening?.plays||0} 次`) +
-    row("✍️ 听写", `${fmtTime(m.dictation?.seconds||0)} · ${m.dictation?.mode==="sentence"?"逐句":(m.dictation?.mode==="keypoint"?"全文找重点":"整篇")} · ${m.dictation?.score??"-"} 分`) +
-    row("🗣️ 跟读", `${fmtTime(m.shadowing?.seconds||0)} · ${m.shadowing?.completed?"已打卡 ✅":"-"}`);
-}
-
-// ---------- 统计页 ----------
-async function sbGet(view){
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${view}?select=*&order=${view==="top_mistakes"?"times":""||"week_start"}.desc&limit=12`, {headers: SBH});
-  if(!r.ok) throw new Error(view+" "+r.status);
-  return r.json();
-}
-async function buildLevelMap(dates){
-  const out = {};
-  try{
-    const ir = await fetch('data/index.json');
-    if(!ir.ok) return out;
-    const ix = await ir.json();
-    const byDate = {};
-    (ix.drills || []).forEach(en => { byDate[en.date] = en; });
-    await Promise.all([...new Set(dates)].map(async (dt) => {
-      const en = byDate[dt];
-      if(!en){ out[dt] = "—"; return; }
-      if(en.data){
-        try{
-          const jr = await fetch(en.data);
-          if(jr.ok){ const jj = await jr.json(); if(jj.shadow_level){ out[dt] = `听写 ${jj.level || en.level} · 跟读 ${jj.shadow_level}`; return; } }
-        }catch(e2){}
-      }
-      out[dt] = en.level || "—";
-    }));
-  }catch(e2){ /* 降级：调用方显示 — */ }
-  return out;
-}
-function fmtSigned(sec){
-  if(!sec) return "持平";
-  return (sec > 0 ? "+" : "-") + fmtTime(Math.abs(sec));
-}
-function dayAdd(ds, delta){
-  const [y, m, d] = ds.split("-").map(Number);
-  const t = new Date(y, m - 1, d);
-  t.setDate(t.getDate() + delta);
-  const p = n => String(n).padStart(2, "0");
-  return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}`;
-}
-function mondayOf(ds){
-  const [y, m, d] = ds.split("-").map(Number);
-  const t = new Date(y, m - 1, d);
-  const dow = (t.getDay() + 6) % 7;
-  return dayAdd(ds, -dow);
-}
-function trendHTML(sessions){
-  const pts = (sessions || []).filter(s => s.modules && s.modules.dictation && s.modules.dictation.score != null)
-    .map(s => ({ date: s.drill_date, score: Number(s.modules.dictation.score) })).reverse().slice(-14);
-  if(pts.length < 2) return "暂无趋势，练两次后这里会画出走势";
-  const scores = pts.map(p => p.score);
-  const mn = Math.min(...scores), mx = Math.max(...scores);
-  let lo, hi;
-  if(mx === mn){ lo = Math.max(0, mn - 5); hi = mn + 5; }
-  else { lo = mn >= 60 ? Math.floor((mn - 5) / 10) * 10 : 0; hi = 100; }
-  const W = 600, H = 190, pL = 34, pR = 12, pT = 14, pB = 24;
-  const X = i => pts.length === 1 ? W / 2 : pL + i * (W - pL - pR) / (pts.length - 1);
-  const Y = s => pT + (hi - s) / (hi - lo) * (H - pT - pB);
-  let grid = "";
-  [60, 70, 80, 90, 100].forEach(g => {
-    if(g >= lo && g <= hi) grid += `<line x1="${pL}" x2="${W - pR}" y1="${Y(g)}" y2="${Y(g)}" stroke="#e5e5e5"/><text x="${pL - 4}" y="${Y(g) + 4}" font-size="11" fill="#888" text-anchor="end">${g}</text>`;
+function replayRec(i) {
+  const st = shRec[i];
+  if (!st) return;
+  const src = st.audioUrl || st.audio_url;
+  if (!src) return;
+  pauseAllPageAudio(refShadowAudio);
+  const a = document.getElementById("recPlayer");
+  a.pause();
+  a.src = src;
+  a.load();
+  a.play().catch(() => {
+    setTimeout(() => a.play().catch(() => showToast("回放未成功，请再点一次")), 300);
   });
-  const line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.score).toFixed(1)}`).join(" ");
-  const dots = pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.score).toFixed(1)}" r="4" fill="#2f7de1"/>`).join("");
-  const last = pts[pts.length - 1];
-  const lblIdx = [0, Math.floor(pts.length / 2), pts.length - 1].filter((v, i, a) => a.indexOf(v) === i);
-  const xlab = lblIdx.map(i => `<text x="${X(i).toFixed(1)}" y="${H - 6}" font-size="11" fill="#888" text-anchor="middle">${pts[i].date.slice(5)}</text>`).join("");
-  const svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><g>${grid}</g><polyline points="${line}" fill="none" stroke="#2f7de1" stroke-width="2"/>${dots}<text x="${X(pts.length - 1).toFixed(1)}" y="${Math.max(12, Y(last.score) - 10).toFixed(1)}" font-size="12" fill="#2f7de1" text-anchor="end">${last.score} 分</text>${xlab}</svg>`;
-  let read = "";
-  if(pts.length >= 8){
-    const recent = pts.slice(-7), prior = pts.slice(-14, -7);
-    if(prior.length >= 3){
-      const avg = a => a.reduce((s, p) => s + p.score, 0) / a.length;
-      const ar = avg(recent), ap = avg(prior), df = ar - ap;
-      read = `近 7 次均分 ${ar.toFixed(1)}，比前 7 次 ${ap.toFixed(1)}${Math.abs(df) < 0.05 ? "基本持平" : (df > 0 ? "高 " + df.toFixed(1) + " 分 ▲" : "低 " + Math.abs(df).toFixed(1) + " 分 ▼")}`;
-    }
-  }
-  if(!read) read = `共 ${pts.length} 次听写记录，再练几次就能看到和之前比升了还是降了`;
-  return `<div class="status">${read}</div>` + svg;
-}
-function streakHTML(dates, todayStr){
-  const set = new Set(dates || []);
-  const hasToday = set.has(todayStr);
-  let cur = hasToday ? todayStr : dayAdd(todayStr, -1), streak = 0;
-  while(set.has(cur)){ streak++; cur = dayAdd(cur, -1); }
-  const sorted = [...set].sort();
-  let longest = 0, run = 0, prev = null;
-  for(const d of sorted){
-    run = (prev && dayAdd(prev, 1) === d) ? run + 1 : 1;
-    if(run > longest) longest = run;
-    prev = d;
-  }
-  const mon = mondayOf(todayStr);
-  const wk = sorted.filter(d => d >= mon && d <= todayStr).length;
-  const last = sorted.length ? sorted[sorted.length - 1] : "—";
-  const head = streak > 0
-    ? `连续 <b>${streak}</b> 天${hasToday ? "（含今天）" : "（截至昨天，今天还没练）"}`
-    : `连续打卡已断开（上次训练 ${last}）`;
-  return `<div style="font-size:16px">${head} · 最长连续 ${longest} 天 · 本周已练 ${wk} 天</div><div class="status">按听力训练完成日计算</div>`;
-}
-async function loadStats(){
-  const set = (id, html)=>{ document.getElementById(id).innerHTML = html; };
-  try{
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/drill_sessions?select=drill_date,total_seconds,modules&finished_at=not.is.null&order=drill_date.desc,created_at.desc&limit=14`, {headers: SBH});
-    const d = await r.json();
-    const lvlByDate = await buildLevelMap(d.map(x => x.drill_date));
-    const _n = new Date(), _p = n=>String(n).padStart(2,"0");
-    const today = `${_n.getFullYear()}-${_p(_n.getMonth()+1)}-${_p(_n.getDate())}`;
-    set("dailyBody", d.length ? `<table class="stat-table"><tr><th>日期</th><th>难度</th><th>听写</th><th>总时长</th><th>精听·听写·跟读</th></tr>${
-      d.map(x=>{ const m = x.modules||{}; const isT = x.drill_date===today;
-        return `<tr${isT?' style="font-weight:bold"':""}><td>${x.drill_date}${isT?" · 今天":""}</td><td>${lvlByDate[x.drill_date] || "—"}</td><td>${m.dictation&&m.dictation.score!=null?m.dictation.score+" 分":"-"}</td><td>${fmtTime(x.total_seconds)}</td><td>${fmtTime((m.listening||{}).seconds||0)} · ${fmtTime((m.dictation||{}).seconds||0)} · ${fmtTime((m.shadowing||{}).seconds||0)}</td></tr>`; }).join("")
-    }</table>` : "暂无记录，完成一次训练后这里会显示");
-  }catch(e){ set("dailyBody", "⚠️ 加载失败"); }
-  try{
-    const w = await sbGet("weekly_stats");
-    w.sort((a, b) => (a.week_start < b.week_start ? 1 : -1));
-    let cmp = "";
-    if(w.length >= 2){
-      const a = w[0], b = w[1];
-      const dS = a.sessions - b.sessions, dT = a.total_seconds - b.total_seconds;
-      const dA = (a.avg_dictation_score ?? 0) - (b.avg_dictation_score ?? 0);
-      const sgn = v => v > 0 ? "+" : v < 0 ? "-" : "";
-      const _nn = new Date(), _pp = n=>String(n).padStart(2,"0");
-      const todayStr3 = `${_nn.getFullYear()}-${_pp(_nn.getMonth()+1)}-${_pp(_nn.getDate())}`;
-      const cur = a.week_start === mondayOf(todayStr3) ? "（本周进行中）" : "";
-      cmp = `<div class="status">${a.week_start} vs ${b.week_start}：次数 ${sgn(dS)}${Math.abs(dS)} · 总时长 ${fmtSigned(dT)} · 均分 ${dA === 0 ? "持平" : sgn(dA) + Math.abs(dA).toFixed(1)}${cur}</div>`;
-    } else if(w.length === 1){ cmp = `<div class="status">暂无上周数据可对比</div>`; }
-    set("weeklyBody", w.length ? `<table class="stat-table"><tr><th>周</th><th>次数</th><th>总时长</th><th>听写均分</th></tr>${
-      w.map(x=>`<tr><td>${x.week_start}</td><td>${x.sessions}</td><td>${fmtTime(x.total_seconds)}</td><td>${x.avg_dictation_score??"-"}</td></tr>`).join("")
-    }</table>` + cmp : "暂无数据，完成一次训练后这里会有统计");
-  }catch(e){ set("weeklyBody", "⚠️ 加载失败"); }
-  try{
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/monthly_stats?select=*&order=month_start.desc&limit=12`, {headers: SBH});
-    const m = await r.json();
-    set("monthlyBody", m.length ? `<table class="stat-table"><tr><th>月</th><th>次数</th><th>总时长</th><th>听写均分</th></tr>${
-      m.map(x=>`<tr><td>${x.month_start}</td><td>${x.sessions}</td><td>${fmtTime(x.total_seconds)}</td><td>${x.avg_dictation_score??"-"}</td></tr>`).join("")
-    }</table>` : "暂无数据");
-  }catch(e){ set("monthlyBody", "⚠️ 加载失败"); }
-  try{
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/top_mistakes?select=*&limit=20`, {headers: SBH});
-    const t = await r.json();
-    set("mistakesBody", t.length ? `<table class="stat-table"><tr><th>单词</th><th>错次数</th><th>最近</th></tr>${
-      t.map(x=>`<tr><td>${esc(x.word)}</td><td>${x.times}</td><td>${x.last_seen}</td></tr>`).join("")
-    }</table>` : "暂无错词数据");
-  }catch(e){ set("mistakesBody", "⚠️ 加载失败"); }
-  loadStatsExtra();
 }
 
-// ==== IELTS 7.0 进度条 + 每日详情 + 薄弱点分析 ====
-const IELTS_MILES = [[4.5,"4.5 A2·起点"],[5.0,"5.0"],[5.5,"5.5 B1"],[6.0,"6.0"],[6.5,"6.5 B2"],[7.0,"7.0 🎯目标"]];
-const IELTS_NEXT_NAME = {5.0:"5.0", 5.5:"B1 · 5.5", 6.0:"6.0", 6.5:"B2 · 6.5", 7.0:"目标 · 7.0"};
-function ieltsEstimate(sessions){
-  const scores = [];
-  for(const s of (sessions||[])){
-    const sc = s && s.modules && s.modules.dictation ? s.modules.dictation.score : null;
-    if(sc != null){ scores.push(sc); if(scores.length >= 7) break; }
+async function scoreShadowSentence(i) {
+  const st = shRec[i];
+  if (!st || !st.clipOk) return;
+  const btn = document.getElementById("scoreBtn" + i);
+  const msg = document.getElementById("recMsg" + i);
+  btn.disabled = true;
+  btn.textContent = "转写中…";
+
+  let text = (st.transcribed || "").trim();
+  if (!text && st.audioBlob) {
+    text = (await transcribeViaWorker(st.audioBlob, shList()[i].text)) || "";
   }
-  if(scores.length < 3) return {enough:false, n:scores.length, band:4.5, avg: scores.length ? scores.reduce((a,b)=>a+b,0)/scores.length : null};
-  const avg = scores.reduce((a,b)=>a+b,0)/scores.length;
-  const band = Math.min(6.0, 4.5 + Math.max(0, avg-70)*0.05);
-  return {enough:true, n:scores.length, band, avg};
-}
-function ieltsBarInner(sessions){
-  const est = ieltsEstimate(sessions);
-  const pct = Math.round(Math.max(0, Math.min(100, (est.band-4.5)/2.5*100))*10)/10;
-  const marks = IELTS_MILES.map(([v])=>`<span class="ielts-mark" style="left:${(v-4.5)/2.5*100}%"></span>`).join("");
-  const ticks = IELTS_MILES.map(([v,label],i)=>{
-    const cls = i===0 ? "ielts-tick first" : (i===IELTS_MILES.length-1 ? "ielts-tick last" : "ielts-tick");
-    return `<span class="${cls}" style="left:${(v-4.5)/2.5*100}%">${label}</span>`;
-  }).join("");
-  let note;
-  if(est.enough){
-    const next = IELTS_MILES.find(m=>m[0] > est.band + 0.04);
-    const distTxt = next ? `距 ${IELTS_NEXT_NAME[next[0]]} 还差 ${(next[0]-est.band).toFixed(1)}` : "已非常接近 7.0 目标";
-    note = `${distTxt} · 近 ${est.n} 次听写均分 ${est.avg.toFixed(1)}<br><span class="ielts-sub">按近期听写成绩粗估，非官方分数；现阶段材料为 A2 难度，估值暂封顶 6.0</span>`;
+  if (text) {
+    st.transcribed = text;
+    renderShadowScore(i, text);
+    msg.textContent = "✅ 已完成快速转写并打分";
+    if (sbOk) {
+      try {
+        await sbPost("shadowing_submissions", {
+          drill_date: drill.date,
+          sentence_idx: i,
+          expected: shList()[i].text,
+          transcribed: text,
+          score: st.result ? st.result.score : null,
+          audio_url: st.audio_url || null
+        });
+      } catch {}
+    }
   } else {
-    note = `数据积累中（已完成 ${est.n} 次带听写分的训练，满 3 次后开始估算）<br><span class="ielts-sub">按近期听写成绩粗估，非官方分数</span>`;
+    msg.textContent = "☁️ 快速转写服务未配置或暂不可达，已保存录音供自听对比（配置 Cloudflare Worker 后可 3 秒出分）。";
   }
-  const bubbleStyle = pct < 10 ? ' style="left:0;transform:none"' : (pct > 90 ? ' style="left:auto;right:0;transform:none"' : "");
-  return `<div class="ielts-track"><div class="ielts-fill" style="width:${pct}%"></div>${marks}<div class="ielts-dot" style="left:${pct}%"><div class="ielts-bubble"${bubbleStyle}>当前估计 ≈${est.band.toFixed(1)}</div></div></div><div class="ielts-ticks">${ticks}</div><div class="ielts-note">${note}</div>`;
+  btn.disabled = false;
+  btn.textContent = "⚡ 重新打分";
 }
 
-const WK_ARTICLES = new Set(["a","an","the"]);
-const WK_IRREG = new Set(["went","saw","took","got","made","came","gave","found","thought","told","said","left","felt","knew","heard","began","brought","became","ran","sat","stood","wrote","was","were","had","did","lost","woke","slept","kept","spent","built","sent","paid","met","read","grew","drove","spoke","broke","chose","forgot","understood"]);
-const WK_PREPS = new Set(["in","on","at","to","of","for","with","from","by","about","into","over","under","after","before","between","through","during","behind","near"]);
-const WK_CATS = [
-  {key:"articles", name:"冠词 a / an / the", tip:"明天精听时特别留意 a / the 这种小词，它们最容易被吞掉。"},
-  {key:"ed", name:"过去式 -ed / 不规则过去式", tip:"明天精听留意动词的过去式，先听出「过去」这个信号。"},
-  {key:"prep", name:"介词 in / on / at 等", tip:"明天多注意介词短语，in / on / at 往往一闪而过。"},
-  {key:"s", name:"词尾 -s（复数 / 三单）", tip:"明天留意词尾的 -s，复数和三单的 s 经常被漏听。"},
-  {key:"content", name:"实词听错 / 漏听", tip:"明天遇到听不出的实词先记下读音，听完立刻查词补上。"}
-];
-function wkClassify(word){
-  const w = String(word||"").toLowerCase().replace(/[^a-z']/g,"");
-  if(!w) return null;
-  if(WK_ARTICLES.has(w)) return "articles";
-  if(WK_IRREG.has(w) || (w.endsWith("ed") && w.length > 3)) return "ed";
-  if(WK_PREPS.has(w)) return "prep";
-  if(w.endsWith("s") && w.length > 2) return "s";
-  return "content";
-}
-function wkAggregate(sdRows){
-  const cats = {};
-  WK_CATS.forEach(c=>{ cats[c.key] = {count:0, pairs:new Map()}; });
-  let total = 0;
-  for(const r of (sdRows||[])){
-    for(const m of (r.mistakes||[])){
-      const key = wkClassify(m.expected);
-      if(!key) continue;
-      total++;
-      const c = cats[key];
-      c.count++;
-      const pk = m.expected + "" + m.actual;
-      const cur = c.pairs.get(pk) || {expected:m.expected, actual:m.actual, n:0};
-      cur.n++;
-      c.pairs.set(pk, cur);
-    }
+// ---------- 完成打卡 ----------
+async function finishAllTraining() {
+  const btn = document.getElementById("btnFinishAll");
+  btn.disabled = true;
+  modStats.shadowing = { seconds: Math.round((Date.now() - stepStart) / 1000), completed: true };
+  const totalSec = Math.max(20, Math.round((Date.now() - sessionStart) / 1000));
+  await ensureSession();
+  if (sbOk && sessionId) {
+    try {
+      await sbPatch("drill_sessions", `id=eq.${sessionId}`, {
+        finished_at: new Date().toISOString(),
+        total_seconds: totalSec,
+        modules: modStats
+      });
+    } catch {}
   }
-  return {total, cats};
+  await recordDailyCheckin({
+    mode: "standard_15min",
+    activity: "listening_full",
+    seconds: totalSec,
+    score: modStats.dictation ? modStats.dictation.score : null
+  });
+  showDoneSummary(false);
 }
-function wkTopPair(cat){
-  let best = null;
-  for(const p of cat.pairs.values()) if(!best || p.n > best.n) best = p;
-  return best;
+document.getElementById("btnFinishAll").onclick = finishAllTraining;
+
+function showDoneSummary(quick) {
+  const totalSec = Math.max(15, Math.round((Date.now() - sessionStart) / 1000));
+  document.getElementById("doneHeading").textContent = quick
+    ? "⚡ 今日 3 分钟保底打卡成功！"
+    : "🎉 今日精听闭环打卡完成！";
+  const rows = [
+    ["总用时", fmtTime(totalSec)],
+    ["✍️ 听写平均分", modStats.dictation ? `${modStats.dictation.score} 分` : "—"],
+    ["🗣️ 跟读状态", modStats.shadowing?.completed ? "✅ 已打卡" : (quick ? "忙日跳过（可随时补）" : "—")]
+  ];
+  document.getElementById("summaryBody").innerHTML = rows
+    .map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span class="muted">${k}</span><b>${esc(v)}</b></div>`)
+    .join("");
+  goStep("done");
 }
-function weakHTML(sdRows){
-  const agg = wkAggregate(sdRows);
-  if(!agg.total) return "近 30 天暂无听写错题数据";
-  const max = Math.max(1, ...WK_CATS.map(c=>agg.cats[c.key].count));
-  return WK_CATS.map(c=>{
-    const d = agg.cats[c.key];
-    const ex = wkTopPair(d);
-    const pctTxt = Math.round(d.count/agg.total*100);
-    return `<div class="weak-row"><div class="weak-head"><span>${c.name}</span><span class="weak-n">${d.count} 次 · ${pctTxt}%</span></div><div class="weak-bar"><div class="weak-fill" style="width:${Math.round(d.count/max*100)}%"></div></div>${ex ? `<div class="weak-ex">例：应为 <b>${esc(ex.expected)}</b>，你写 <b>${esc(ex.actual)}</b>${ex.n>1 ? " ×"+ex.n : ""}</div>` : ""}</div>`;
-  }).join("") + `<div class="status">近 30 天共 ${agg.total} 处听写错误，按错误词分类统计</div>`;
-}
-function coachComment(score, prevScores, dayAgg, topCat){
-  let s = "";
-  if(score != null && prevScores.length){
-    const prevAvg = prevScores.reduce((a,b)=>a+b,0)/prevScores.length;
-    const diff = score - prevAvg;
-    if(diff >= 3) s += `${score} 分，比此前 ${prevScores.length} 次均分 ${prevAvg.toFixed(1)} 高出 ${diff.toFixed(1)} 分，状态在往上走 📈。`;
-    else if(diff <= -3) s += `${score} 分，比此前均分 ${prevAvg.toFixed(1)} 低 ${(-diff).toFixed(1)} 分，别灰心——看清错在哪，比分数本身更重要。`;
-    else s += `${score} 分，和此前均分 ${prevAvg.toFixed(1)} 基本持平，稳住节奏。`;
-  } else if(score != null){
-    s += `${score} 分，这是你的起点记录，之后的进步都跟它比。`;
-  }
-  if(dayAgg.total && topCat && dayAgg.cats[topCat.key].count > 0){
-    const ex = wkTopPair(dayAgg.cats[topCat.key]);
-    s += ` 当天主要卡在「${topCat.name}」（${dayAgg.cats[topCat.key].count} 处${ex ? `，如 应为 ${esc(ex.expected)}，你写 ${esc(ex.actual)}` : ""}）。${topCat.tip}`;
-  } else {
-    s += " 当天没有记录到听写错题，很稳。";
-  }
-  return s;
-}
-function dailyDetailHTML(sessions, sdRows, todayStr, lvlByDate){
-  const byDate = new Map();
-  for(const s of (sessions||[])){
-    if(!byDate.has(s.drill_date)) byDate.set(s.drill_date, []);
-    byDate.get(s.drill_date).push(s);
-  }
-  const dates = [...byDate.keys()].sort().reverse().slice(0,7);
-  if(!dates.length) return "暂无记录，完成一次训练后这里会显示";
-  const sdByDate = new Map();
-  for(const r of (sdRows||[])){
-    if(!sdByDate.has(r.drill_date)) sdByDate.set(r.drill_date, []);
-    sdByDate.get(r.drill_date).push(r);
-  }
-  return dates.map(date=>{
-    const daySessions = byDate.get(date); // finished_at 倒序：[0] 为当日最后一次
-    const last = daySessions[0];
-    const score = last.modules && last.modules.dictation ? last.modules.dictation.score : null;
-    const totalSec = daySessions.reduce((a,s)=>a+(s.total_seconds||0), 0);
-    const dayRows = sdByDate.get(date) || [];
-    const pairMap = new Map();
-    for(const r of dayRows) for(const m of (r.mistakes||[])){
-      const pk = m.expected + "" + m.actual;
-      const cur = pairMap.get(pk) || {expected:m.expected, actual:m.actual, n:0};
-      cur.n++;
-      pairMap.set(pk, cur);
-    }
-    const top3 = [...pairMap.values()].sort((a,b)=>b.n-a.n).slice(0,3);
-    const prevScores = [];
-    for(const s of sessions){
-      if(s.drill_date < date){
-        const sc = s.modules && s.modules.dictation ? s.modules.dictation.score : null;
-        if(sc != null){ prevScores.push(sc); if(prevScores.length >= 7) break; }
+
+// ---------- 初始化 ----------
+document.getElementById("btnToDict").onclick = () => goStep("dict");
+document.getElementById("btnPeekTranscript").onclick = () => {
+  document.getElementById("transcriptPeek").classList.toggle("hidden");
+};
+document.getElementById("btnPeekVocab").onclick = () => {
+  document.getElementById("vocabPeek").classList.toggle("hidden");
+};
+
+async function init() {
+  listenDeck = createAudioDeck(document.getElementById("listenDeck"), { defaultRate: 1.0 });
+  dictDeck = createAudioDeck(document.getElementById("dictDeck"), { defaultRate: 0.85, compact: true });
+
+  try {
+    const idx = await fetch("data/index.json").then((r) => r.json());
+    drills = (idx.drills || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+    const want = params.get("date");
+    const target = (want && drills.find((d) => d.date === want)) || drills[drills.length - 1];
+    const sel = document.getElementById("dateSelect");
+    sel.innerHTML = drills
+      .slice()
+      .reverse()
+      .map((d) => `<option value="${esc(d.date)}"${d.date === target.date ? " selected" : ""}>${esc(d.date)} · ${esc(d.topic_cn || d.topic)}</option>`)
+      .join("");
+    sel.onchange = () => {
+      location.search = `?date=${encodeURIComponent(sel.value)}`;
+    };
+
+    drill = await fetch(target.data).then((r) => r.json());
+    document.getElementById("drillLevelBadge").textContent = `${drill.date} · 听写 ${drill.level || "B1"} · 跟读 ${drill.shadow_level || "A2"}`;
+    document.getElementById("drillTitle").textContent = drill.topic_cn || drill.topic;
+    document.getElementById("drillSub").textContent = `${drill.topic} · ${drill.sentences.length} 句关键精听`;
+
+    listenDeck.setSource(drill.audio, { resetCount: true });
+    document.getElementById("transcriptPeek").innerHTML = `<b>📖 原文对照</b><div style="margin-top:6px;white-space:pre-line">${esc(drill.passage)}</div>`;
+    const vocab = drill.vocab || [];
+    document.getElementById("vocabPeek").innerHTML = vocab.length
+      ? `<b>🗂 本篇核心词与连读提示</b><div style="margin-top:6px;display:grid;gap:6px">${vocab
+          .map((v) => `<div><b>${esc(v.word)}</b> <span class="muted">${esc(v.phonetic || "")}</span> · ${esc(v.note || v.meaning || "")}</div>`)
+          .join("")}</div>`
+      : `<div class="muted">本篇未附带关键词提示。</div>`;
+
+    // 检查是否已有云端完成记录
+    try {
+      const doneRows = await sbGet(
+        "drill_sessions",
+        `drill_date=eq.${encodeURIComponent(drill.date)}&finished_at=not.is.null&select=finished_at,total_seconds,modules&order=finished_at.desc&limit=1`
+      );
+      if (doneRows && doneRows[0]) {
+        const sc = doneRows[0].modules?.dictation?.score;
+        const b = document.getElementById("doneBanner");
+        b.classList.remove("hidden");
+        b.textContent = `✅ 本期已打卡${sc != null ? `（听写 ${sc} 分）` : ""} · 用时 ${fmtTime(doneRows[0].total_seconds)}，随时可复刷提分。`;
       }
-    }
-    const dayAgg = wkAggregate(dayRows);
-    let topCat = null;
-    for(const c of WK_CATS) if(!topCat || dayAgg.cats[c.key].count > dayAgg.cats[topCat.key].count) topCat = c;
-    const coach = coachComment(score, prevScores, dayAgg, topCat);
-    const multi = daySessions.length > 1 ? ` · 当日共 ${daySessions.length} 次` : "";
-    const lvl = lvlByDate ? (lvlByDate[date] || "") : "";
-    return `<div class="day-item"><div class="day-head"><b>${date}${date===todayStr ? " · 今天" : ""}</b><span>${lvl && lvl !== "—" ? lvl + " · " : ""}听写 ${score != null ? score + " 分" : "-"} · 总时长 ${fmtTime(totalSec)}${multi}</span></div>` +
-      (top3.length ? `<div class="day-mist">错题 TOP：${top3.map(p=>`应为 <b>${esc(p.expected)}</b>，你写 <b>${esc(p.actual)}</b>${p.n>1 ? " ×"+p.n : ""}`).join(" · ")}</div>` : `<div class="day-mist">当天没有逐句听写错题记录</div>`) +
-      `<div class="day-coach">💬 ${coach}</div></div>`;
-  }).join("");
-}
-async function loadStatsExtra(){
-  const set = (id, html)=>{ const el = document.getElementById(id); if(el) el.innerHTML = html; };
-  let sessions = [];
-  try{
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/drill_sessions?select=drill_date,total_seconds,modules,finished_at&finished_at=not.is.null&order=finished_at.desc&limit=40`, {headers: SBH});
-    sessions = await r.json();
-    set("ieltsBarBody", ieltsBarInner(sessions));
-    set("trendBody", trendHTML(sessions));
-    try{
-      const r2 = await fetch(`${SUPABASE_URL}/rest/v1/drill_sessions?select=drill_date&finished_at=not.is.null&order=drill_date.desc&limit=200`, {headers: SBH});
-      const dd = await r2.json();
-      const _nn = new Date(), _pp = n=>String(n).padStart(2,"0");
-      const todayStr2 = `${_nn.getFullYear()}-${_pp(_nn.getMonth()+1)}-${_pp(_nn.getDate())}`;
-      set("streakBody", streakHTML([...new Set(dd.map(x => x.drill_date))], todayStr2));
-    }catch(e){ set("streakBody", "⚠️ 加载失败"); }
-  }catch(e){ set("ieltsBarBody", "⚠️ 加载失败"); }
-  try{
-    const _n = new Date(), _p = n=>String(n).padStart(2,"0");
-    const today = `${_n.getFullYear()}-${_p(_n.getMonth()+1)}-${_p(_n.getDate())}`;
-    const since = new Date(Date.now() - 29*864e5);
-    const sinceStr = `${since.getFullYear()}-${_p(since.getMonth()+1)}-${_p(since.getDate())}`;
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/sentence_dictations?select=drill_date,mistakes&drill_date=gte.${sinceStr}&order=drill_date.desc&limit=1000`, {headers: SBH});
-    const sd = await r.json();
-    const lvlMap = await buildLevelMap(sessions.map(s => s.drill_date));
-    set("dailyDetailBody", dailyDetailHTML(sessions, sd, today, lvlMap));
-    set("weakBody", weakHTML(sd));
-  }catch(e){ set("dailyDetailBody", "⚠️ 加载失败"); set("weakBody", "⚠️ 加载失败"); }
-}
-// ==== /IELTS 7.0 进度条 + 每日详情 + 薄弱点分析 ====
+    } catch {}
 
-load();
+    if (initStep === "dict") {
+      document.getElementById("dictHeading").textContent = isQuickMode ? "⚡ 3 分钟保底 · 智能挖空" : "✍️ 步骤 2 · 听写训练";
+      goStep("dict");
+    } else if (initStep === "shadowing") {
+      goStep("shadowing");
+    }
+  } catch {
+    document.getElementById("drillTitle").textContent = "加载精听失败，请刷新重试";
+  }
+}
+
+init();
 </script>
 </body>
 </html>
-
-<!-- pages rebuild kick 3 -->

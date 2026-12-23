@@ -4,37 +4,37 @@
   "topic_cn": "周末晚上去电影院",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-28.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-28.mp3",
   "passage": "Last Saturday evening, I booked two tickets for a new film. I looked up the start time and wrote down the hall number. After dinner, we set off and arrived at the cinema at seven. We lined up at the door and handed over our tickets. A clerk pointed out the seats we had picked out. We walked in, took off our coats, and sat down in the middle row. I turned off my phone and put it away. The lights went out, and the story started slowly. I had looked forward to this film for two weeks. Halfway through, someone called out, so I turned around for a second. My wife leaned over and asked me to keep watching. When the film ended, we stood up and walked out with the crowd. The wind picked up outside, so I put on my coat and pulled it tight. We talked about the ending on the way home and ended up buying tea at a small shop. I smiled, because the evening had cheered us up. We promised to come back next month.",
   "sentences": [
     {
       "text": "I looked up the start time and wrote down the hall number.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-28-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-28-s0.mp3",
       "hint_cn": "查了开场时间并记下厅号"
     },
     {
       "text": "A clerk pointed out the seats we had picked out.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-28-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-28-s1.mp3",
       "hint_cn": "工作人员指出我们选好的座位"
     },
     {
       "text": "The wind picked up outside, so I put on my coat and pulled it tight.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-28-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-28-s2.mp3",
       "hint_cn": "外面风变大后我穿上外套并拉紧"
     }
   ],
   "shadow_sentences": [
     {
       "text": "We arrived at the cinema at seven in the evening.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-28-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-28-sh0.mp3"
     },
     {
       "text": "I turned off my phone and put it away.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-28-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-28-sh1.mp3"
     },
     {
       "text": "We walked out with the crowd after the film.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-28-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-28-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "ailearn-api",
+  "account_id": "520ac7158442689e993766ccb1f1cecc",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-16",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "r2_buckets": [
+    {
+      "binding": "AUDIO_BUCKET",
+      "bucket_name": "ailearn-audio"
+    }
+  ],
+  "vars": {
+    "SUPABASE_URL": "https://qydtzdewqkzonzwmxapa.supabase.co",
+    "R2_PUBLIC_BASE": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev",
+    "GITHUB_REPO": "daily-learn-sch/ailearn",
+    "SITE_URL": "https://learn.xiaohaixiong.com",
+    "REMINDER_FROM": "AI Learn Coach <coach@xiaohaixiong.com>"
+  },
+  "triggers": {
+    "crons": [
+      "0 13 * * *",
+      "10 23 * * *"
+    ]
+  }
+}

@@ -4,37 +4,37 @@
   "topic_cn": "去小区快递柜取包裹",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-29.mp3",
   "passage": "Last Sunday morning, I picked up a parcel from the community locker. I had looked up the pickup code the night before and wrote it down on a small card. After breakfast, I put on my coat and set off for the locker downstairs. When I walked over, the screen lit up. I typed in the code and waited for the little door to pop open. A small box sat inside, so I pulled it out and checked the name on the label. I closed the door, turned around, and headed back upstairs. In the kitchen, I put the box down and opened it carefully. Inside, I found a new kettle I had ordered last week. I took out the kettle, threw away the paper, and washed it in the sink. Then I filled it up and turned it on. A few minutes later, it boiled, and I made tea for my wife. She smiled and pointed out that I had picked a good color. I wrote down the order number for later. The morning ended up quiet and warm, and I looked forward to using the kettle.",
   "sentences": [
     {
       "text": "I had looked up the pickup code the night before and wrote it down on a small card.",
       "hint_cn": "前一晚查了取件码并记下",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-29-s0.mp3"
     },
     {
       "text": "A small box sat inside, so I pulled it out and checked the name on the label.",
       "hint_cn": "取出小箱并核对标签姓名",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-29-s1.mp3"
     },
     {
       "text": "She smiled and pointed out that I had picked a good color.",
       "hint_cn": "她指出我选的颜色很好",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-29-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I put on my coat and went downstairs.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-29-sh0.mp3"
     },
     {
       "text": "I closed the door and walked back upstairs.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-29-sh1.mp3"
     },
     {
       "text": "A few minutes later, I made tea for my wife.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-29-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-29-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

@@ -4,37 +4,37 @@
   "topic_cn": "带女儿参观城市水族馆",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-09.mp3",
   "passage": "Last Saturday, my daughter and I set out early for the city aquarium. We got on a bus at half past eight and got off in front of a big blue building. A woman at the door checked our tickets and handed us a small map. We went in and looked around at a huge tank full of silver fish. My daughter ran up to the glass and pressed her hands on it. A diver swam down into the tank and waved at the children. We moved on to a dark room with jellyfish, and the lights turned blue and pink. My daughter pointed at a jellyfish and asked why it glowed. I took out my phone and looked up the answer, but the signal dropped out. Later we found a touch pool and rolled up our sleeves. She reached in and touched a starfish, then pulled her hand back and laughed. Before we left, we stopped by the gift shop and picked up a little penguin toy. I paid for it and put it away in my backpack. On the way home, she talked about the diver and asked when we could come back.",
   "sentences": [
     {
       "text": "A woman at the door checked our tickets and handed us a small map.",
       "hint_cn": "门口的女士验票并发了小地图",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-09-s0.mp3"
     },
     {
       "text": "I took out my phone and looked up the answer, but the signal dropped out.",
       "hint_cn": "掏手机查答案，但信号断了",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-09-s1.mp3"
     },
     {
       "text": "Before we left, we stopped by the gift shop and picked up a little penguin toy.",
       "hint_cn": "离开前在礼品店买了小企鹅玩具",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-09-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "My daughter ran up to the glass and pressed her hands on it.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-09-sh0.mp3"
     },
     {
       "text": "We moved on to a dark room with jellyfish.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-09-sh1.mp3"
     },
     {
       "text": "I paid for it and put it away in my backpack.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-09-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-09-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

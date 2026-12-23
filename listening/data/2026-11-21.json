@@ -4,37 +4,37 @@
   "topic_cn": "回家路上和出租司机聊天",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-21.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-21.mp3",
   "passage": "Last Thursday, I finished work at seven and looked for a taxi at the gate. It was raining hard, so I pulled up my hood and waited. After five minutes, a green taxi slowed down and picked me up. I got in, sat down, and told the driver my street name. He turned on the radio, then turned it down so we could talk. He asked if I worked nearby, and I pointed out the office building behind us. I found out that he had driven taxis here for fifteen years. While we waited at a red light, he brought up the old bus station that had been torn down. I wrote down the street name he mentioned. The traffic cleared up, and he sped up along the river. He dropped me off at my building and handed me a card. I put it away, paid the fare, and thanked him. Before he drove off, he smiled and said I could call him next time. I walked in, took off my wet coat, and made a cup of tea. The short chat cheered me up after a long day.",
   "sentences": [
     {
       "text": "After five minutes, a green taxi slowed down and picked me up.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-21-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-21-s0.mp3",
       "hint_cn": "绿色出租减速并让我上车"
     },
     {
       "text": "While we waited at a red light, he brought up the old bus station that had been torn down.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-21-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-21-s1.mp3",
       "hint_cn": "红灯时他谈起被拆的旧车站"
     },
     {
       "text": "He dropped me off at my building and handed me a card.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-21-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-21-s2.mp3",
       "hint_cn": "在楼下让我下车并递给名片"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I finished work at seven and looked for a taxi.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-21-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-21-sh0.mp3"
     },
     {
       "text": "The driver turned down the radio so we could talk.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-21-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-21-sh1.mp3"
     },
     {
       "text": "I took off my wet coat and made tea.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-21-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-21-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

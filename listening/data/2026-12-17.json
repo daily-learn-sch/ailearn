@@ -4,37 +4,37 @@
   "topic_cn": "周四早上去银行开储蓄账户",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-17.mp3",
   "passage": "Last Thursday morning, I went to the bank near my office to open a savings account. I booked an appointment online the night before, so I did not wait long. At the door, a guard checked my ID and pointed to the service counter. I walked over and sat down across from a clerk.\n\nThe clerk asked me to fill out a simple form. I wrote down my name and my phone number. Then she checked the form and asked me to sign at the bottom. She handed me a small card and explained the daily limit. I listened carefully and wrote the limit down.\n\nNext, she turned on the card reader and asked me to set a password. I typed it twice and pressed the green button. She printed out a receipt and looked through it before she gave it to me. I picked up the card and the receipt, thanked her, and headed back.\n\nOn the way out, I dropped by the machine near the door and checked the balance. It showed zero, which was fine for a new account. I put the card away and walked out. The visit took about twenty minutes, and I felt glad.",
   "sentences": [
     {
       "text": "At the door, a guard checked my ID and pointed to the service counter.",
       "hint_cn": "门口保安核对证件，指向柜台",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-17-s0.mp3"
     },
     {
       "text": "She printed out a receipt and looked through it before she gave it to me.",
       "hint_cn": "柜员打印回单，看过后交给我",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-17-s1.mp3"
     },
     {
       "text": "On the way out, I dropped by the machine near the door and checked the balance.",
       "hint_cn": "出门前顺路到门口机器查余额",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-17-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I walked over and sat down across from a clerk.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-17-sh0.mp3"
     },
     {
       "text": "She handed me a small card and explained the daily limit.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-17-sh1.mp3"
     },
     {
       "text": "I picked up the card and the receipt, thanked her, and headed back.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-17-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-17-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

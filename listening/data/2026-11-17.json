@@ -4,37 +4,37 @@
   "topic_cn": "在地铁上捡到钱包",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-17.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-17.mp3",
   "passage": "Last Wednesday, I found a wallet on the subway. I was sitting near the door when a man jumped off at the last second and dropped it on the floor. I picked it up and called out, but the doors had already closed. I opened the wallet and looked inside. There was a bus card, some cash, and an old photo of a little girl. I wanted to return it, so I got off at the next station and walked up to the service desk. A kind officer wrote down my name, phoned the owner, and explained what happened. Twenty minutes later, the man rushed in and thanked me again and again. He had searched his bag three times and almost cried. I handed over the wallet with a smile. Then he pulled out a small box of tea and held it out. I turned it down at first, but he insisted and pushed the tea into my hand. I walked out of the station and felt happy all day, even though I arrived late for work.",
   "sentences": [
     {
       "text": "I picked it up and called out, but the doors had already closed.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-17-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-17-s0.mp3",
       "hint_cn": "捡起钱包喊人但门已关"
     },
     {
       "text": "A kind officer wrote down my name, phoned the owner, and explained what happened.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-17-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-17-s1.mp3",
       "hint_cn": "值班员记名字并打电话给失主"
     },
     {
       "text": "I turned it down at first, but he insisted and pushed the tea into my hand.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-17-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-17-s2.mp3",
       "hint_cn": "起初推辞他硬塞了茶叶"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I found a wallet on the subway last Wednesday.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-17-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-17-sh0.mp3"
     },
     {
       "text": "The kind officer phoned the owner right away.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-17-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-17-sh1.mp3"
     },
     {
       "text": "I walked out of the station and felt happy.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-17-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-17-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

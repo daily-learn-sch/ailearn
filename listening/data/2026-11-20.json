@@ -4,37 +4,37 @@
   "topic_cn": "下班后去上陶艺课",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-20.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-20.mp3",
   "passage": "Last Wednesday, I signed up for a pottery class after work. I had never tried clay before, so I looked up a small studio near the subway and wrote down the address. I finished work at six, packed up my bag, and hurried over to the studio. When I walked in, the teacher smiled and handed me an apron. I put it on, washed my hands, and sat down at a wooden table. She pointed out a lump of soft clay and asked me to press it down with both hands. At first the clay slipped away, and I almost gave up. Then I slowed down, rolled it out, and tried again. After twenty minutes, a small bowl showed up on the wheel. I cleaned up the table, washed off the clay, and took off the apron. The teacher looked over my bowl and praised my first try. I wrapped it up carefully and headed home. I dropped it off on the kitchen shelf and sat down for tea. I smiled, because I had finally tried something new.",
   "sentences": [
     {
       "text": "I looked up a small studio near the subway and wrote down the address.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-20-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-20-s0.mp3",
       "hint_cn": "查附近教室并记下地址"
     },
     {
       "text": "She pointed out a lump of soft clay and asked me to press it down with both hands.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-20-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-20-s1.mp3",
       "hint_cn": "指出软泥并让我双手按下去"
     },
     {
       "text": "I dropped it off on the kitchen shelf and sat down for tea.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-20-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-20-s2.mp3",
       "hint_cn": "把作品放到厨房架子后坐下喝茶"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I signed up for a pottery class after work.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-20-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-20-sh0.mp3"
     },
     {
       "text": "The teacher smiled and handed me an apron.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-20-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-20-sh1.mp3"
     },
     {
       "text": "I wrapped it up carefully and headed home.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-20-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-20-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

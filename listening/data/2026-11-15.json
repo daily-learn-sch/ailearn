@@ -4,37 +4,37 @@
   "topic_cn": "周六早上去理发",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-15.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-15.mp3",
   "passage": "Last Saturday morning, I went to a barber shop near my home for a haircut. Although I had planned to go after lunch, I set off early because the shop is often crowded on weekends. When I walked in, a young barber smiled and asked me to take off my jacket. I hung it up and sat down in front of the big mirror. He looked at my hair carefully and asked what style I wanted. I asked for a short cut, but I told him to keep a little length on the top. He covered my shoulders with a black cloth and started to cut. Small pieces of hair fell onto the floor. After twenty minutes, he held up a mirror and asked if I was happy with the result. I looked at the back and nodded. Then I put on my jacket, paid for the haircut, and walked out into the sunlight. On the way home, I stopped at a bakery and picked up some bread for my family. When I showed my wife the new haircut, she laughed and said I looked younger. I promised to go back to the same shop next month.",
   "sentences": [
     {
       "text": "Although I had planned to go after lunch, I set off early because the shop is often crowded on weekends.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-15-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-15-s0.mp3",
       "hint_cn": "本想午饭后去，因周末常排队所以提早出发"
     },
     {
       "text": "He looked at my hair carefully and asked what style I wanted.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-15-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-15-s1.mp3",
       "hint_cn": "理发师仔细看了头发并问想要什么发型"
     },
     {
       "text": "Then I put on my jacket, paid for the haircut, and walked out into the sunlight.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-15-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-15-s2.mp3",
       "hint_cn": "穿上外套、付完钱后走到阳光里"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I went to the barber shop last Saturday morning.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-15-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-15-sh0.mp3"
     },
     {
       "text": "The barber asked me what style I wanted.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-15-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-15-sh1.mp3"
     },
     {
       "text": "I paid for the haircut and walked home.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-15-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-15-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

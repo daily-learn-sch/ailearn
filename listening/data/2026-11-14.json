@@ -4,37 +4,37 @@
   "topic_cn": "在图书馆度过一个安静的下午",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-14.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-14.mp3",
   "passage": "Last Saturday afternoon, I visited the city library for the first time in a long time. Although I had planned to stay for only one hour, I ended up spending the whole afternoon there. The library looked quiet and bright, and the shelves reached almost to the ceiling. I walked to the English section and looked for a book about daily life in America. A kind librarian noticed me and asked what I needed. She showed me the new books and helped me pick out three easy readers. Then she explained how to check out books with my library card, and she reminded me to return them within three weeks. I sat down near a big window and read for two hours. The room felt calm, and I almost forgot the time. On the way home, I stopped at a small shop and picked up some fruit for my family. When I told my wife about the visit, she laughed and asked me to take her there next weekend. I promised to go back every Saturday, because a quiet place to read makes my week feel better.",
   "sentences": [
     {
       "text": "Although I had planned to stay for only one hour, I ended up spending the whole afternoon there.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-14-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-14-s0.mp3",
       "hint_cn": "本想只待一小时，结果待了一整个下午"
     },
     {
       "text": "She showed me the new books and helped me pick out three easy readers.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-14-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-14-s1.mp3",
       "hint_cn": "馆员帮我挑了三本简易读物"
     },
     {
       "text": "I sat down near a big window and read for two hours.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-14-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-14-s2.mp3",
       "hint_cn": "在窗边坐下读了两小时书"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I visited the city library last Saturday afternoon.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-14-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-14-sh0.mp3"
     },
     {
       "text": "The librarian helped me find three easy books.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-14-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-14-sh1.mp3"
     },
     {
       "text": "I want to go back to the library every Saturday.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-14-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-14-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

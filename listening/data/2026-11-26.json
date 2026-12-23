@@ -4,37 +4,37 @@
   "topic_cn": "坐渡船去小岛",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-26.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-26.mp3",
   "passage": "Last Sunday morning, we set off for a small island by ferry. I packed up a small bag and checked the tickets twice. We arrived at the port at seven and lined up at the window. I filled out a short form and handed over our identity cards. Then we got on the ferry and sat down by a window. The boat pulled away at half past seven, and the city faded behind us. I looked out at the water and pointed out a group of white birds. After one hour, the ferry slowed down and pulled into a quiet harbor. We got off and walked around the old streets. We sat down, ordered two bowls of noodles, and the food tasted fresh. We ended up staying longer than we had planned. In the afternoon, we climbed a short hill and looked over the whole island. The wind picked up, so we put on our jackets and headed back. We caught the last ferry at four and got back after dark. I hung up our wet coats and washed our hands. It was a simple trip, and we promised to go again next spring.",
   "sentences": [
     {
       "text": "I filled out a short form and handed over our identity cards.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-26-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-26-s0.mp3",
       "hint_cn": "填完短表并把证件交了上去"
     },
     {
       "text": "After one hour, the ferry slowed down and pulled into a quiet harbor.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-26-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-26-s1.mp3",
       "hint_cn": "一小时后渡船减速并驶进安静港口"
     },
     {
       "text": "The wind picked up, so we put on our jackets and headed back.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-26-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-26-s2.mp3",
       "hint_cn": "风变大后我们穿上外套往回走"
     }
   ],
   "shadow_sentences": [
     {
       "text": "We set off for a small island by ferry.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-26-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-26-sh0.mp3"
     },
     {
       "text": "We got off and walked around the old streets.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-26-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-26-sh1.mp3"
     },
     {
       "text": "I hung up our wet coats and washed our hands.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-26-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-26-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

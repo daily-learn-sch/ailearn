@@ -4,37 +4,37 @@
   "topic_cn": "周二晚上去楼里的洗衣房洗衣服",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-15.mp3",
   "passage": "Last Tuesday evening, I carried a basket of dirty clothes down to the laundry room in our building. I opened the door and looked around. Two machines were free, so I picked one and loaded the clothes in. I poured a little detergent into the drawer and closed the lid. Then I pressed the start button and waited.\n\nThe machine filled with water and started to spin. I sat down on a small stool and read a book. After a while, the machine beeped and stopped. I took the wet clothes out and moved them to the dryer. I set the timer and hung a clean towel on the rail.\n\nWhile the dryer ran, a neighbor walked in with a bag of sheets. She smiled and asked if the other machine was free. I nodded and pointed to it. We chatted for a few minutes about the cold weather.\n\nWhen my clothes were dry, I pulled them out and folded them on the table. I put the folded clothes back into the basket and switched off the light. On the way upstairs, I held the basket close. The laundry was done, and the evening felt quiet and easy.",
   "sentences": [
     {
       "text": "I poured a little detergent into the drawer and closed the lid.",
       "hint_cn": "我倒了点洗衣液，合上盖子",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-15-s0.mp3"
     },
     {
       "text": "I took the wet clothes out and moved them to the dryer.",
       "hint_cn": "把湿衣服拿出来，放进烘干机",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-15-s1.mp3"
     },
     {
       "text": "I put the folded clothes back into the basket and switched off the light.",
       "hint_cn": "把叠好的衣服放回篮子，关灯",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-15-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "Two machines were free, so I picked one and loaded the clothes in.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-15-sh0.mp3"
     },
     {
       "text": "I sat down on a small stool and read a book.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-15-sh1.mp3"
     },
     {
       "text": "She smiled and asked if the other machine was free.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-15-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-15-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

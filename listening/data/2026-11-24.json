@@ -4,37 +4,37 @@
   "topic_cn": "帮同事做代码评审",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-24.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-24.mp3",
   "passage": "Last Tuesday afternoon, my teammate asked me to look through his new code. He had worked on a small tool that printed student reports. I sat down at my desk and opened the project on my laptop. First, I looked over the main file and noticed a few spelling mistakes. Then I pointed out a method that mixed two different tasks. He nodded and asked me to walk him through a better design. We talked for twenty minutes and wrote down three simple steps. After that, he cleaned up the messy names and pulled out the extra lines. I checked the tests and found that two cases had failed. He fixed the first one quickly, but the second one turned out to be harder. We went back to the log and figured out that an empty value had slipped in. He added a check and ran the tests again. This time every test passed. I praised his patience and added a short comment on the request. Before we wrapped up, he thanked me and promised to go over the notes after dinner. The review took almost one hour, but the tool looked much clearer in the end.",
   "sentences": [
     {
       "text": "First, I looked over the main file and noticed a few spelling mistakes.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-24-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-24-s0.mp3",
       "hint_cn": "先通读主文件并发现几处拼写错误"
     },
     {
       "text": "He fixed the first one quickly, but the second one turned out to be harder.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-24-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-24-s1.mp3",
       "hint_cn": "第一处很快修好但第二处更难"
     },
     {
       "text": "Before we wrapped up, he thanked me and promised to go over the notes after dinner.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-24-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-24-s2.mp3",
       "hint_cn": "结束前他道谢并答应晚饭后再看笔记"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I looked through his new code last Tuesday.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-24-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-24-sh0.mp3"
     },
     {
       "text": "He cleaned up the messy names in the file.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-24-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-24-sh1.mp3"
     },
     {
       "text": "Every test passed after he added a check.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-24-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-24-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

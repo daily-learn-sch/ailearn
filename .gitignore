@@ -1,0 +1,12 @@
+.DS_Store
+**/.DS_Store
+*.bak
+*.swp
+.env
+.env.*
+.dev.vars
+node_modules/
+**/node_modules/
+.wrangler/
+**/.wrangler/
+dist/

@@ -4,37 +4,37 @@
   "topic_cn": "下班后火车晚点了",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-19.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-19.mp3",
   "passage": "Last Friday, I finished work at six and hurried to the train station. I looked up the timetable on my phone and wrote down the platform number. The hall was crowded, so I slowed down and looked around for the ticket gates. I checked in at the machine, picked up my ticket, and walked over to platform three. The board showed that my train was delayed by twenty minutes. I sat down on a bench, called my wife, and filled her in. She asked me to pick up some fruit on the way home. After a while, the train pulled in, and everyone stood up and got on. I found a seat by the window and put my bag down. The train started, then slowed down again between two stations. A conductor walked through and pointed out that the next stop was closed, so we had to get off at the one after it. I ended up thirty minutes late. When I got off, I picked up some apples at a small shop and headed home. I dropped the bag off in the kitchen and sat down for dinner. I smiled, because I had made it back safely.",
   "sentences": [
     {
       "text": "I looked up the timetable on my phone and wrote down the platform number.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-19-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-19-s0.mp3",
       "hint_cn": "在手机上查时刻表并记下站台号"
     },
     {
       "text": "A conductor walked through and pointed out that the next stop was closed.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-19-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-19-s1.mp3",
       "hint_cn": "列车员走过指出下一站已关闭"
     },
     {
       "text": "I dropped the bag off in the kitchen and sat down for dinner.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-19-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-19-s2.mp3",
       "hint_cn": "把袋子放到厨房然后坐下吃饭"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I hurried to the train station after work.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-19-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-19-sh0.mp3"
     },
     {
       "text": "I sat down on a bench and called my wife.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-19-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-19-sh1.mp3"
     },
     {
       "text": "I picked up some apples at a small shop.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-19-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-19-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

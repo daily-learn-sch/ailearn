@@ -4,37 +4,37 @@
   "topic_cn": "去社区诊所打流感疫苗",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-01.mp3",
   "passage": "Last Saturday morning, I walked over to the community clinic to get a flu shot. I had put it off for two weeks because work had piled up. I set off after breakfast and filled out a short form at the front desk. A nurse called my name and asked me to sit down. I rolled up my sleeve and looked away while she cleaned the skin. The shot only lasted a few seconds, but my arm still felt tight. I waited in a chair and drank some water. The nurse pointed out that I might feel tired later, and she told me to lie down if I felt dizzy. I put on my jacket, checked out at the desk, and headed back home. On the way, I picked up some fruit and dropped by the pharmacy for a box of tablets, just in case. I stretched out on the sofa and turned on some quiet music. In the afternoon I warmed up some soup and wrote down how I felt. By evening the soreness had eased off, and I was glad I had finally gone through with it.",
   "sentences": [
     {
       "text": "I had put it off for two weeks because work had piled up.",
       "hint_cn": "因工作堆积而推迟两周",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-01-s0.mp3"
     },
     {
       "text": "I rolled up my sleeve and looked away while she cleaned the skin.",
       "hint_cn": "挽袖子并转头不看",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-01-s1.mp3"
     },
     {
       "text": "I picked up some fruit and dropped by the pharmacy for a box of tablets, just in case.",
       "hint_cn": "顺路买水果并去药店",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-01-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "A nurse called my name and asked me to sit down.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-01-sh0.mp3"
     },
     {
       "text": "I waited in a chair and drank some water.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-01-sh1.mp3"
     },
     {
       "text": "I stretched out on the sofa and turned on some quiet music.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-01-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-01-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

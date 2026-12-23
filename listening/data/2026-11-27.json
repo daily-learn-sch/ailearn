@@ -4,37 +4,37 @@
   "topic_cn": "周末去植物园",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-27.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-27.mp3",
   "passage": "Last Saturday morning, I set off for the city botanical garden with my wife. I looked up the opening hours and wrote down the gate number. We arrived at nine and lined up at the ticket window. I paid for two tickets and handed one over to her. Then we walked in and looked around the glass house. A guide pointed out a tall palm and asked us to slow down near the signs. I picked up a map and put on my cap, because the sun came out. We walked through a wet path and stopped to look at a group of red flowers. After one hour, we looked over the map, sat down by a small pond, and took out some water. We ended up staying longer than we had planned. In the afternoon, the rain picked up, so we put away the map and headed back to the gate. I hung up our wet jackets and washed our hands. We dropped the map off at the desk and walked out with a small pot of green leaves. I smiled, because the garden had felt so quiet and fresh. We promised to come back in spring.",
   "sentences": [
     {
       "text": "I looked up the opening hours and wrote down the gate number.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-27-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-27-s0.mp3",
       "hint_cn": "查了开放时间并记下门口编号"
     },
     {
       "text": "A guide pointed out a tall palm and asked us to slow down near the signs.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-27-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-27-s1.mp3",
       "hint_cn": "导游指出高棕榈并让我们在标牌旁放慢"
     },
     {
       "text": "In the afternoon, the rain picked up, so we put away the map and headed back to the gate.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-27-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-27-s2.mp3",
       "hint_cn": "下午雨变大后我们收起地图往门口走"
     }
   ],
   "shadow_sentences": [
     {
       "text": "We arrived at the botanical garden at nine in the morning.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-27-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-27-sh0.mp3"
     },
     {
       "text": "I picked up a map and put on my cap.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-27-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-27-sh1.mp3"
     },
     {
       "text": "We sat down by a small pond and took out some water.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-27-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-27-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

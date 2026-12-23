@@ -4,37 +4,37 @@
   "topic_cn": "周日早上去机场值机",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-13.mp3",
   "passage": "Last Sunday morning, I checked in at the airport. I arrived early and walked over to the self-service machine. It printed my boarding pass, and I stuck the tag on my suitcase. A staff member weighed the bag and pushed it onto the belt. Then she handed back my passport and pointed out the security line. I joined the line and took off my coat. I placed my laptop and my keys in a tray, and the tray moved through the scanner. After that, I picked up my things and looked for the departure board. My flight showed up on the screen, so I walked toward gate twelve. On the way, I stopped and bought a bottle of water. I sat down near the window and watched the planes land. A young man next to me dropped his phone, and I bent down and passed it back. He thanked me and asked where I was going. We chatted for a few minutes. Then the staff called our flight. I stood up, lined up at the gate, and handed over my boarding pass. The plane took off on time, and I looked out at the clouds.",
   "sentences": [
     {
       "text": "A staff member weighed the bag and pushed it onto the belt.",
       "hint_cn": "工作人员称了行李，又把箱子推上传送带",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-13-s0.mp3"
     },
     {
       "text": "After that, I picked up my things and looked for the departure board.",
       "hint_cn": "取回物品后，接着寻找出发航班屏",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-13-s1.mp3"
     },
     {
       "text": "A young man next to me dropped his phone, and I bent down and passed it back.",
       "hint_cn": "邻座手机掉了，我弯腰捡起递还",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-13-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I joined the line and took off my coat.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-13-sh0.mp3"
     },
     {
       "text": "I sat down near the window and watched the planes land.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-13-sh1.mp3"
     },
     {
       "text": "The plane took off on time, and I looked out at the clouds.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-13-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-13-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

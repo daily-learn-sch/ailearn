@@ -4,37 +4,37 @@
   "topic_cn": "给新工作电脑装系统",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-18.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-18.mp3",
   "passage": "Last Monday, my manager handed me a new laptop and asked me to set it up before lunch. I carried it back to my desk, opened the box, and plugged it in. The screen lit up after a few seconds, and I signed in with my work account. First, I looked up the setup guide on the company website and wrote down the steps on a sticky note. Then I downloaded the office tools and installed them one by one. The first try failed, so I restarted the laptop and tried again. This time it worked, and I felt a little relieved. After that, I copied my old files from a small hard drive and backed them up to the team folder. A colleague walked over and pointed out that I had missed the security software. I thanked him, searched for the package, and added it right away. At noon, I tested the camera and joined a short meeting to check the sound. I packed up the old laptop and dropped it off at the tech support desk. When I sat down again, I smiled, because the new machine made my work feel lighter.",
   "sentences": [
     {
       "text": "First, I looked up the setup guide on the company website and wrote down the steps on a sticky note.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-18-s0.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-18-s0.mp3",
       "hint_cn": "上网查安装指南并记下步骤"
     },
     {
       "text": "A colleague walked over and pointed out that I had missed the security software.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-18-s1.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-18-s1.mp3",
       "hint_cn": "同事走过指出漏装安全软件"
     },
     {
       "text": "I packed up the old laptop and dropped it off at the tech support desk.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-18-s2.mp3",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-18-s2.mp3",
       "hint_cn": "把旧电脑打包送到技术支持处"
     }
   ],
   "shadow_sentences": [
     {
       "text": "My manager handed me a new laptop last Monday.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-18-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-18-sh0.mp3"
     },
     {
       "text": "I restarted the laptop and tried the steps again.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-18-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-18-sh1.mp3"
     },
     {
       "text": "I sat down again and smiled at my new machine.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-11-18-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-11-18-sh2.mp3"
     }
   ],
   "shadow_level": "A2",

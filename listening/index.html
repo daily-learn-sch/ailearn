@@ -1,59 +1,102 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>精听训练 · AI Learn</title>
-<link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16654e">
+<title>听力训练中心 · AI Learn</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../shared/design.css">
+<script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
-.ielts-track{position:relative;height:12px;background:#e9e9ee;border-radius:6px;margin:30px 2px 4px}
-.ielts-fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#4a90d9,#30d158)}
-.ielts-mark{position:absolute;top:50%;width:6px;height:6px;border-radius:50%;background:#fff;border:1.5px solid #bbb;transform:translate(-50%,-50%);z-index:1}
-.ielts-dot{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #4a90d9;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:2}
-.ielts-bubble{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1d1f;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px;white-space:nowrap}
-.ielts-ticks{position:relative;height:18px;margin:2px 2px 0}
-.ielts-tick{position:absolute;transform:translateX(-50%);font-size:11px;color:#888;white-space:nowrap}
-.ielts-tick.first{transform:none}
-.ielts-tick.last{transform:translateX(-100%)}
-.ielts-note{font-size:13px;color:#555;margin-top:6px;line-height:1.6}
-.ielts-sub{color:#999;font-size:12px}
+.source-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.source-card {
+  display: block;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 14px;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.source-card:hover { border-color: #b7e2ce; }
+.source-card b { display: block; font-size: 0.95rem; }
+.source-card span { display: block; margin-top: 3px; font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+.hist-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.hist-row:last-child { border-bottom: none; }
 </style>
 </head>
 <body>
-<header>
-  <a href="../" class="back">← 主页</a>
-  <h1>🎧 精听训练</h1>
-  <p class="subtitle">每天 15 分钟，解决“认识单词但听不出来”</p>
-</header>
+<main class="al-main">
+  <div class="al-page-head">
+    <h1>🎧 听力训练中心</h1>
+    <p class="sub">每日精听 · EnglishPod365 · 跟读打分 · 外部梯度听力</p>
+  </div>
 
-<main id="app">
-  <section id="view-home" class="view">
-    <!-- IELTS 7.0 进度条 -->
-    <div id="ielts-bar" class="card"><div class="meta">加载中…</div></div>
-
-    <!-- 今日大卡片：精听入口 -->
-    <div id="today-card" class="card today"></div>
-
-    <!-- 今日推荐思路：默认折叠，点查看展开 -->
-    <div id="rationale-wrap"></div>
-
-    <!-- 为你推荐 -->
-    <h2 style="margin:14px 0 8px;font-size:1rem">为你推荐</h2>
-    <div id="rec-list"></div>
-    <a href="englishpod.html" style="display:flex;justify-content:space-between;align-items:center;text-decoration:none;background:linear-gradient(135deg,#1d1d1f,#3a3a3c);color:#fff;border-radius:12px;padding:1.1rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,.15)">
-      <div><div style="font-size:1.05rem;font-weight:bold">📻 EnglishPod365 每日一课</div><div style="font-size:.85rem;color:#ccc;margin-top:4px">换个材料练耳朵：每天一章，对话 + 生词 + 跟读</div></div>
-      <div style="font-size:1rem;color:#7dd3fc;white-space:nowrap">去上课 →</div>
+  <!-- 并列听力来源（整合 PR #4 导航思路，去除废弃原型页） -->
+  <nav class="source-grid" aria-label="听力来源">
+    <a class="source-card" href="#today-card">
+      <b>🎯 每日精听</b>
+      <span>B1 听写 / A2 跟读，支持 3 分钟智能挖空</span>
     </a>
+    <a class="source-card" href="englishpod.html">
+      <b>📻 EnglishPod365</b>
+      <span>地道对话精听，自由切章无死锁门控</span>
+    </a>
+    <a class="source-card" href="practice.html?step=shadowing">
+      <b>🎙️ 跟读与 A/B 对比</b>
+      <span>原音 vs 自录一键对比 + 云端转写打分</span>
+    </a>
+    <a class="source-card" href="https://test-english.com/listening/a2/" target="_blank" rel="noopener noreferrer">
+      <b>🌐 test-english A2 ↗</b>
+      <span>外部免费分级听力测验，换换口味</span>
+    </a>
+  </nav>
 
-    <h2 style="margin:14px 0 8px;font-size:1rem">历史记录</h2>
-    <div id="history-list"></div>
+  <!-- 今日精听大卡 -->
+  <section class="card" id="today-card">
+    <div class="muted">正在加载今日精听…</div>
+  </section>
+
+  <!-- 智能推荐（只推最有价值的 2 条，不制造未做焦虑） -->
+  <section class="card" id="rec-card" style="display:none">
+    <div class="card-head">
+      <h2>✨ 为你推荐</h2>
+      <span class="badge amber">提分优先</span>
+    </div>
+    <div id="rec-list"></div>
+  </section>
+
+  <!-- 历史期数（按状态筛选，默认只展 12 期，支持展开更多） -->
+  <section class="card">
+    <div class="card-head">
+      <h2>📚 往期精听库</h2>
+      <span class="muted tabular" id="histCount"></span>
+    </div>
+    <div class="btn-row" style="margin-bottom:10px" id="histFilters">
+      <button type="button" class="btn sm" data-f="recent">最近 12 期</button>
+      <button type="button" class="btn sm secondary" data-f="done">已完成</button>
+      <button type="button" class="btn sm secondary" data-f="todo">未练</button>
+      <button type="button" class="btn sm secondary" data-f="all">全部</button>
+    </div>
+    <div id="history-list"><div class="muted">加载中…</div></div>
   </section>
 </main>
 
-<footer>
-  <p>sunchaohai · AI Learn</p>
-</footer>
-
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

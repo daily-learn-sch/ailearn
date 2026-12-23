@@ -4,37 +4,37 @@
   "topic_cn": "周一早上去邮局寄包裹",
   "level": "B1",
   "speed": 85,
-  "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14.mp3",
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-14.mp3",
   "passage": "Last Monday morning, I went to the post office to send a parcel to my sister. I packed a warm scarf and a small book into a box and taped it up at home. When I walked in, a guard pointed me to the counter on the left. I picked up a number ticket and sat down on a bench. I looked around at the shelves. Soon my number showed up on the screen, and I stood up and walked over to the counter. The clerk asked me to fill in a form with my sister's address. I wrote it down carefully and handed the form back. She weighed the box and typed the details into her computer. Then she printed a label and stuck it on the top of the box. I paid for the postage, and she gave me a receipt. Before I left, I asked when the parcel would arrive. She looked up the delivery time and said it would get there in three days. I put the receipt away in my wallet and thanked her. On the way out, I called my sister and told her to look out for the box.",
   "sentences": [
     {
       "text": "The clerk asked me to fill in a form with my sister's address.",
       "hint_cn": "店员请我填表，写上姐姐的地址",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-s0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-14-s0.mp3"
     },
     {
       "text": "Then she printed a label and stuck it on the top of the box.",
       "hint_cn": "店员打印标签，贴在箱子顶部",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-s1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-14-s1.mp3"
     },
     {
       "text": "She looked up the delivery time and said it would get there in three days.",
       "hint_cn": "查询送达时间，说三天后能到",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-s2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-14-s2.mp3"
     }
   ],
   "shadow_sentences": [
     {
       "text": "I picked up a number ticket and sat down on a bench.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-sh0.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-14-sh0.mp3"
     },
     {
       "text": "Soon my number showed up on the screen, and I stood up.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-sh1.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-14-sh1.mp3"
     },
     {
       "text": "I put the receipt away in my wallet and thanked her.",
-      "audio": "https://daily-learn-sch.github.io/ailearn/listening/audio/2026-12-14-sh2.mp3"
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-14-sh2.mp3"
     }
   ],
   "shadow_level": "A2",
