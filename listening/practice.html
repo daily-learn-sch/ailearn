@@ -1258,7 +1258,9 @@ document.getElementById("btnDictPanic").onclick = () => {
     <div style="margin-top:4px;font-family:ui-monospace,monospace;font-size:.86rem;background:#fff;padding:6px 8px;border-radius:8px;color:var(--ink)">${esc(skeleton)}</div>
     <div style="margin-top:4px;font-size:.8rem">提示：如果手写太挫败，直接点上方「🧩 智能挖空」降低门槛先拿分！</div>`;
   box.classList.remove("hidden");
-  showToast("🛟 已亮出首字母骨架，点播放器 0.75x 慢听一遍就能听出！");
+  dictDeck?.setRate?.(0.75);
+  dictDeck?.play?.();
+  showToast("🛟 已自动降速至 0.75x 重放并亮出首字母骨架！");
 };
 
 const EXTRA_DRILLS_KEY = "ailearn_extra_drills_v1";

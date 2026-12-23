@@ -186,6 +186,14 @@ export function createAudioDeck(container, { onPlayCount, onEnded, defaultRate =
     pause() {
       audio.pause();
     },
+    setRate(target) {
+      const idx = SPEEDS.indexOf(Number(target));
+      if (idx >= 0) {
+        rateIdx = idx;
+        audio.playbackRate = SPEEDS[rateIdx];
+        speedBtn.textContent = `${SPEEDS[rateIdx]}x`;
+      }
+    },
     getPlayCount() {
       return playCount;
     }

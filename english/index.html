@@ -7,6 +7,7 @@
 <title>英语数据驾驶舱 · AI Learn</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
@@ -50,11 +51,11 @@
     <div class="kpi-card"><div class="kpi-num">—</div><div class="kpi-lbl">加载中</div></div>
   </section>
 
-  <!-- IELTS 里程碑 -->
+  <!-- IELTS & 海外面试双轨严格进度 -->
   <section class="card">
     <div class="card-head">
-      <h2>🏁 通往 IELTS 7.0</h2>
-      <span class="badge">粗估参考</span>
+      <h2>🏆 双轨严格闯关（与首页同口径）</h2>
+      <span class="badge amber" id="strictSumBadge">计算中…</span>
     </div>
     <div id="ieltsBox" class="muted">加载中…</div>
   </section>
@@ -108,8 +109,9 @@
 <script type="module">
 import {
   shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, fmtTime,
-  currentStreak, bestStreak, ieltsEstimate, IELTS_MILES, WK_CATS, wkAggregate
+  currentStreak, bestStreak, WK_CATS, wkAggregate, computeStrictDualTracks
 } from "../shared/config.js";
+import { getTodayFocusStats } from "../shared/focus.js";
 import { sbGet } from "../shared/supabase.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
 import { speakEnglish } from "../shared/audio-guard.js";
@@ -187,14 +189,16 @@ function renderCalendar(dayMap) {
 }
 
 async function init() {
-  const [drillsRes, sdRes, shRes, readRes, epDoneRes, checkinsRes, deckRes] = await Promise.allSettled([
+  const [drillsRes, sdRes, shRes, readRes, epDoneRes, checkinsRes, deckRes, speakRes, writeRes] = await Promise.allSettled([
     sbGet("drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=200"),
     sbGet("sentence_dictations", "select=drill_date,mistakes&order=drill_date.desc&limit=1000"),
     sbGet("shadowing_submissions", "select=drill_date,score&limit=500"),
     sbGet("reading_sessions", "select=article_id,read_date,quiz_score,passed&order=read_date.desc&limit=200"),
     sbGet("englishpod_completions", "select=chapter,completed_at&limit=100"),
     loadDailyCheckins(),
-    loadReviewDeck()
+    loadReviewDeck(),
+    sbGet("speaking_sessions", "select=speak_date,band_est,category,prompt_en&order=created_at.desc&limit=60"),
+    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=60")
   ]);
 
   const drills = drillsRes.status === "fulfilled" ? drillsRes.value || [] : [];
@@ -204,6 +208,8 @@ async function init() {
   const epDone = epDoneRes.status === "fulfilled" ? epDoneRes.value || [] : [];
   const checkins = checkinsRes.status === "fulfilled" ? checkinsRes.value || {} : {};
   const deck = deckRes.status === "fulfilled" ? deckRes.value || [] : [];
+  const speaks = speakRes.status === "fulfilled" ? speakRes.value || [] : [];
+  const writes = writeRes.status === "fulfilled" ? writeRes.value || [] : [];
 
   const dayMap = new Map();
   const mark = (d, k) => {
@@ -216,6 +222,8 @@ async function init() {
   sd.forEach((r) => mark(r.drill_date, "听写"));
   sh.forEach((r) => mark(r.drill_date, "跟读"));
   reading.forEach((r) => mark(r.read_date, "阅读"));
+  speaks.forEach((r) => mark(r.speak_date, "微口语"));
+  writes.forEach((r) => mark(r.write_date, "微写作"));
   epDone.forEach((r) => mark(shanghaiYMD(r.completed_at), "EnglishPod"));
   Object.keys(checkins).forEach((d) => mark(d, "每日保底"));
 
@@ -224,28 +232,35 @@ async function init() {
   const best = bestStreak(dateSet);
   const passedRead = new Set(reading.filter((r) => r.passed).map((r) => r.article_id)).size;
   const dueCnt = deck.filter((c) => c.isDue).length;
+  const focus = getTodayFocusStats();
 
   document.getElementById("kpiGrid").innerHTML = [
-    [streak, "当前连续（天）", `最长 ${best} 天`],
-    [dateSet.size, "累计学习日", `精听完成 ${drills.length} 次`],
-    [passedRead, "阅读通过篇数", `EnglishPod ${epDone.length} 章`],
-    [deck.length, "错词库收录", `${dueCnt} 词今日到期`]
+    [streak, "当前连续（天）", `最长 ${best} 天 · 累计 ${dateSet.size} 天`],
+    [speaks.length + writes.length, "实战输出（次）", `口语 ${speaks.length} · 微写作 ${writes.length}`],
+    [passedRead, "阅读通过篇数", `精听 ${drills.length} 次 · EP ${epDone.length} 章`],
+    [`${focus.focusRate}%`, "今日专注率", `到期错词 ${dueCnt} / ${deck.length}`]
   ]
     .map(
       ([n, l, s]) => `<div class="kpi-card"><div class="kpi-num tabular">${esc(n)}</div><div class="kpi-lbl">${esc(l)}</div><div class="kpi-sub">${esc(s)}</div></div>`
     )
     .join("");
 
-  // IELTS 进度
-  const est = ieltsEstimate(drills);
-  const pct = Math.max(0, Math.min(100, ((est.band - 4.5) / 2.5) * 100));
+  // 双轨严格进度（与首页完全同口径）
+  const tracks = computeStrictDualTracks(drills, sd, reading, speaks, writes, today);
+  document.getElementById("strictSumBadge").textContent =
+    `IELTS ${tracks.strictBand.toFixed(1)}/7.0 · 面试 Boss ${tracks.bossClearedCount}/6`;
   document.getElementById("ieltsBox").innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
-      <b style="font-size:1.35rem;color:var(--brand)" class="tabular">≈ ${est.band.toFixed(1)}</b>
-      <span class="muted">${est.enough ? `近 ${est.n} 次听写均分 ${est.avg.toFixed(1)}` : `当前 ${est.n} 次带分样本（满 3 次起估）`}</span>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;flex-wrap:wrap;gap:6px">
+      <b style="font-size:1.3rem;color:var(--brand)" class="tabular">严格木桶 Band ${tracks.strictBand.toFixed(1)} / 7.0</b>
+      <span class="muted">海外 Java 面试准备度 <b>${tracks.interviewPct}%</b>（${tracks.bossClearedCount}/6 Boss 过关）</span>
     </div>
-    <div class="progress-bar"><span style="width:${pct.toFixed(1)}%"></span></div>
-    <div style="display:flex;justify-content:space-between;font-size:.74rem;color:var(--muted);margin-top:6px">${IELTS_MILES.map((m) => `<span>${m[1]}</span>`).join("")}</div>`;
+    <div class="progress-bar"><span style="width:${tracks.ieltsPct}%"></span></div>
+    <div class="skill-barrel-grid" style="margin-top:12px">${tracks.skills.map((s) => `
+      <div class="skill-cell${s.band === 0 || s.key === tracks.bottleneckSkill.key ? " bottleneck" : (s.band >= 6.0 ? " good" : "")}">
+        <div style="font-size:.76rem;color:var(--muted)">${s.icon} ${esc(s.name)}</div>
+        <div class="skill-band tabular">${s.band > 0 ? s.band.toFixed(1) : "未开"}</div>
+        <div style="font-size:.7rem;color:var(--muted)">${esc(s.note)}</div>
+      </div>`).join("")}</div>`;
 
   renderTrend(drills);
   renderCalendar(dayMap);
