@@ -1,6 +1,15 @@
 {
   "drills": [
     {
+      "date": "2026-12-23",
+      "topic": "Why I Missed the Deadline",
+      "topic_cn": "为什么我错过了截止日期",
+      "level": "B1",
+      "speed": 85,
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-23.mp3",
+      "data": "data/2026-12-23.json"
+    },
+    {
       "date": "2026-12-20",
       "topic": "A Sunday morning bowling game with my daughter",
       "topic_cn": "周日早上带女儿去打保龄球",
@@ -657,5 +666,5 @@
       "topic_cn": "早市"
     }
   ],
-  "updated": "2026-12-20"
+  "updated": "2026-12-23"
 }

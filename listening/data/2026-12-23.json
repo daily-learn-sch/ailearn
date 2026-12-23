@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-23",
+  "topic": "Why I Missed the Deadline",
+  "topic_cn": "为什么我错过了截止日期",
+  "level": "B1",
+  "speed": 85,
+  "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-23.mp3",
+  "passage": "I had decided to work on the project although the weather looked cloudy. Anyway, I waited until the last minute and had to rush through it because my daughter had a school event. \n\nI looked at the project timeline and realized I had missed a crucial step. The team leader had sent me a reminder, but I had not checked my email. \n\nThe project was delayed, and I felt bad about it. I learned a valuable lesson that day: always check your email and plan ahead, even if the weather is cloudy.",
+  "sentences": [
+    {
+      "text": "I had decided to work on the project although the weather looked cloudy",
+      "hint_cn": "尽管天气阴云密布，我仍决定",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-23-s0.mp3"
+    },
+    {
+      "text": "I waited until the last minute and had to rush through it",
+      "hint_cn": "我等到最后一刻才匆忙",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-23-s1.mp3"
+    },
+    {
+      "text": "I looked at the project timeline and realized I had missed a crucial step",
+      "hint_cn": "我查看项目时间表，意识到",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-23-s2.mp3"
+    }
+  ],
+  "shadow_sentences": [
+    {
+      "text": "I like sunny weather",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-23-sh0.mp3"
+    },
+    {
+      "text": "My daughter is very cute",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-23-sh1.mp3"
+    },
+    {
+      "text": "I have to check email",
+      "audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/2026-12-23-sh2.mp3"
+    }
+  ],
+  "shadow_level": "A2",
+  "coach_rationale": "今天选这个主题是因为远程工程师需要处理项目时限和团队合作，靶向语言点包括过去式、介词短语和条件句等",
+  "vocab": [
+    {
+      "word": "deadline",
+      "phonetic": "/ˈdedlaɪn/",
+      "note": "截止日期，通常读作/ˈded.laɪn/"
+    },
+    {
+      "word": "crucial",
+      "phonetic": "/ˈkruːʃəl/",
+      "note": "至关重要的，读作/ˈkruː.ʃəl/"
+    },
+    {
+      "word": "reminder",
+      "phonetic": "/rɪˈmaɪndər/",
+      "note": "提醒，读作/rɪˈmaɪn.dər/"
+    },
+    {
+      "word": "valuable",
+      "phonetic": "/ˈvæljuəbəl/",
+      "note": "有价值的，读作/ˈvæl.ju.ə.bəl/"
+    },
+    {
+      "word": "rush through",
+      "phonetic": "/rʌʃ ˈθruː/",
+      "note": "匆忙完成，短语动词"
+    },
+    {
+      "word": "check ahead",
+      "phonetic": "/tʃek əˈhed/",
+      "note": "提前检查，短语动词"
+    },
+    {
+      "word": "realized",
+      "phonetic": "/ˈriːəlaɪzd/",
+      "note": "意识到，过去式"
+    },
+    {
+      "word": "decided",
+      "phonetic": "/dɪˈsaɪdɪd/",
+      "note": "决定，过去式"
+    },
+    {
+      "word": "waited",
+      "phonetic": "/ˈweɪtɪd/",
+      "note": "等待，过去式"
+    }
+  ]
+}
