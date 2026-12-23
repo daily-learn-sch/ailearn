@@ -335,7 +335,8 @@ function renderIelts(sessions) {
 function renderEvidence(ev) {
   const dictVal = ev.dictAvg != null ? `${ev.dictAvg} / 85` : `待积累 (${ev.dictSamples})`;
   const dictSub = ev.dictPassed ? "✅ 听写均分已达标" : `自适应档位 ${ev.level} · ${ev.speed}%`;
-  const edSub = ev.edPassed ? "✅ 近 7 天 -ed 清零" : "目标：近 7 天清零";
+  const edVal = ev.sd7dCount > 0 ? `${ev.ed7d} 次` : "暂无样本";
+  const edSub = ev.edPassed ? "✅ 近 7 天 -ed 清零" : (ev.sd7dCount > 0 ? "目标：近 7 天清零" : "近 7 天尚无听写记录");
   const outSub = ev.outputPassed ? "✅ 本周输出达标" : "目标：每周 ≥3 次口语/微写";
 
   document.getElementById("evidenceGrid").innerHTML = `
@@ -346,7 +347,7 @@ function renderEvidence(ev) {
     </div>
     <div class="evidence-item${ev.edPassed ? " pass" : ""}">
       <div class="evidence-k">Stage 1 证据② · 近7天 -ed错次</div>
-      <div class="evidence-v tabular">${ev.ed7d} 次</div>
+      <div class="evidence-v tabular">${esc(edVal)}</div>
       <div class="evidence-s">${esc(edSub)}</div>
     </div>
     <div class="evidence-item${ev.outputPassed ? " pass" : ""}">

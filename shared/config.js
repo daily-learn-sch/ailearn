@@ -1,5 +1,5 @@
 // AI Learn 全局共享配置与纯函数工具（单一数据源）
-export const SITE_VERSION = "20261223-2332";
+export const SITE_VERSION = "20261223-2338";
 export const CURRENT_GOAL_FOCUS =
   "根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。";
 export const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
@@ -319,8 +319,10 @@ export function computeStage1Evidence(drillsDone, sdRows, speakingRows = [], wri
   const dictAvg = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
 
   let ed7d = 0;
+  let sd7dCount = 0;
   for (const r of sdRows || []) {
     if (!r.drill_date || r.drill_date < d7) continue;
+    sd7dCount++;
     for (const m of r.mistakes || []) {
       if (wkClassify(m.expected) === "ed") ed7d++;
     }
@@ -333,7 +335,7 @@ export function computeStage1Evidence(drillsDone, sdRows, speakingRows = [], wri
   let level = "B1";
   let speed = 85;
   if (dictAvg != null) {
-    if (scores.length >= 6 && dictAvg >= 86 && ed7d <= 2) {
+    if (scores.length >= 6 && dictAvg >= 86 && sd7dCount >= 3 && ed7d <= 2) {
       level = "B2";
       speed = 95;
     } else if (scores.length >= 4 && dictAvg >= 80) {
@@ -350,7 +352,8 @@ export function computeStage1Evidence(drillsDone, sdRows, speakingRows = [], wri
     dictSamples: scores.length,
     dictPassed: dictAvg != null && scores.length >= 5 && dictAvg >= 85,
     ed7d,
-    edPassed: scores.length >= 3 && ed7d === 0,
+    sd7dCount,
+    edPassed: sd7dCount >= 3 && ed7d === 0,
     output7d,
     outputPassed: output7d >= 3,
     level,

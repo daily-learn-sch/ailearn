@@ -250,7 +250,7 @@ async function tryProvider(env, provider, opts) {
       let text = "";
       if (provider === "gemini") {
         text = await callGemini({
-          apiKey: env.GEMINI_API_KEY,
+          apiKey: String(env.GEMINI_API_KEY || "").trim(),
           model,
           messages: opts.messages,
           jsonMode: opts.jsonMode,
@@ -261,7 +261,7 @@ async function tryProvider(env, provider, opts) {
         });
       } else if (provider === "openai") {
         text = await callOpenAI({
-          apiKey: env.OPENAI_API_KEY,
+          apiKey: String(env.OPENAI_API_KEY || "").trim(),
           model,
           messages: opts.messages,
           jsonMode: opts.jsonMode,
@@ -272,7 +272,7 @@ async function tryProvider(env, provider, opts) {
         });
       } else if (provider === "openrouter") {
         text = await callOpenRouter({
-          apiKey: env.OPENROUTER_API_KEY,
+          apiKey: String(env.OPENROUTER_API_KEY || "").trim(),
           model,
           messages: opts.messages,
           jsonMode: opts.jsonMode,
@@ -304,7 +304,7 @@ async function tryProvider(env, provider, opts) {
       };
     } catch (e) {
       lastErr = new Error(`${provider}/${model}: ${e.message || e}`);
-      if (/HTTP 401|HTTP 402|HTTP 403/i.test(String(e.message || ""))) {
+      if (/HTTP 401|HTTP 402|HTTP 403|API key not valid|API_KEY_INVALID/i.test(String(e.message || ""))) {
         break;
       }
     }
