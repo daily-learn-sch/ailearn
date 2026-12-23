@@ -92,17 +92,20 @@ export function startFocusBlock({ id = "", title = "专注训练", minutes = 15,
 export function stopFocusBlock({ completed = false } = {}) {
   const st = loadActive();
   if (st) {
-    mutateTodayStats((cur) => {
-      cur.focusedSec += st.focusedSec || 0;
-      cur.awaySec += st.awaySec || 0;
-      cur.distractions += st.distractions || 0;
-      if (completed) {
-        cur.completedBlocks += 1;
-        cur.completedIds = Array.isArray(cur.completedIds) ? cur.completedIds : [];
-        if (st.id && !cur.completedIds.includes(st.id)) cur.completedIds.push(st.id);
-      }
-    });
-    if (completed || (st.focusedSec || 0) >= 150) {
+    if (completed || (st.focusedSec || 0) >= 60) {
+      mutateTodayStats((cur) => {
+        cur.focusedSec += st.focusedSec || 0;
+        cur.awaySec += st.awaySec || 0;
+        cur.distractions += st.distractions || 0;
+        if (completed) {
+          cur.completedBlocks += 1;
+          cur.completedIds = Array.isArray(cur.completedIds) ? cur.completedIds : [];
+          if (st.id && !cur.completedIds.includes(st.id)) cur.completedIds.push(st.id);
+        }
+      });
+    }
+    // 严格口径：只有真正点「✅ 完成」才记入云端每日打卡，点「✕」退出绝不虚记打卡
+    if (completed) {
       recordDailyCheckin({
         mode: (st.focusedSec || 0) >= 600 ? "standard_15min" : "quick_3min",
         activity: `focus_${st.id || "block"}`,
@@ -112,6 +115,9 @@ export function stopFocusBlock({ completed = false } = {}) {
   }
   saveActive(null);
   document.body.classList.remove("al-focus-mode", "al-focus-active");
+  document.body.style.paddingTop = "";
+  const tb = document.querySelector(".al-topbar");
+  if (tb) tb.style.top = "";
   renderBar();
 }
 
@@ -155,12 +161,26 @@ function showDriftPullback(awaySec, st) {
   setTimeout(() => driftBanner?.classList.add("hidden"), 9000);
 }
 
+function syncTopbarOffset() {
+  if (!barEl || barEl.classList.contains("hidden")) {
+    document.body.style.paddingTop = "";
+    const tb = document.querySelector(".al-topbar");
+    if (tb) tb.style.top = "";
+    return;
+  }
+  const h = Math.ceil(barEl.getBoundingClientRect().height || 74);
+  document.body.style.paddingTop = `${h}px`;
+  const tb = document.querySelector(".al-topbar");
+  if (tb) tb.style.top = `${h}px`;
+}
+
 let barKey = "";
 function renderBar(forceRebuild = false) {
   const st = loadActive();
   if (!st) {
     if (barEl) barEl.classList.add("hidden");
     document.body.classList.remove("al-focus-mode", "al-focus-active");
+    syncTopbarOffset();
     barKey = "";
     return;
   }
@@ -231,6 +251,7 @@ function renderBar(forceRebuild = false) {
     if (rateEl) rateEl.innerHTML = `专注率 <b>${rate}%</b>${st.distractions ? ` · 分心 ${st.distractions} 次` : ""}`;
     if (pEl) pEl.style.width = `${pct}%`;
   }
+  syncTopbarOffset();
 }
 
 let mounted = false;

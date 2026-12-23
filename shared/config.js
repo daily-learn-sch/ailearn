@@ -1,5 +1,5 @@
 // AI Learn 全局共享配置与纯函数工具（单一数据源）
-export const SITE_VERSION = "20261224-0235";
+export const SITE_VERSION = "20261224-0242";
 export const CURRENT_GOAL_FOCUS =
   "根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。";
 export const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
