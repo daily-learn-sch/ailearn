@@ -1,6 +1,6 @@
 // 统一站点外壳：顶栏、移动端底栏、Supabase 单用户登录弹窗、t.js 兜底、版本自检与 PWA 注册
-import { SITE_VERSION, resolveRoot, esc } from "./config.js";
-import { isSignedIn, getUserEmail, signInWithPassword, signOut, onAuthChange } from "./auth.js";
+import { SITE_VERSION, resolveRoot, esc, getApiBase } from "./config.js";
+import { isSignedIn, getUserEmail, getAccessToken, signInWithPassword, signOut, onAuthChange } from "./auth.js";
 import { flushOfflineRecs } from "./audio-guard.js";
 
 let toastTimer = null;
@@ -49,7 +49,15 @@ export function openAuthModal(reason = "") {
           <h3>🔐 个人云端会话</h3>
           <button class="btn sm secondary" id="alAuthClose" type="button">关闭</button>
         </div>
-        <p class="muted" style="margin:6px 0 14px">当前已登录：<b>${esc(getUserEmail())}</b><br>会话自动续期，所有听写、阅读、跟读和错词进度均通过 RLS 安全同步。</p>
+        <p class="muted" style="margin:6px 0 12px">当前已登录：<b>${esc(getUserEmail())}</b><br>会话自动续期，所有听写、阅读、跟读和错词进度均通过 RLS 安全同步。</p>
+        <div style="border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px">
+          <div style="font-size:.84rem;font-weight:700;margin-bottom:8px">⚙️ 自动化工具箱（仅本人鉴权可用）</div>
+          <div class="grid-2">
+            <button class="btn sm secondary full" id="alTestRemindBtn" type="button">📧 测试保底邮件</button>
+            <button class="btn sm ghost full" id="alTestMorningBtn" type="button">⚡ 生成今日新题</button>
+          </div>
+          <div id="alToolResult" class="muted" style="margin-top:8px;font-size:.8rem;line-height:1.55;word-break:break-word"></div>
+        </div>
         <div class="btn-row">
           <button class="btn danger full" id="alLogoutBtn" type="button">退出登录</button>
         </div>
@@ -57,6 +65,33 @@ export function openAuthModal(reason = "") {
     document.body.appendChild(backdrop);
     backdrop.querySelector("#alAuthClose").onclick = () => backdrop.remove();
     backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
+
+    async function callWorkerTool(path, btn, label) {
+      const out = backdrop.querySelector("#alToolResult");
+      btn.disabled = true;
+      btn.textContent = "执行中…";
+      out.textContent = `正在调用 ${path}，请稍候…`;
+      try {
+        const token = await getAccessToken();
+        const resp = await fetch(`${getApiBase()}${path}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await resp.json().catch(() => ({}));
+        out.textContent = `HTTP ${resp.status}: ${JSON.stringify(data)}`;
+        if (resp.ok && data.ok) showToast(`✅ ${label}完成`);
+      } catch (e) {
+        out.textContent = `调用失败：${e.message || e}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
+    }
+
+    backdrop.querySelector("#alTestRemindBtn").onclick = (e) =>
+      callWorkerTool("/api/test-reminder", e.currentTarget, "📧 测试保底邮件");
+    backdrop.querySelector("#alTestMorningBtn").onclick = (e) =>
+      callWorkerTool("/api/test-morning", e.currentTarget, "⚡ 生成今日新题");
     backdrop.querySelector("#alLogoutBtn").onclick = async () => {
       await signOut();
       backdrop.remove();

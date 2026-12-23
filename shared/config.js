@@ -1,5 +1,5 @@
 // AI Learn 全局共享配置与纯函数工具（单一数据源）
-export const SITE_VERSION = "20261223-2000";
+export const SITE_VERSION = "20261223-2216";
 export const SUPABASE_URL = "https://qydtzdewqkzonzwmxapa.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_979g0z6Xf84og_vjDliW-Q_Jyia_y4N";
 export const R2_BASE = "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev";
