@@ -111,10 +111,11 @@ import {
   shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, fmtTime,
   currentStreak, bestStreak, WK_CATS, wkAggregate, computeStrictDualTracks
 } from "../shared/config.js";
-import { getTodayFocusStats } from "../shared/focus.js";
+import { getTodayFocusStats, hydrateFocusFromCloud } from "../shared/focus.js";
+import { loadIeltsAttempts } from "../shared/sync.js";
 import { sbGet } from "../shared/supabase.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
-import { speakEnglish } from "../shared/audio-guard.js";
+import { speakNatural } from "../shared/coach.js";
 import { mountShell } from "../shared/shell.js";
 
 mountShell({ active: "stats", subtitle: "数据" });
@@ -189,7 +190,8 @@ function renderCalendar(dayMap) {
 }
 
 async function init() {
-  const [drillsRes, sdRes, shRes, readRes, epDoneRes, checkinsRes, deckRes, speakRes, writeRes] = await Promise.allSettled([
+  await hydrateFocusFromCloud(today);
+  const [drillsRes, sdRes, shRes, readRes, epDoneRes, checkinsRes, deckRes, speakRes, writeRes, ieltsRes] = await Promise.allSettled([
     sbGet("drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=200"),
     sbGet("sentence_dictations", "select=drill_date,mistakes&order=drill_date.desc&limit=1000"),
     sbGet("shadowing_submissions", "select=drill_date,score&limit=500"),
@@ -198,7 +200,8 @@ async function init() {
     loadDailyCheckins(),
     loadReviewDeck(),
     sbGet("speaking_sessions", "select=speak_date,band_est,category,prompt_en&order=created_at.desc&limit=60"),
-    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=60")
+    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=60"),
+    loadIeltsAttempts(60)
   ]);
 
   const drills = drillsRes.status === "fulfilled" ? drillsRes.value || [] : [];
@@ -210,6 +213,7 @@ async function init() {
   const deck = deckRes.status === "fulfilled" ? deckRes.value || [] : [];
   const speaks = speakRes.status === "fulfilled" ? speakRes.value || [] : [];
   const writes = writeRes.status === "fulfilled" ? writeRes.value || [] : [];
+  const ieltsRows = ieltsRes.status === "fulfilled" ? ieltsRes.value || [] : [];
 
   const dayMap = new Map();
   const mark = (d, k) => {
@@ -224,6 +228,7 @@ async function init() {
   reading.forEach((r) => mark(r.read_date, "阅读"));
   speaks.forEach((r) => mark(r.speak_date, "微口语"));
   writes.forEach((r) => mark(r.write_date, "微写作"));
+  ieltsRows.forEach((r) => mark(r.attempt_date, "雅思冲刺"));
   epDone.forEach((r) => mark(shanghaiYMD(r.completed_at), "EnglishPod"));
   Object.keys(checkins).forEach((d) => mark(d, "每日保底"));
 
@@ -245,8 +250,8 @@ async function init() {
     )
     .join("");
 
-  // 双轨严格进度（与首页完全同口径）
-  const tracks = computeStrictDualTracks(drills, sd, reading, speaks, writes, today);
+  // 双轨严格进度（与首页完全同口径，融合 IELTS 冲刺实绩）
+  const tracks = computeStrictDualTracks(drills, sd, reading, speaks, writes, today, ieltsRows);
   document.getElementById("strictSumBadge").textContent =
     `IELTS ${tracks.strictBand.toFixed(1)}/7.0 · 面试 Boss ${tracks.bossClearedCount}/6`;
   document.getElementById("ieltsBox").innerHTML = `
@@ -301,7 +306,7 @@ async function init() {
         .join("")}</div>`
     : `<div class="muted">暂无高频错词。</div>`;
   document.querySelectorAll(".spk-w").forEach((b) => {
-    b.onclick = () => speakEnglish(b.dataset.w, 0.88);
+    b.onclick = () => speakNatural(b.dataset.w, { rate: 0.94, mode: "fast" });
   });
 
   // 最近记录

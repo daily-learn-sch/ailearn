@@ -230,7 +230,7 @@ import {
   isIOSDevice, canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
 } from "../shared/audio-guard.js";
-import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, prefetchCoachTts, mountEngineSelect } from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "speaking", subtitle: "微口语" });
@@ -397,6 +397,7 @@ function renderPrompt(p) {
     bb.classList.add("hidden");
   }
   document.getElementById("speakPanicBox").classList.add("hidden");
+  if (p.prompt_en) prefetchCoachTts(p.prompt_en, { mode: "fast" });
 }
 
 document.getElementById("btnSpeakPanic").onclick = () => {
@@ -456,6 +457,7 @@ document.getElementById("btnPlayPrompt").onclick = () => {
   const btn = document.getElementById("btnPlayPrompt");
   playCoachTts(currentPrompt.prompt_en, {
     rate: 0.96,
+    mode: "fast",
     onState: (s) => {
       if (s === "loading") btn.textContent = "⏳ 合成人声…";
       else if (s === "playing") btn.textContent = "🔊 播放中…";
@@ -888,6 +890,7 @@ async function loadHistory() {
 async function init() {
   const sp = new URLSearchParams(location.search);
   const bossId = sp.get("boss");
+  const catParam = sp.get("cat");
   const retellRaw = sp.get("retell");
   let starter = null;
 
@@ -897,6 +900,12 @@ async function init() {
       currentCat = found.id;
       starter = { ...found };
     }
+  } else if (catParam && ["java_remote", "ielts_part1", "ielts_part2"].includes(catParam)) {
+    currentCat = catParam;
+    document.querySelectorAll("#catRow [data-cat]").forEach((x) => {
+      x.className = `btn sm${x.dataset.cat === catParam ? "" : " secondary"}`;
+    });
+    starter = pickLocalStarter(catParam);
   } else if (retellRaw) {
     try {
       const rt = JSON.parse(retellRaw);

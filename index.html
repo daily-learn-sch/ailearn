@@ -210,6 +210,10 @@
       <div class="muted" id="ieltsStrictHint" style="font-size:.8rem"></div>
       <div class="skill-barrel-grid" id="skillBarrelGrid"></div>
       <div class="lv-pills" id="ieltsLevelPills"></div>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="muted" style="font-size:.76rem">不熟悉雅思题型？扫盲指南 + 听力 S1–S4 / 写作 250 词精批 / 阅读 TFNG 冲刺都在这里</span>
+        <a class="btn sm" href="ielts/index.html">🎓 进入雅思 7.0 冲刺作战室 →</a>
+      </div>
     </div>
 
     <!-- 轨道 B：海外远程 Java 面试 6 大 Boss 图鉴 -->
@@ -333,6 +337,10 @@
         <div><b>📐 分级语法训练</b><span>云端同步 + 句型测验</span></div>
         <span aria-hidden="true">→</span>
       </a>
+      <a class="qlink" href="ielts/index.html">
+        <div><b>🎓 雅思 7.0 冲刺作战室</b><span>零基础扫盲 + 听/读/写真题冲刺</span></div>
+        <span aria-hidden="true">→</span>
+      </a>
       <a class="qlink" href="english/index.html">
         <div><b>📊 全站数据驾驶舱</b><span>趋势折线与错因分布</span></div>
         <span aria-hidden="true">→</span>
@@ -354,7 +362,8 @@ import {
 import { sbGet } from "./shared/supabase.js";
 import { loadReviewDeck, loadDailyCheckins } from "./shared/srs.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect } from "./shared/coach.js";
-import { startFocusBlock, shrinkToFiveMin, getTodayFocusStats, toggleBlockDone } from "./shared/focus.js";
+import { startFocusBlock, shrinkToFiveMin, getTodayFocusStats, toggleBlockDone, hydrateFocusFromCloud } from "./shared/focus.js";
+import { pushCloudStudyState, loadIeltsAttempts } from "./shared/sync.js";
 import { mountShell, showToast } from "./shared/shell.js";
 
 mountShell({ active: "today" });
@@ -573,9 +582,10 @@ function renderPlan(plan) {
   });
 }
 
-function selectMinutes(mins) {
+function selectMinutes(mins, { syncCloud = true } = {}) {
   selectedMinutes = mins;
   try { localStorage.setItem("ailearn_pref_minutes", String(mins)); } catch {}
+  if (syncCloud) pushCloudStudyState({ preferred_minutes: mins }, today);
   document.querySelectorAll("#timePills [data-min]").forEach((b) => {
     b.className = `btn sm${Number(b.dataset.min) === mins ? "" : " secondary"}`;
   });
@@ -607,6 +617,7 @@ document.getElementById("btnAiDayPlan").onclick = async () => {
         const all = JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || "{}");
         all[selectedMinutes] = plan;
         localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(all));
+        pushCloudStudyState({ preferred_minutes: selectedMinutes, day_plan: all }, today);
       } catch {}
       renderPlan(plan);
       showToast(`✅ 已按你真实短板定制 ${selectedMinutes} 分钟课表`);
@@ -765,7 +776,7 @@ async function init() {
 
   const [
     idxRes, drillsRes, sdRes, readArtRes, readSessRes,
-    epDoneRes, checkinsRes, deckRes, coachRes, speakRes, writeRes
+    epDoneRes, checkinsRes, deckRes, coachRes, speakRes, writeRes, cloudSyncRes, ieltsRes
   ] = await Promise.allSettled([
     fetch("listening/data/index.json").then((r) => r.json()),
     sbGet("drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=100"),
@@ -777,7 +788,9 @@ async function init() {
     loadReviewDeck(),
     sbGet("coach_reports", "select=*&order=created_at.desc&limit=1"),
     sbGet("speaking_sessions", "select=speak_date,band_est,category,prompt_en&order=created_at.desc&limit=40"),
-    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=30")
+    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=30"),
+    hydrateFocusFromCloud(today),
+    loadIeltsAttempts(60)
   ]);
 
   const activeDates = new Set();
@@ -788,6 +801,22 @@ async function init() {
   const checkins = checkinsRes.status === "fulfilled" ? checkinsRes.value : {};
   const speakRows = speakRes.status === "fulfilled" && Array.isArray(speakRes.value) ? speakRes.value : [];
   const writeRows = writeRes.status === "fulfilled" && Array.isArray(writeRes.value) ? writeRes.value : [];
+  const ieltsRows = ieltsRes.status === "fulfilled" && Array.isArray(ieltsRes.value) ? ieltsRes.value : [];
+  const cloudSync = cloudSyncRes.status === "fulfilled" ? cloudSyncRes.value : null;
+  if (cloudSync) {
+    if (cloudSync.preferred_minutes && Number(cloudSync.preferred_minutes) >= 3) {
+      selectedMinutes = Number(cloudSync.preferred_minutes);
+      try { localStorage.setItem("ailearn_pref_minutes", String(selectedMinutes)); } catch {}
+    }
+    if (cloudSync.day_plan && typeof cloudSync.day_plan === "object" && Object.keys(cloudSync.day_plan).length) {
+      try {
+        const localAll = JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || "{}");
+        const mergedPlan = { ...localAll, ...cloudSync.day_plan };
+        localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(mergedPlan));
+      } catch {}
+    }
+    renderFocusStats();
+  }
 
   drillsDone.forEach((r) => r.drill_date && activeDates.add(r.drill_date));
   sdRows.forEach((r) => r.drill_date && activeDates.add(r.drill_date));
@@ -795,6 +824,7 @@ async function init() {
   epDone.forEach((r) => { const d = shanghaiYMD(r.completed_at); if (d) activeDates.add(d); });
   speakRows.forEach((r) => r.speak_date && activeDates.add(r.speak_date));
   writeRows.forEach((r) => r.write_date && activeDates.add(r.write_date));
+  ieltsRows.forEach((r) => r.attempt_date && activeDates.add(r.attempt_date));
   Object.keys(checkins || {}).forEach((d) => activeDates.add(d));
 
   const streak = currentStreak(activeDates, today);
@@ -804,7 +834,7 @@ async function init() {
     : `✨ 最长 ${best} 天 · 今日重启`;
   renderWeekDots(activeDates);
 
-  const tracks = computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows, writeRows, today);
+  const tracks = computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows, writeRows, today, ieltsRows);
   renderEvidence(tracks.ev);
   renderDualTracks(tracks);
 
@@ -835,7 +865,7 @@ async function init() {
   const dueCards = deck.filter((c) => c.isDue);
   dueWordCount = dueCards.length;
 
-  selectMinutes(selectedMinutes);
+  selectMinutes(selectedMinutes, { syncCloud: false });
 
   const stdRows = [];
   if (latestDrill) {

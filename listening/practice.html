@@ -190,9 +190,17 @@
       <h2>🗣️ 步骤 3 · 跟读与 A/B 对比</h2>
       <span class="badge" id="shadowLevelBadge">跟读 A2</span>
     </div>
-    <p class="muted" style="margin:0 0 12px">
+    <p class="muted" style="margin:0 0 10px">
       先点 <b>▶ 原音 0.85x</b>，再点 <b>🎤 录音</b>。录完无需等待即可 <b>一键对比原音 vs 自录</b>，并支持秒级云端转写打分。
     </p>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;border-radius:11px;background:var(--surface-soft);border:1px solid var(--line);margin-bottom:12px">
+      <label for="shadowMicSelect" style="font-size:.8rem;font-weight:650;color:var(--ink-2)">🎙️ 麦克风</label>
+      <select class="input" id="shadowMicSelect" style="flex:1;min-width:170px;padding:5px 8px;font-size:.8rem"></select>
+      <div style="width:100%;display:flex;align-items:center;gap:8px;margin-top:2px" id="shadowMicMeterWrap" class="hidden">
+        <div style="flex:1;height:6px;border-radius:999px;background:#e5e7eb;overflow:hidden"><span id="shadowMicBar" style="display:block;height:100%;width:0%;background:#10b981;transition:width .08s"></span></div>
+        <span id="shadowMicLabel" class="muted" style="font-size:.76rem"></span>
+      </div>
+    </div>
     <div id="shadowList"></div>
     <button type="button" class="btn full" id="btnFinishAll" style="margin-top:6px">✅ 完成今日训练并打卡</button>
     <div class="muted" id="shadowStatus" style="margin-top:8px;text-align:center"></div>
@@ -227,6 +235,8 @@ import {
 } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect } from "../shared/coach.js";
+import { populateMicSelect, openGuardedMicStream, startMicLevelMonitor } from "../shared/mic.js";
+import { fetchCloudStudyState, pushCloudStudyState, mergeExtraDrills } from "../shared/sync.js";
 
 mountShell({ active: "listening", subtitle: "精听" });
 
@@ -954,14 +964,14 @@ async function toggleRec(i) {
 
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-    });
+    const pickedMic = document.getElementById("shadowMicSelect")?.value || "";
+    stream = await openGuardedMicStream(pickedMic);
+    populateMicSelect(document.getElementById("shadowMicSelect"), { preferredId: pickedMic });
   } catch {
     st.starting = false;
     btn.disabled = false;
     btn.textContent = "🎤 录音";
-    msg.textContent = "⚠️ 无法访问麦克风，请在 Safari 设置允许麦克风权限";
+    msg.textContent = "⚠️ 无法访问麦克风，请在浏览器设置允许麦克风权限";
     return;
   }
   if (st.gen !== gen || shRec[i] !== st) {
@@ -972,6 +982,11 @@ async function toggleRec(i) {
   const track = stream.getAudioTracks()[0];
   const audible = await waitForAudibleTrack(track);
   if (!audible || st.gen !== gen) {
+    if (st._micMon) {
+      st._micMon.stop();
+      st._micMon = null;
+    }
+    document.getElementById("shadowMicMeterWrap")?.classList.add("hidden");
     releaseOwnedStream(st, stream);
     st.starting = false;
     btn.disabled = false;
@@ -986,6 +1001,11 @@ async function toggleRec(i) {
   try {
     rec = new MediaRecorder(stream);
   } catch {
+    if (st._micMon) {
+      st._micMon.stop();
+      st._micMon = null;
+    }
+    document.getElementById("shadowMicMeterWrap")?.classList.add("hidden");
     releaseOwnedStream(st, stream);
     st.starting = false;
     btn.disabled = false;
@@ -1006,6 +1026,11 @@ async function toggleRec(i) {
       clearTimeout(st._watchdog);
       st._watchdog = null;
     }
+    if (st._micMon) {
+      st._micMon.stop();
+      st._micMon = null;
+    }
+    document.getElementById("shadowMicMeterWrap")?.classList.add("hidden");
     releaseOwnedStream(st, stream);
     if (st.gen !== gen || st.finalized || shRec[i] !== st) return;
     if (!st.wallSec) st.wallSec = st.recStart ? (Date.now() - st.recStart) / 1000 : 0;
@@ -1018,6 +1043,11 @@ async function toggleRec(i) {
   };
   rec.onerror = () => {
     st.recording = false;
+    if (st._micMon) {
+      st._micMon.stop();
+      st._micMon = null;
+    }
+    document.getElementById("shadowMicMeterWrap")?.classList.add("hidden");
     releaseOwnedStream(st, stream);
     btn.disabled = false;
     btn.textContent = "🎤 录音";
@@ -1027,7 +1057,25 @@ async function toggleRec(i) {
 
   try {
     rec.start(); // 不传 timeslice，遵守 iOS 0945 护栏
+    const mw = document.getElementById("shadowMicMeterWrap");
+    if (mw && !isIOSDevice()) {
+      mw.classList.remove("hidden");
+      const lbl = document.getElementById("shadowMicLabel");
+      if (lbl) lbl.textContent = `收音：${track?.label || "默认麦"}`;
+      st._micMon = startMicLevelMonitor(stream, {
+        barEl: document.getElementById("shadowMicBar"),
+        labelEl: lbl,
+        onSilent: () => {
+          msg.innerHTML = `<span style="color:var(--danger);font-weight:700">⚠️ 未检测到声音！请先停止并在上方切回 MacBook 内置麦</span>`;
+        }
+      });
+    }
   } catch {
+    if (st._micMon) {
+      st._micMon.stop();
+      st._micMon = null;
+    }
+    document.getElementById("shadowMicMeterWrap")?.classList.add("hidden");
     releaseOwnedStream(st, stream);
     st.starting = false;
     btn.disabled = false;
@@ -1271,6 +1319,7 @@ function saveExtraDrill(d) {
   try {
     const list = [d, ...loadExtraDrills().filter((x) => x.date !== d.date)].slice(0, 8);
     localStorage.setItem(EXTRA_DRILLS_KEY, JSON.stringify(list));
+    pushCloudStudyState({ extra_drills: list });
   } catch {}
 }
 
@@ -1297,8 +1346,16 @@ async function init() {
   dictDeck = createAudioDeck(document.getElementById("dictDeck"), { defaultRate: 0.85, compact: true });
 
   try {
-    const idx = await fetch("data/index.json").then((r) => r.json());
-    const extras = loadExtraDrills();
+    populateMicSelect(document.getElementById("shadowMicSelect"));
+    const [idx, cloudState] = await Promise.all([
+      fetch("data/index.json").then((r) => r.json()),
+      fetchCloudStudyState().catch(() => null)
+    ]);
+    let extras = loadExtraDrills();
+    if (cloudState && Array.isArray(cloudState.extra_drills) && cloudState.extra_drills.length) {
+      extras = mergeExtraDrills(extras, cloudState.extra_drills);
+      try { localStorage.setItem(EXTRA_DRILLS_KEY, JSON.stringify(extras)); } catch {}
+    }
     drills = [...(idx.drills || []), ...extras].sort((a, b) => a.date.localeCompare(b.date));
     const want = params.get("date");
     const target = (want && drills.find((d) => d.date === want)) || drills[drills.length - 1];

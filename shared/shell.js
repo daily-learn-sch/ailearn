@@ -233,6 +233,7 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
         <span>AI Learn${subtitle ? ` · <span style="font-weight:500;color:var(--muted)">${esc(subtitle)}</span>` : ""}</span>
       </a>
       <div class="al-top-right">
+        <a class="al-top-link" href="${resolveRoot("ielts/index.html")}">雅思</a>
         <a class="al-top-link" href="${resolveRoot("english/index.html")}">数据</a>
         <a class="al-top-link" href="${resolveRoot("grammar/index.html")}">语法</a>
         <a class="al-top-link hide-xs" href="${resolveRoot("ai/index.html")}">AI 笔记</a>

@@ -33,6 +33,7 @@ export function getProviderConfig(env) {
       enabled: !!env.GEMINI_API_KEY,
       label: "Gemini Neon (XHIGH)",
       thinkingLevel: String(env.GEMINI_THINKING_LEVEL || "XHIGH").toUpperCase(),
+      fastThinkingLevel: String(env.GEMINI_FAST_THINKING_LEVEL || "LOW").toUpperCase(),
       models: geminiModels
     },
     openai: {
@@ -369,7 +370,9 @@ export async function callLlm(env, {
     order = [preferredProvider, ...order.filter((p) => p !== preferredProvider)];
   }
 
-  const thinkingLevel = String(env.GEMINI_THINKING_LEVEL || "XHIGH").toUpperCase();
+  const deepThinking = String(env.GEMINI_THINKING_LEVEL || "XHIGH").toUpperCase();
+  const fastThinking = String(env.GEMINI_FAST_THINKING_LEVEL || "LOW").toUpperCase();
+  const thinkingLevel = tier === "fast" ? fastThinking : deepThinking;
   const errors = [];
   for (const provider of order) {
     const cfg = getProviderConfig(env)[provider];

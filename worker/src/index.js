@@ -575,11 +575,16 @@ async function handleTts(req, env) {
   const user = await verifySupabaseJwt(req, env);
   if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
   const body = await req.json().catch(() => null);
-  const text = String(body?.text || "").trim().slice(0, 950);
+  const text = String(body?.text || "").trim().slice(0, 1800);
   if (!text) return jsonResp(req, { ok: false, error: "missing text" }, 400);
   const voice = String(body?.voice || "Kore").slice(0, 32);
+  const speaker = String(body?.speaker || "thalia").slice(0, 32);
+  const mode = String(body?.mode || "auto").toLowerCase(); // fast | studio | auto
+  const useFastMp3 = mode === "fast" || (mode !== "studio" && text.length <= 75);
   try {
-    const out = await synthesizeHumanTts(env, text, { preferMp3: false, voice });
+    const out = useFastMp3
+      ? await synthesizeWorkersMp3(env, text, speaker)
+      : await synthesizeHumanTts(env, text, { preferMp3: false, voice });
     return new Response(out.bytes, {
       status: 200,
       headers: {
@@ -1600,6 +1605,311 @@ async function handleSpeakingFollowup(req, env) {
   });
 }
 
+// ---------- v3.7 AI 无限靶向语法出题（按真实听写/口语薄弱项出 8 题） ----------
+async function handleGrammarGen(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const focus = String(body?.focus || "auto").slice(0, 40);
+  const preferredProvider = String(body?.provider || "").trim();
+  const profile = await collectLearnerProfile(env);
+  const ev = profile.evidence;
+
+  const focusMap = {
+    auto: "综合小海兄最痛的薄弱项（过去式 -ed 与时态对比、介词与短语动词、雅思 7.0 复合从句与虚拟/倒装）",
+    past_ed: "过去式 -ed / 不规则动词 / 一般过去 vs 现在完成 vs 过去完成",
+    phrasal: "短语动词、介词搭配与海外技术团队高频书面/口头表达",
+    ielts_complex: "雅思 7.0 高分复合句（定语从句、让步状语、非谓语、被动语态、比较级修饰）",
+    remote_work: "海外远程 Java 工程师真实工作场景（PR Review、排障复盘、异步沟通、英文邮件语法坑）"
+  };
+
+  const sys = `你是 IELTS 7.0 与海外软件工程英语语法教练。
+请根据学习者的真实错因，每次生成 8 道高质量、不落俗套、场景真实的四选一语法题（附精准中文解析，避免机械枯燥教科书例句）。
+只输出严格合法 JSON：
+{
+  "trackName": "AI 靶向语法特训（简短标题）",
+  "focusNoteCn": "1句话说明本套题重点针对你的哪个薄弱点",
+  "items": [
+    {
+      "prompt": "中文情境或英文填空题干（清晰明确）",
+      "choices": ["选项A", "选项B", "选项C", "选项D"],
+      "answer": 1,
+      "explain": "一针见血讲透为什么选它，以及中国程序员为什么容易选错另一项"
+    }
+  ]
+}`;
+
+  const out = await callLlm(env, {
+    tier: "fast",
+    preferredProvider,
+    system: sys,
+    user: `学习者真实薄弱分布：${JSON.stringify(ev.category_counts)}；近7天-ed错次：${ev.ed_errors_7d}；靶向词：${profile.targetVocab.slice(0, 8).join(", ") || "常规"}。\n指定主题：${focusMap[focus] || focusMap.auto}\n随机种子：${Date.now()}`,
+    jsonMode: true,
+    maxTokens: 2400,
+    temperature: 0.72
+  });
+
+  const data = out.json || {};
+  const items = Array.isArray(data.items)
+    ? data.items
+        .filter((it) => it && it.prompt && Array.isArray(it.choices) && it.choices.length === 4)
+        .map((it) => ({
+          prompt: String(it.prompt),
+          choices: it.choices.map((c) => String(c)),
+          answer: Math.max(0, Math.min(3, Number(it.answer) || 0)),
+          explain: String(it.explain || "")
+        }))
+    : [];
+  if (items.length < 4) {
+    return jsonResp(req, { ok: false, error: "AI 语法题目生成不完整，请重试" }, 500);
+  }
+
+  return jsonResp(req, {
+    ok: true,
+    trackName: data.trackName || "AI 靶向语法特训",
+    focusNoteCn: data.focusNoteCn || "",
+    items,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+// ---------- v3.7 雅思听力 Section 1–4 真题风格冲刺生成 ----------
+async function handleIeltsListeningGen(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const section = ["s1", "s2", "s3", "s4"].includes(String(body?.section)) ? String(body.section) : "s1";
+  const preferredProvider = String(body?.provider || "").trim();
+
+  const specMap = {
+    s1: {
+      name: "Section 1 · 生活填表与改口陷阱",
+      desc: "日常咨询/预订/租房场景，必须包含至少 2 处经典雅思改口修正陷阱（如先报一个日期/价格再改口）和 1 处数字/拼写细节；5 道填空题，字数限制 NO MORE THAN TWO WORDS AND/OR A NUMBER。"
+    },
+    s2: {
+      name: "Section 2 · 公共介绍独白（多选 + 笔记填空）",
+      desc: "设施介绍/社区项目/科技园区导览独白，包含同义替换与排除干扰项；3 道三选一选择题（A/B/C）+ 2 道填空题（ONE WORD ONLY）。"
+    },
+    s3: {
+      name: "Section 3 · 学术讨论与观点修正",
+      desc: "两位学生或导师讨论研究/工程项目，必须体现「一人提出想法 → 另一人反驳或修正 → 最终达成一致」的经典考法；5 道三选一选择题（A/B/C）。"
+    },
+    s4: {
+      name: "Section 4 · 学术讲座笔记填空（冲 7.0 关键）",
+      desc: "一段约 190–220 词的学术讲座独白（科技/城市/环境/心理学，带清晰路标词 First / However / In contrast / Ultimately），5 道严格 ONE WORD ONLY 的笔记填空题，题干必须用同义替换（不能照抄原文邻近词）。"
+    }
+  };
+  const spec = specMap[section];
+
+  const sys = `你是拥有 15 年命题经验的 IELTS 听力官方风格命题专家。
+任务：为目标 IELTS 7.0 的学习者生成 1 套高度仿真、短小精悍的 ${spec.name} 冲刺训练卷。
+要求：
+1. 听力脚本 script_en 控制在 160–225 词（适合 70–100 秒清晰朗读，不要写 "Speaker A:" 这种机器读出来很怪的标签，如果是对话请用自然连贯叙事或简短称呼如 "Hi Sarah, ..." 让单人语音朗读也完全自然顺耳）。
+2. 每道题必须有真实的雅思同义替换或干扰项（trap_cn + paraphrase_cn）。
+3. 填空题的 accepted_answers 列出所有可接受的严格拼写（例如 ["14", "fourteen"] 或 ["Thursday"]），选择题 type="mcq" 给 3 个选项 choices（["A. ...", "B. ...", "C. ..."]），answer_letter 为 "A"/"B"/"C"。
+只输出严格合法 JSON：
+{
+  "section": "${section}",
+  "section_name_cn": "${spec.name}",
+  "title": "英文简短标题",
+  "instruction_en": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer. (or Choose the correct letter, A, B or C.)",
+  "instruction_cn": "中文做题指令与避坑提醒",
+  "strategy_tip_cn": "针对本 Section 冲 7.0 的 1 条实战考场技巧",
+  "script_en": "完整自然英文听力原文（160-225词）",
+  "questions": [
+    {
+      "num": 1,
+      "type": "blank",
+      "before_en": "Preferred start date: ",
+      "after_en": " (afternoon session)",
+      "choices": [],
+      "accepted_answers": ["Wednesday", "wednesday"],
+      "answer_display": "Wednesday",
+      "trap_cn": "干扰项解析（例如先说了 Tuesday 后改成 Wednesday）",
+      "paraphrase_cn": "题干与原文的同义替换对照"
+    }
+  ]
+}`;
+
+  const out = await callLlm(env, {
+    tier: "deep",
+    preferredProvider,
+    system: sys,
+    user: `请生成 1 套全新话题的 ${spec.name} 冲刺卷。\n命题细则：${spec.desc}\n随机种子：${Date.now()}`,
+    jsonMode: true,
+    maxTokens: 3200,
+    temperature: 0.72
+  });
+
+  const drill = out.json || {};
+  if (!drill.script_en || !Array.isArray(drill.questions) || drill.questions.length < 3) {
+    return jsonResp(req, { ok: false, error: "雅思听力冲刺卷生成不完整，请重试" }, 500);
+  }
+  return jsonResp(req, {
+    ok: true,
+    drill,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+// ---------- v3.7 雅思写作 Task 1 / Task 2 官方四维考官批改 ----------
+async function handleIeltsWritingEval(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const taskType = body?.task_type === "task1" ? "task1" : "task2";
+  const promptEn = String(body?.prompt_en || "").trim().slice(0, 1400);
+  const essay = String(body?.essay || "").trim().slice(0, 6000);
+  const durationSec = Math.max(0, Math.round(Number(body?.duration_sec) || 0));
+  const preferredProvider = String(body?.provider || "").trim();
+  const wordCount = essay.split(/\s+/).filter(Boolean).length;
+  if (!promptEn || wordCount < 25) {
+    return jsonResp(req, { ok: false, error: "请至少写满 25 个英文词再提交考官精批" }, 400);
+  }
+
+  const minWords = taskType === "task1" ? 150 : 250;
+  const criterion1 = taskType === "task1" ? "Task Achievement (TA)" : "Task Response (TR)";
+  const sys = `你是前 British Council / IDP 官方认证 IELTS 写作考官。
+任务：严格按照雅思官方四项评分标准，对中国考生的 ${taskType.toUpperCase()} 作文进行诚实、严苛但极其有帮助的批改（绝不虚高打分！）。
+字数规则：${taskType.toUpperCase()} 官方要求 >= ${minWords} 词；当前考生实际字数为 ${wordCount} 词（若不足 ${minWords} 词，TA/TR 项必须如实扣分并在反馈中明确指出）。
+只输出严格合法 JSON：
+{
+  "overall_band": 6.0,
+  "criteria": {
+    "task": { "label": "${criterion1}", "band": 6.0, "comment_cn": "具体扣分原因与提分点" },
+    "coherence": { "label": "Coherence & Cohesion (CC)", "band": 6.0, "comment_cn": "段落逻辑与衔接词点评" },
+    "lexical": { "label": "Lexical Resource (LR)", "band": 5.5, "comment_cn": "词汇精准度、重复词与搭配点评" },
+    "grammar": { "label": "Grammatical Range & Accuracy (GRA)", "band": 6.0, "comment_cn": "句式复杂度与语法错误点评" }
+  },
+  "verdict_cn": "2 句考官总评：先点明你最靠近 7.0 的优势，再一针见血指出卡住你上 7.0 的最大扣分项",
+  "top_blockers_cn": ["冲 7.0 最大障碍 1", "冲 7.0 最大障碍 2", "冲 7.0 最大障碍 3"],
+  "sentence_fixes": [
+    { "original": "考生原文中有问题的句子", "improved": "Band 7.5 改写句", "why_cn": "为什么这样改更符合雅思评分标准" }
+  ],
+  "collocations": ["可直接背诵的 4-6 个本话题 7.0 高分搭配（含中文释义）"],
+  "band75_model_en": "保留考生核心观点重写而成的完整 Band 7.5 范文（分自然段，符合字数要求）"
+}`;
+
+  const out = await callLlm(env, {
+    tier: "deep",
+    preferredProvider,
+    system: sys,
+    user: `题型：IELTS Academic ${taskType.toUpperCase()}\n题目：${promptEn}\n实际字数：${wordCount} 词（用时 ${durationSec} 秒）\n\n考生作文：\n${essay}`,
+    jsonMode: true,
+    maxTokens: 3800,
+    temperature: 0.35
+  });
+
+  const fb = out.json || {};
+  const rawBand = Number(fb.overall_band);
+  const overall = Number.isFinite(rawBand) ? Math.round(Math.min(9.0, Math.max(3.5, rawBand)) * 2) / 2 : 5.5;
+  fb.overall_band = overall;
+  fb.word_count = wordCount;
+  fb.min_words = minWords;
+
+  let saved = false;
+  try {
+    await sbAdminPost(env, "ielts_attempts", {
+      attempt_date: shanghaiToday(),
+      module: "writing",
+      task_type: taskType,
+      topic: promptEn.slice(0, 120),
+      prompt_json: { prompt_en: promptEn, task_type: taskType },
+      user_response: { essay, word_count: wordCount },
+      band_est: overall,
+      scores_detail: fb.criteria || {},
+      feedback_json: fb,
+      duration_sec: durationSec,
+      model_used: `${out.provider}/${out.model}`
+    });
+    saved = true;
+  } catch {}
+
+  return jsonResp(req, {
+    ok: true,
+    saved,
+    feedback: fb,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+// ---------- v3.7 雅思阅读核心痛点题型（TRUE / FALSE / NOT GIVEN + 同义替换定位） ----------
+async function handleIeltsReadingGen(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const mode = String(body?.mode || "tfng").slice(0, 24);
+  const preferredProvider = String(body?.provider || "").trim();
+
+  const sys = `你是 IELTS Academic Reading 命题专家，专治中国考生最头疼的 TRUE / FALSE / NOT GIVEN 与同义替换定位。
+任务：生成 1 篇约 320–380 词、分为 4 段（A/B/C/D）的高仿真雅思学术短文（话题从科技史、城市规划、认知科学、生态环境、数字经济中任选），并配 5 道高质量考题：
+- 前 4 题为 TRUE / FALSE / NOT GIVEN（必须确保至少包含 1 个 TRUE、1 个 FALSE、1 个 NOT GIVEN，且 FALSE 与 NOT GIVEN 区分绝对严谨无争议！）
+- 第 5 题为 ONE WORD ONLY 原文细节填空题（考察精准定位与词性）。
+只输出严格合法 JSON：
+{
+  "title": "英文标题",
+  "topic_cn": "中文主题标签",
+  "strategy_tip_cn": "1句话点破本篇 TFNG 定位技巧（区分 False=原文直接矛盾 vs Not Given=原文未比较/未提及）",
+  "paragraphs": [
+    { "label": "A", "text": "段落正文..." },
+    { "label": "B", "text": "..." },
+    { "label": "C", "text": "..." },
+    { "label": "D", "text": "..." }
+  ],
+  "questions": [
+    {
+      "num": 1,
+      "type": "tfng",
+      "statement_en": "待判断陈述句（使用同义替换）",
+      "answer": "NOT GIVEN",
+      "paragraph_ref": "B",
+      "evidence_quote_en": "原文对应关键句（若 NOT GIVEN 则引出最接近的锚点句）",
+      "paraphrase_cn": "题干与原文的同义替换点",
+      "explain_cn": "清晰解释为什么是 TRUE / FALSE / NOT GIVEN，尤其区分 False 与 Not Given"
+    },
+    {
+      "num": 5,
+      "type": "blank",
+      "statement_en": "Researchers found that urban heat islands increased night-time cooling costs by using a specialized ______.",
+      "answer": "sensor",
+      "accepted_answers": ["sensor"],
+      "paragraph_ref": "D",
+      "evidence_quote_en": "原文关键句",
+      "paraphrase_cn": "同义替换对照",
+      "explain_cn": "定位与词性解析"
+    }
+  ]
+}`;
+
+  const out = await callLlm(env, {
+    tier: "deep",
+    preferredProvider,
+    system: sys,
+    user: `模式：${mode}；目标：帮准备冲刺 IELTS 7.0 的工程师掌握 TFNG 严密逻辑与同义替换定位。随机种子：${Date.now()}`,
+    jsonMode: true,
+    maxTokens: 3400,
+    temperature: 0.72
+  });
+
+  const passage = out.json || {};
+  if (!Array.isArray(passage.paragraphs) || !Array.isArray(passage.questions) || passage.questions.length < 4) {
+    return jsonResp(req, { ok: false, error: "雅思阅读冲刺卷生成不完整，请重试" }, 500);
+  }
+  return jsonResp(req, {
+    ok: true,
+    passage,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") {
@@ -1612,7 +1922,7 @@ export default {
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v3.6",
+        version: "v3.7",
         defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
         focus: SYSTEM_MISSION,
         today: shanghaiToday(),
@@ -1628,7 +1938,7 @@ export default {
           workersAi: pcfg.workersAi.enabled
         },
         models: {
-          gemini: `${pcfg.gemini.models[0]} (${pcfg.gemini.thinkingLevel})`,
+          gemini: `${pcfg.gemini.models[0]} (deep:${pcfg.gemini.thinkingLevel} / fast:${pcfg.gemini.fastThinkingLevel})`,
           openai: pcfg.openai.models[0],
           openrouter: pcfg.openrouter.models[0],
           workersAi: pcfg.workersAi.models[0]
@@ -1683,6 +1993,18 @@ export default {
     }
     if (url.pathname === "/api/coach/analyze-sentence" && req.method === "POST") {
       try { return await handleAnalyzeSentence(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/grammar-gen" && req.method === "POST") {
+      try { return await handleGrammarGen(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/ielts/listening-gen" && req.method === "POST") {
+      try { return await handleIeltsListeningGen(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/ielts/writing-eval" && req.method === "POST") {
+      try { return await handleIeltsWritingEval(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/ielts/reading-gen" && req.method === "POST") {
+      try { return await handleIeltsReadingGen(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
     }
     if (url.pathname === "/api/coach/test-providers" && req.method === "POST") {
       const user = await verifySupabaseJwt(req, env);

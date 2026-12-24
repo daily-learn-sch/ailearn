@@ -127,7 +127,38 @@ export function formatModelBadge(provider, model, latencyMs = 0) {
   return latencyMs > 0 ? `${base} · ${(latencyMs / 1000).toFixed(1)}s` : base;
 }
 
-export async function playCoachTts(text, { rate = 1.0, onState, onFallback } = {}) {
+export async function prefetchCoachTts(text, { mode = "auto", voice = "Kore" } = {}) {
+  const clean = String(text || "").trim();
+  if (!clean || !isSignedIn() || !getApiBase()) return null;
+  const key = `${mode}|${clean.slice(0, 420)}`;
+  if (ttsCache.has(key)) return ttsCache.get(key);
+  try {
+    const token = await getAccessToken();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 28000);
+    const resp = await fetch(`${getApiBase()}/api/tts`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ text: clean.slice(0, 1750), mode, voice }),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (resp.ok) {
+      const blob = await resp.blob();
+      if (blob.size > 1000) {
+        const url = URL.createObjectURL(blob);
+        ttsCache.set(key, url);
+        return url;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+export async function playCoachTts(text, { rate = 1.0, mode = "auto", voice = "Kore", onState, onFallback } = {}) {
   const clean = String(text || "").trim();
   if (!clean) return false;
   pauseAllPageAudio(activeCoachAudio);
@@ -135,33 +166,12 @@ export async function playCoachTts(text, { rate = 1.0, onState, onFallback } = {
   // 关键：必须在进入任何 await 之前同步在用户点击手势内解锁 Audio，解决 iPhone Safari 异步播放静默问题
   const player = acquireUnlockedAudio();
 
-  const key = clean.slice(0, 400);
+  const key = `${mode}|${clean.slice(0, 420)}`;
   let url = ttsCache.get(key);
-  let signed = isSignedIn();
+  const signed = isSignedIn();
   if (!url && signed && getApiBase()) {
-    try {
-      onState?.("loading");
-      const token = await getAccessToken();
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 26000);
-      const resp = await fetch(`${getApiBase()}/api/tts`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ text: clean.slice(0, 900) }),
-        signal: ctrl.signal
-      });
-      clearTimeout(timer);
-      if (resp.ok) {
-        const blob = await resp.blob();
-        if (blob.size > 1000) {
-          url = URL.createObjectURL(blob);
-          ttsCache.set(key, url);
-        }
-      }
-    } catch {}
+    onState?.("loading");
+    url = await prefetchCoachTts(clean, { mode, voice });
   }
 
   if (url) {
@@ -183,4 +193,9 @@ export async function playCoachTts(text, { rate = 1.0, onState, onFallback } = {
   const ok = speakEnglish(clean, Math.min(1.1, Math.max(0.75, rate * 0.92)));
   setTimeout(() => onState?.("idle"), 1500);
   return ok;
+}
+
+// 单词 / 短句 / 例句极速自然人声（走免费极速 Aura-2-en ~0.4s，未登录或断网才静默回退浏览器朗读）
+export function speakNatural(text, { rate = 0.95, mode = "fast", onState } = {}) {
+  return playCoachTts(text, { rate, mode, onState });
 }

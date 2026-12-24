@@ -45,10 +45,27 @@
     </form>
   </section>
 
-  <!-- 四大语法专项测验 -->
+  <!-- 四大语法专项测验 + AI 无限靶向出题 -->
   <section class="card">
     <div class="card-head">
       <h2>🧪 随时抽测（每次 8 题，错题带中文解析）</h2>
+      <span id="grammarEngineSlot"></span>
+    </div>
+    <div style="padding:11px 12px;border-radius:12px;background:var(--brand-soft);border:1px solid #b7e2ce;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div style="font-size:.86rem;color:var(--brand-ink)"><b>✨ AI 无限靶向特训</b> · 按你真实听写/口语错因动态出新题（极速 3 秒）</div>
+        <div class="btn-row">
+          <select class="input" id="aiGrammarFocus" style="width:auto;padding:5px 8px;font-size:.8rem">
+            <option value="auto">🎯 按我的真实薄弱项自动出题</option>
+            <option value="past_ed">⏱️ 过去式 -ed 与时态对比</option>
+            <option value="ielts_complex">🎓 雅思 7.0 复合从句与高分句式</option>
+            <option value="remote_work">💼 海外远程 Java 工作英语坑</option>
+            <option value="phrasal">🔗 短语动词与介词搭配</option>
+          </select>
+          <button type="button" class="btn sm" id="btnAiGrammar">✨ AI 出全新 8 题</button>
+        </div>
+      </div>
+      <div id="aiGrammarMeta" class="muted hidden" style="margin-top:6px;font-size:.78rem"></div>
     </div>
     <div class="grid-2" style="margin-bottom:14px" id="trackBtns">
       <button type="button" class="btn full" data-track="past_ed">🎯 过去式与时态对比（高频弱项）</button>
@@ -71,8 +88,13 @@ import { esc, shanghaiStamp } from "../shared/config.js";
 import { sbGet, sbUpsert } from "../shared/supabase.js";
 import { recordDailyCheckin } from "../shared/srs.js";
 import { mountShell, showToast } from "../shared/shell.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect } from "../shared/coach.js";
 
 mountShell({ active: "today", subtitle: "语法" });
+mountEngineSelect(document.getElementById("grammarEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换语法出题 AI 引擎")
+});
 
 const PROGRESS_KEY = "ailearn_grammar_progress_v1";
 const RESULT_KEY = "ailearn_grammar_results_v1";
@@ -166,16 +188,8 @@ function paintHistory() {
     .join("");
 }
 
-function startTrack(trackKey) {
-  const bank = BANKS[trackKey];
-  if (!bank) return;
-  const copy = bank.items.slice();
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  const questions = copy.slice(0, Math.min(8, copy.length));
-  activeQuiz = { trackKey, trackName: bank.name, questions, startedAt: Date.now() };
+function renderQuiz(trackKey, trackName, questions) {
+  activeQuiz = { trackKey, trackName, questions, startedAt: Date.now() };
   const html = questions
     .map(
       (q, i) => `<div class="q-card">
@@ -189,6 +203,41 @@ function startTrack(trackKey) {
   document.getElementById("quizBox").innerHTML = html + `<button type="button" class="btn full" id="btnSubmitGrammar">交卷并查看解析</button>`;
   document.getElementById("btnSubmitGrammar").onclick = submitGrammar;
 }
+
+function startTrack(trackKey) {
+  const bank = BANKS[trackKey];
+  if (!bank) return;
+  const copy = bank.items.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  const questions = copy.slice(0, Math.min(8, copy.length));
+  document.getElementById("aiGrammarMeta").classList.add("hidden");
+  renderQuiz(trackKey, bank.name, questions);
+}
+
+document.getElementById("btnAiGrammar").onclick = async () => {
+  const btn = document.getElementById("btnAiGrammar");
+  const focus = document.getElementById("aiGrammarFocus").value;
+  const meta = document.getElementById("aiGrammarMeta");
+  btn.disabled = true;
+  btn.textContent = "出题中…";
+  try {
+    const res = await callCoachApi("/api/coach/grammar-gen", { focus }, { timeoutMs: 45000 });
+    if (Array.isArray(res.items) && res.items.length) {
+      meta.classList.remove("hidden");
+      meta.innerHTML = `✨ <b>${esc(res.trackName || "AI 靶向特训")}</b> · ${esc(res.focusNoteCn || "")} <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>`;
+      renderQuiz(`ai_${focus}`, res.trackName || "AI 靶向语法特训", res.items);
+      showToast(`✅ 全新 ${res.items.length} 道靶向语法题已就绪`);
+    }
+  } catch (e) {
+    showToast(e.message || "AI 出题失败，请先登录");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ AI 出全新 8 题";
+  }
+};
 
 async function submitGrammar() {
   if (!activeQuiz) return;

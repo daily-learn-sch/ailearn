@@ -222,9 +222,8 @@
 import { esc, escAttr, shanghaiToday } from "../shared/config.js";
 import { sbGet, sbPost, sbUpsert } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
-import { speakEnglish } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect } from "../shared/coach.js";
 
 mountShell({ active: "reading", subtitle: "阅读" });
 let lastAnalyzedSentence = "";
@@ -603,7 +602,7 @@ async function lookup(word) {
 }
 
 document.getElementById("lkSpeak").onclick = () => {
-  if (lkCtx) speakEnglish(lkCtx.text, 0.88);
+  if (lkCtx) speakNatural(lkCtx.text, { rate: 0.94, mode: "fast" });
 };
 document.getElementById("lkMark").onclick = () => {
   if (lkCtx) toggleMark(lkCtx.kind, lkCtx.text);

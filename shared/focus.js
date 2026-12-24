@@ -1,6 +1,7 @@
-// AI Learn v3.6 反分心专注舱引擎（跨页倒计时 + 切后台失焦监控 + 真实专注率 + 5 分钟启动阀）
+// AI Learn v3.7 反分心专注舱引擎（跨页倒计时 + 切后台失焦监控 + 真实专注率 + Mac↔iPhone 云端同步）
 import { shanghaiToday, fmtClock, esc, resolveRoot } from "./config.js";
 import { recordDailyCheckin } from "./srs.js";
+import { fetchCloudStudyState, pushCloudStudyState, mergeFocusStats } from "./sync.js";
 
 const ACTIVE_FOCUS_KEY = "ailearn_active_focus_v1";
 const FOCUS_STATS_KEY = "ailearn_focus_stats_v1";
@@ -36,7 +37,7 @@ export function getTodayFocusStats() {
   }
 }
 
-function mutateTodayStats(fn) {
+function mutateTodayStats(fn, { syncCloud = true, replaceCompletedIds = false } = {}) {
   const today = shanghaiToday();
   try {
     const all = JSON.parse(localStorage.getItem(FOCUS_STATS_KEY) || "{}");
@@ -47,7 +48,19 @@ function mutateTodayStats(fn) {
     const keys = Object.keys(all).sort();
     while (keys.length > 30) delete all[keys.shift()];
     localStorage.setItem(FOCUS_STATS_KEY, JSON.stringify(all));
-    window.dispatchEvent(new CustomEvent("ailearn:focus-updated", { detail: getTodayFocusStats() }));
+    const latest = getTodayFocusStats();
+    window.dispatchEvent(new CustomEvent("ailearn:focus-updated", { detail: latest }));
+    if (syncCloud) {
+      pushCloudStudyState(
+        {
+          focus_stats: cur,
+          ...(replaceCompletedIds
+            ? { replace_completed_block_ids: Array.isArray(cur.completedIds) ? cur.completedIds : [] }
+            : { completed_block_ids: Array.isArray(cur.completedIds) ? cur.completedIds : [] })
+        },
+        today
+      );
+    }
   } catch {}
 }
 
@@ -67,8 +80,23 @@ export function toggleBlockDone(blockId, minutes = 15) {
       }
       doneNow = true;
     }
-  });
+  }, { syncCloud: true, replaceCompletedIds: true });
   return doneNow;
+}
+
+export async function hydrateFocusFromCloud(date = shanghaiToday()) {
+  const cloud = await fetchCloudStudyState(date);
+  if (!cloud) return null;
+  const cloudFocus = cloud.focus_stats && typeof cloud.focus_stats === "object" ? cloud.focus_stats : {};
+  const cloudIds = Array.isArray(cloud.completed_block_ids) ? cloud.completed_block_ids : [];
+  mutateTodayStats((cur) => {
+    const merged = mergeFocusStats(cur, {
+      ...cloudFocus,
+      completedIds: Array.from(new Set([...(cloudFocus.completedIds || []), ...cloudIds]))
+    });
+    Object.assign(cur, merged);
+  }, { syncCloud: false });
+  return cloud;
 }
 
 export function startFocusBlock({ id = "", title = "专注训练", minutes = 15, zen = true } = {}) {

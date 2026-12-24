@@ -168,7 +168,7 @@ import { esc, resolveAudioUrl, scoreText, shanghaiToday, addDays } from "../shar
 import { sbGet, sbPost } from "../shared/supabase.js";
 import { createAudioDeck } from "../shared/player.js";
 import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
-import { speakEnglish } from "../shared/audio-guard.js";
+import { speakNatural } from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "listening", subtitle: "EnglishPod" });
@@ -305,7 +305,7 @@ function playSegment(start, end, text) {
   segAudio.pause();
   const url = resolveAudioUrl(chapter.dialogue_audio);
   if (start == null || end == null) {
-    speakEnglish(text, 0.88);
+    speakNatural(text, { rate: 0.95, mode: "fast" });
     return;
   }
   if (segAudio.src !== url) segAudio.src = url;
@@ -316,7 +316,7 @@ function playSegment(start, end, text) {
       segAudio.ontimeupdate = null;
     }
   };
-  segAudio.play().catch(() => speakEnglish(text, 0.88));
+  segAudio.play().catch(() => speakNatural(text, { rate: 0.95, mode: "fast" }));
 }
 
 function renderStudy() {
@@ -363,7 +363,7 @@ function renderStudy() {
     };
   });
   document.querySelectorAll(".v-spk").forEach((b) => {
-    b.onclick = (e) => { e.stopPropagation(); speakEnglish(b.dataset.w, 0.88); };
+    b.onclick = (e) => { e.stopPropagation(); speakNatural(b.dataset.w, { rate: 0.94, mode: "fast" }); };
   });
   document.querySelectorAll(".v-add").forEach((b) => {
     b.onclick = (e) => {

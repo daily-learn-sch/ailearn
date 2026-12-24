@@ -1,4 +1,4 @@
-const CACHE_NAME = "ailearn-v20261224-5";
+const CACHE_NAME = "ailearn-v20261224-6";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",
@@ -12,8 +12,11 @@ const STATIC_ASSETS = [
   "/shared/srs.js",
   "/shared/coach.js",
   "/shared/focus.js",
+  "/shared/mic.js",
+  "/shared/sync.js",
   "/shared/audio-guard.js",
-  "/shared/shell.js"
+  "/shared/shell.js",
+  "/ielts/index.html"
 ];
 
 self.addEventListener("install", (event) => {

@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16654e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>雅思 7.0 冲刺作战室 · AI Learn</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../shared/design.css">
+<script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
+<style>
+.ielts-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.ielts-tab {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: 12px;
+  padding: 9px 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.ielts-tab.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.guide-card {
+  padding: 12px 13px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: #fcfdf9;
+  margin-bottom: 10px;
+}
+.guide-card h3 { margin: 0 0 5px; font-size: 0.96rem; }
+.trap-item {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: #fffbeb;
+  border-left: 3px solid var(--amber);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+.q-box {
+  padding: 12px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fcfdf9;
+  margin-bottom: 10px;
+}
+.q-box.ok { border-color: #86efac; background: #f0fdf4; }
+.q-box.bad { border-color: #fca5a5; background: #fef2f2; }
+.crit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 10px 0;
+}
+.crit-card {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+.tfng-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.tfng-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tfng-btn.picked {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.para-block {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #fcfdf9;
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+  line-height: 1.75;
+  font-size: 0.92rem;
+}
+.para-tag {
+  display: inline-block;
+  font-weight: 800;
+  color: #fff;
+  background: var(--brand);
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 0.76rem;
+  margin-right: 6px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin: 8px 0;
+}
+.data-table th, .data-table td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+}
+.data-table th { background: var(--surface-soft); }
+@media (max-width: 480px) {
+  .crit-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main class="al-main">
+  <div class="al-page-head">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+      <div>
+        <h1>🎓 雅思 7.0 冲刺作战室</h1>
+        <p class="sub">给首次考雅思的你：3 分钟吃透考试规则 + 听/写/读/说官方真题题型针对性冲刺（成绩直接反哺首页四维进度条）</p>
+      </div>
+      <span id="ieltsEngineSlot"></span>
+    </div>
+  </div>
+
+  <!-- 顶部四 Tab 切换 -->
+  <div class="ielts-tabs" id="ieltsTabs">
+    <button type="button" class="ielts-tab active" data-tab="guide">🗺️ 扫盲与路线</button>
+    <button type="button" class="ielts-tab" data-tab="listening">🎧 听力 S1–4</button>
+    <button type="button" class="ielts-tab" data-tab="writing">✍️ 写作 T1/T2</button>
+    <button type="button" class="ielts-tab" data-tab="reading">📖 阅读 TFNG</button>
+  </div>
+
+  <!-- ==================== TAB 1: 零基础雅思扫盲与冲刺路线 ==================== -->
+  <section id="tab-guide">
+    <div class="card hero">
+      <span class="mission-tag">💡 理科/程序员冲 IELTS 7.0 的核心秘密</span>
+      <h2 style="margin:8px 0 6px;font-size:1.18rem;color:#fff">总分 7.0 ≠ 四科都要 7.0！善用「0.75 进位规则」</h2>
+      <p style="margin:0;font-size:.88rem;line-height:1.68;color:rgba(255,255,255,.9)">
+        雅思总分 = 四科平均分，按 0.25 进 0.5、0.75 进 1.0 取整。也就是说，只要四科总和达到 <b>27.0 分（均分 6.75）</b>，官方成绩单就是 <b>Overall 7.0</b>！<br>
+        对中国工程师最稳的拿分公式：<b>🎧 听力 7.5 + 📖 阅读 7.5 + ✍️ 写作 6.0 + 🎙️ 口语 6.0 = 27.0 → 稳拿 7.0！</b>（或 7.0 / 7.5 / 6.5 / 6.0）
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>📋 雅思四科考试结构与 7.0 过线门槛</h2>
+        <span class="badge">机考/纸笔通用</span>
+      </div>
+      <div class="guide-card">
+        <h3>🎧 Listening 听力（30 分钟 · 40 题 · 只放一遍！）</h3>
+        <div class="muted" style="font-size:.84rem;line-height:1.65">
+          • <b>分数线</b>：对 <b>30/40 = Band 7.0</b>，对 <b>33/40 = Band 7.5</b>（拼错 1 个字母、漏写复数 `-s`、超字数限制都直接判 0 分）。<br>
+          • <b>4 个部分</b>：S1 生活咨询填表（改口陷阱多）→ S2 设施导览独白 → S3 学术讨论（观点来回反转）→ S4 学术讲座笔记填空（冲 7.0 决定项，同义替换密集）。
+        </div>
+        <div style="margin-top:8px"><button type="button" class="btn sm" data-jump="listening">去练 Section 1–4 真题陷阱 →</button></div>
+      </div>
+
+      <div class="guide-card">
+        <h3>📖 Reading 阅读（60 分钟 · 3 篇长文 · 40 题）</h3>
+        <div class="muted" style="font-size:.84rem;line-height:1.65">
+          • <b>分数线</b>：Academic 对 <b>30/40 = Band 7.0</b>，对 <b>33/40 = Band 7.5</b>。每篇只给 20 分钟，绝不能逐字精读，必须先看题干画定位词。<br>
+          • <b>头号杀手题型</b>：<b>TRUE / FALSE / NOT GIVEN</b>（重点区分 FALSE = 原文明确相反 vs NOT GIVEN = 原文压根没提/没做比较）与同义替换词填空。
+        </div>
+        <div style="margin-top:8px"><button type="button" class="btn sm" data-jump="reading">去攻克 TFNG 与同义替换 →</button></div>
+      </div>
+
+      <div class="guide-card">
+        <h3>✍️ Writing 写作（60 分钟 · 2 篇作文 · 官方 4 项评分）</h3>
+        <div class="muted" style="font-size:.84rem;line-height:1.65">
+          • <b>Task 1（占 1/3，20 分钟 ≥150 词）</b>：图表/柱状/折线/流程/地图客观描述，<b>严禁加个人主观观点</b>，必须写清 Overview 总趋势。<br>
+          • <b>Task 2（占 2/3，40 分钟 ≥250 词）</b>：议论文（Agree/Disagree、Discuss Both Views、Problem/Solution），必须观点鲜明、每段 1 个清晰论点+具体论证。<br>
+          • <b>官方 4 大评分维度</b>：<b>TA/TR</b>（切题与字数）、<b>CC</b>（逻辑衔接）、<b>LR</b>（精准搭配而非生僻大词）、<b>GRA</b>（复合句多样且少语法错）。
+        </div>
+        <div style="margin-top:8px"><button type="button" class="btn sm" data-jump="writing">去写 1 篇 250 词考官精批 →</button></div>
+      </div>
+
+      <div class="guide-card">
+        <h3>🎙️ Speaking 口语（11–14 分钟 · 真人考官 1v1 对话）</h3>
+        <div class="muted" style="font-size:.84rem;line-height:1.65">
+          • <b>Part 1（4–5m）</b>：日常快问快答（工作/家乡/习惯），每题 2–4 句自然展开，别只答 Yes/No。<br>
+          • <b>Part 2（3–4m）</b>：抽 1 张话题卡，<b>1 分钟准备写关键词 + 连续说满 2 分钟</b>。<br>
+          • <b>Part 3（4–5m）</b>：围绕 Part 2 延伸的抽象深度追问（冲 6.5–7.0 关键！考验观点+原因+例子）。
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <a class="btn sm" href="../speaking/index.html?cat=ielts_part1">练 Part 1 快答</a>
+          <a class="btn sm secondary" href="../speaking/index.html?cat=ielts_part2">练 Part 2 独白</a>
+          <a class="btn sm ghost" href="../speaking/index.html?boss=boss_mock3">练 Part 3 连环追问</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🗓️ 你的三阶段备考节奏（何时切入考前冲刺？）</h2>
+      <div class="guide-card" style="margin-top:10px;border-left:4px solid #10b981">
+        <b>阶段 1 · 打底期（当前所在：英语真实能力爬坡）</b>
+        <div class="muted" style="font-size:.83rem;margin-top:3px">重点用首页的精听、微口语、错词本：把听写稳到 85+、`-ed` 错清零、打破口语/写作零输出，稳固到 <b>Band 5.5–6.0</b>。</div>
+      </div>
+      <div class="guide-card" style="border-left:4px solid #2563eb">
+        <b>阶段 2 · 题型适应期（考前 6–10 周 · 全面启用本作战室）</b>
+        <div class="muted" style="font-size:.83rem;margin-top:3px">每周用本页完成：2 次听力 S1–S4 陷阱冲刺 + 2 篇阅读 TFNG + 2 篇写作 250 词四维精批 + 3 次口语 Part 2/3 连问，突破 <b>Band 6.5</b>。</div>
+      </div>
+      <div class="guide-card" style="border-left:4px solid #f59e0b">
+        <b>阶段 3 · 全真模考冲刺期（考前 3–4 周 · 报名锁定考位）</b>
+        <div class="muted" style="font-size:.83rem;margin-top:3px">配合官方《剑桥雅思 15–19》每周 2 套全真 2.5 小时连考（听+读+写连续做），只把错题和低分作文丢进本站做精准复盘，一战锁定 <b>7.0</b>！</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⚠️ 首次考雅思最容易白丢分的 6 大陷阱</h2>
+      <div style="margin-top:10px">
+        <div class="trap-item"><b>1. 听力只放一遍 + 改口陷阱</b>：听到第一个时间/数字千万别马上停笔，紧接着常来一句 "Oh wait, that's fully booked, let's make it Friday."</div>
+        <div class="trap-item"><b>2. 超字数限制直接 0 分</b>：题目写 <code>ONE WORD ONLY</code> 就绝不能写两个词；写 <code>NO MORE THAN TWO WORDS AND/OR A NUMBER</code> 写 3 个词直接作废。</div>
+        <div class="trap-item"><b>3. 阅读分不清 FALSE 和 NOT GIVEN</b>：原文说“女性比男性更常喝咖啡”，题干说“男性更常喝”= <b>FALSE</b>；题干说“年轻人最爱喝浓缩咖啡（原文没提年龄）”= <b>NOT GIVEN</b>。</div>
+        <div class="trap-item"><b>4. 写作不够 150 / 250 词</b>：字数不达标 TA/TR 会被直接压分，考场务必留 3 分钟数词+查单复数和过去式时态。</div>
+        <div class="trap-item"><b>5. 写作狂背模板/生僻大词</b>：考官极度反感不自然的模板句（如 Every coin has two sides），清晰准确的 7.0 逻辑与常见搭配（如 mitigate risks / pose a challenge）反而分更高。</div>
+        <div class="trap-item"><b>6. 口语死记硬背答案</b>：一旦背诵痕迹明显，流利度直接封顶 5.5；用自然逻辑结构（观点 → 原因 → 1 个真实小例子）哪怕有轻微停顿也能拿 6.5+。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: 雅思听力 Section 1–4 专项冲刺 ==================== -->
+  <section id="tab-listening" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2>🎧 雅思听力 Section 1–4 专项冲刺</h2>
+        <span class="badge blue" id="ilModelTag">内置真题风示范</span>
+      </div>
+      <div class="btn-row" id="ilSecBtns" style="margin-bottom:10px">
+        <button type="button" class="btn sm" data-sec="s1">S1 生活填表</button>
+        <button type="button" class="btn sm secondary" data-sec="s2">S2 独白多选</button>
+        <button type="button" class="btn sm secondary" data-sec="s3">S3 学术讨论</button>
+        <button type="button" class="btn sm secondary" data-sec="s4">S4 学术讲座(冲7)</button>
+        <button type="button" class="btn sm amber" id="btnGenListening">✨ AI 生成全新冲刺卷</button>
+      </div>
+      <div id="ilHeader" style="padding:11px 12px;border-radius:12px;background:var(--surface-soft);margin-bottom:12px"></div>
+      <div class="btn-row" style="margin-bottom:12px">
+        <button type="button" class="btn" id="btnIlPlayExam">▶ 考场原速 1.0x 播放（建议只听 1 遍作答）</button>
+        <button type="button" class="btn secondary sm" id="btnIlPlaySlow">🐢 复盘慢速 0.85x</button>
+      </div>
+      <div id="ilQuestions"></div>
+      <button type="button" class="btn full" id="btnIlSubmit" style="margin-top:8px">交卷按雅思规则严格判分</button>
+      <div id="ilResult" style="margin-top:12px"></div>
+      <details id="ilScriptWrap" style="margin-top:12px">
+        <summary style="cursor:pointer;font-size:.86rem;font-weight:700;color:var(--brand)">📄 查看听力原稿对照（交卷后再看更有效）</summary>
+        <div id="ilScriptBody" style="margin-top:8px;padding:12px;border-radius:11px;background:#fcfdf9;border:1px solid var(--line);line-height:1.75;font-size:.9rem;white-space:pre-line"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: 雅思写作 Task 1 / Task 2 考官精批 ==================== -->
+  <section id="tab-writing" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2>✍️ 雅思写作 Task 1 / Task 2 考官四维精批</h2>
+        <span class="badge amber tabular" id="iwTimerBadge">⏱️ 40:00</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button type="button" class="btn sm" id="btnModeT2">📝 Task 2 大作文（250词·40m）</button>
+        <button type="button" class="btn sm secondary" id="btnModeT1">📊 Task 1 图表作文（150词·20m）</button>
+        <button type="button" class="btn sm ghost" id="btnSwitchPrompt">🔀 换一道高频真题</button>
+        <button type="button" class="btn sm secondary" id="btnToggleTimer">▶ 开始倒计时</button>
+      </div>
+
+      <div id="iwPromptCard" style="padding:13px 14px;border-radius:13px;background:linear-gradient(145deg,#134e3e,#16654e);color:#fff;margin-bottom:12px"></div>
+
+      <div class="btn-row" style="margin-bottom:10px">
+        <button type="button" class="btn sm amber" id="btnIwOutline">😵 没思路·看 7.0 四段立意骨架</button>
+        <span class="muted tabular" id="iwWordStat" style="font-size:.84rem;margin-left:auto">字数：<b>0</b> / 250 词（未达线会扣 TA/TR）</span>
+      </div>
+      <div id="iwOutlineBox" class="hidden" style="padding:11px 12px;border-radius:11px;background:#fffbeb;border:1px solid #fde68a;font-size:.84rem;line-height:1.65;margin-bottom:10px"></div>
+
+      <textarea class="input" id="iwEssay" rows="12" placeholder="直接用英文分段作答（Task 2 建议写 4 段共 260–310 词；Task 1 建议 3–4 段共 165–190 词，写清 Overview 总趋势）..." spellcheck="false"></textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button type="button" class="btn full" id="btnIwEval">🎓 交卷给前雅思官方考官精批（四维打分 + 7.5 范文）</button>
+      </div>
+      <div id="iwResult" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: 雅思阅读 TRUE / FALSE / NOT GIVEN ==================== -->
+  <section id="tab-reading" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2>📖 雅思阅读专项：TRUE / FALSE / NOT GIVEN + 定位</h2>
+        <span class="badge blue" id="irModelTag">内置真题风示范</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button type="button" class="btn sm amber" id="btnGenReading">✨ AI 生成全新雅思学术短文 + 5 题</button>
+        <span class="muted" style="font-size:.78rem">记住口诀：<b>FALSE</b> = 原文直接唱反调；<b>NOT GIVEN</b> = 原文没提/没比较</span>
+      </div>
+      <div id="irTipBox" class="muted" style="font-size:.83rem;margin-bottom:10px"></div>
+      <div id="irPassage"></div>
+      <h3 style="margin:14px 0 8px">🧪 考题作答（4 题 TFNG + 1 题 ONE WORD ONLY）</h3>
+      <div id="irQuestions"></div>
+      <button type="button" class="btn full" id="btnIrSubmit" style="margin-top:8px">交卷查看原文定位句与同义替换解析</button>
+      <div id="irResult" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- 历史雅思冲刺成绩单 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>📜 最近雅思冲刺实测记录</h2>
+      <span class="badge" id="histCountBadge">同步中…</span>
+    </div>
+    <div id="ieltsHistBox" class="muted" style="font-size:.86rem">完成任意听/写/读冲刺后，成绩会永久记录并更新首页四维木桶进度。</div>
+  </section>
+</main>
+
+<script type="module">
+import { esc, fmtClock, shanghaiToday } from "../shared/config.js";
+import { recordDailyCheckin } from "../shared/srs.js";
+import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from "../shared/coach.js";
+import { loadIeltsAttempts, saveIeltsAttempt } from "../shared/sync.js";
+import { mountShell, showToast } from "../shared/shell.js";
+
+mountShell({ active: "today", subtitle: "雅思冲刺" });
+mountEngineSelect(document.getElementById("ieltsEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换雅思冲刺 AI 引擎")
+});
+
+// ---------- Tab 切换 ----------
+function switchTab(tab) {
+  ["guide", "listening", "writing", "reading"].forEach((t) => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+  });
+  document.querySelectorAll("#ieltsTabs .ielts-tab").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === tab);
+  });
+}
+document.querySelectorAll("#ieltsTabs .ielts-tab").forEach((b) => {
+  b.onclick = () => switchTab(b.dataset.tab);
+});
+document.querySelectorAll("[data-jump]").forEach((b) => {
+  b.onclick = () => {
+    switchTab(b.dataset.jump);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+});
+const initTab = new URLSearchParams(location.search).get("tab");
+if (["guide", "listening", "writing", "reading"].includes(initTab)) switchTab(initTab);
+
+// ---------- 历史记录渲染 ----------
+async function refreshHistory() {
+  const rows = await loadIeltsAttempts(20);
+  const badge = document.getElementById("histCountBadge");
+  const box = document.getElementById("ieltsHistBox");
+  badge.textContent = `${rows.length} 条记录`;
+  if (!rows.length) {
+    box.textContent = "还没有雅思冲刺实测记录——现在切到「🎧 听力」「✍️ 写作」或「📖 阅读」试做第 1 套即可点亮！";
+    return;
+  }
+  const modIcon = { listening: "🎧 听力", reading: "📖 阅读", writing: "✍️ 写作", speaking: "🎙️ 口语" };
+  box.innerHTML = rows.slice(0, 10).map((r) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.86rem">
+      <div style="min-width:0">
+        <b>${modIcon[r.module] || r.module} · ${esc(r.task_type || "")}</b>
+        <div class="muted" style="font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.attempt_date || "")} · ${esc((r.topic || "").slice(0, 60))}</div>
+      </div>
+      <span class="badge ${Number(r.band_est) >= 6.5 ? "ok" : "amber"} tabular">Band ${Number(r.band_est || 0).toFixed(1)}</span>
+    </div>`).join("");
+}
+
+// ========================================================================
+// TAB 2: 雅思听力 Section 1–4 冲刺器
+// ========================================================================
+const DEMO_LISTENING = {
+  section: "s1",
+  section_name_cn: "Section 1 · 生活填表与改口陷阱（内置真题示范）",
+  title: "Co-working Space Membership Inquiry",
+  instruction_en: "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+  instruction_cn: "每空严格不超过 2 个词和/或 1 个数字。注意听清说话人是否中途改口！",
+  strategy_tip_cn: "Section 1 的黄金法则：听到日期、价格、姓名后多留神 2 秒，如果对方说 'Actually...' 或 'Oh sorry...'，前面那个一定是干扰项！",
+  script_en:
+    "Good morning, Harbor Tech Co-working Space, Maya speaking. How can I help you today? Oh, you'd like to book a hot desk for next week! Let's get your details down. Your surname is Chen, right? And you're calling about our flexible pass. Normally our weekly pass is sixty-five pounds, oh sorry, that was last month's winter rate—from April the standard weekly pass is seventy-two pounds, which includes high-speed fiber and unlimited filter coffee. You mentioned starting on Tuesday, didn't you? Wait, let me check the calendar: Tuesday morning has a private workshop in the main hall, so it's much quieter if we start your pass on Wednesday instead. Perfect, let's put Wednesday down. For the building access card, we'll need a refundable deposit of fifteen pounds, payable at the reception desk on the ground floor. Also, if you need a quiet booth for video calls with overseas clients, please reserve it under the name Studio B on our member app at least two hours in advance. Finally, our evening security desk closes at nine thirty, though members with a keycard can stay inside until midnight.",
+  questions: [
+    { num: 1, type: "blank", before_en: "Current weekly flexible pass fee: £", after_en: "", accepted_answers: ["72", "seventy-two", "seventy two"], answer_display: "72", trap_cn: "先报了上月旧价 65 镑，紧接着说 'oh sorry, that was last month's winter rate' 改口为 72 镑！", paraphrase_cn: "Current fee = from April the standard weekly pass" },
+    { num: 2, type: "blank", before_en: "Confirmed pass start day: ", after_en: "", accepted_answers: ["Wednesday", "wednesday"], answer_display: "Wednesday", trap_cn: "先提了 Tuesday，但因有 workshop 改到 Wednesday。", paraphrase_cn: "Confirmed start day = put Wednesday down" },
+    { num: 3, type: "blank", before_en: "Refundable access card deposit: £", after_en: "", accepted_answers: ["15", "fifteen"], answer_display: "15", trap_cn: "注意听清 fifteen (/fɪfˈtiːn/) 而不是 fifty (/ˈfɪfti/)。", paraphrase_cn: "access card deposit 原词复现" },
+    { num: 4, type: "blank", before_en: "Quiet video-call booth name: ", after_en: "", accepted_answers: ["Studio B", "studio b"], answer_display: "Studio B", trap_cn: "专有名词拼写必须准确，不要漏掉字母 B。", paraphrase_cn: "reserve it under the name Studio B" },
+    { num: 5, type: "blank", before_en: "Members with keycards may stay until ", after_en: ".", accepted_answers: ["midnight", "12", "12:00", "12 am"], answer_display: "midnight", trap_cn: "前面先说了 9:30 是保安前台下班时间（干扰项），会员实际可待到 midnight。", paraphrase_cn: "may stay until = can stay inside until midnight" }
+  ]
+};
+
+let ilSection = "s1";
+let curListening = DEMO_LISTENING;
+let ilStartAt = Date.now();
+
+function renderListeningDrill(drill, modelLabel = "内置真题风示范") {
+  curListening = drill;
+  ilStartAt = Date.now();
+  document.getElementById("ilModelTag").textContent = modelLabel;
+  document.getElementById("ilHeader").innerHTML = `
+    <div style="font-weight:750;font-size:.98rem">${esc(drill.section_name_cn || "")} · ${esc(drill.title || "")}</div>
+    <div style="margin-top:4px;font-size:.82rem;color:#b91c1c;font-weight:700">${esc(drill.instruction_en || "")}</div>
+    <div class="muted" style="font-size:.8rem;margin-top:2px">${esc(drill.instruction_cn || "")}</div>
+    ${drill.strategy_tip_cn ? `<div style="margin-top:6px;font-size:.8rem;color:var(--brand-ink)">💡 <b>考场技巧</b>：${esc(drill.strategy_tip_cn)}</div>` : ""}`;
+  document.getElementById("ilScriptBody").textContent = drill.script_en || "";
+  document.getElementById("ilScriptWrap").open = false;
+  document.getElementById("ilResult").innerHTML = "";
+
+  document.getElementById("ilQuestions").innerHTML = (drill.questions || []).map((q, idx) => {
+    if (q.type === "mcq" && Array.isArray(q.choices) && q.choices.length) {
+      return `<div class="q-box" id="ilQ${idx}">
+        <div style="font-weight:700;margin-bottom:6px">Q${q.num || idx + 1}. ${esc(q.before_en || q.question_en || "")}</div>
+        ${q.choices.map((c, k) => {
+          const letter = ["A", "B", "C", "D"][k] || String(k);
+          return `<label style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer;font-size:.88rem">
+            <input type="radio" name="il_q_${idx}" value="${letter}"><span>${esc(c)}</span>
+          </label>`;
+        }).join("")}
+        <div class="il-exp muted" style="font-size:.8rem;margin-top:6px"></div>
+      </div>`;
+    }
+    return `<div class="q-box" id="ilQ${idx}">
+      <div style="font-size:.9rem;line-height:1.7">
+        <b>Q${q.num || idx + 1}.</b> ${esc(q.before_en || "")}
+        <input class="input" id="il_in_${idx}" autocomplete="off" spellcheck="false" placeholder="填入听到的词/数字" style="display:inline-block;width:160px;padding:4px 8px;margin:2px 4px;font-weight:700">
+        ${esc(q.after_en || "")}
+      </div>
+      <div class="il-exp muted" style="font-size:.8rem;margin-top:6px"></div>
+    </div>`;
+  }).join("");
+}
+
+document.querySelectorAll("#ilSecBtns [data-sec]").forEach((b) => {
+  b.onclick = () => {
+    ilSection = b.dataset.sec;
+    document.querySelectorAll("#ilSecBtns [data-sec]").forEach((x) => {
+      x.className = `btn sm${x === b ? "" : " secondary"}`;
+    });
+  };
+});
+
+document.getElementById("btnGenListening").onclick = async () => {
+  const btn = document.getElementById("btnGenListening");
+  btn.disabled = true;
+  btn.textContent = "AI 命题中…";
+  try {
+    const res = await callCoachApi("/api/ielts/listening-gen", { section: ilSection }, { timeoutMs: 95000 });
+    if (res.drill) {
+      renderListeningDrill(res.drill, `✨ ${formatModelBadge(res.provider, res.model, res.latencyMs)}`);
+      showToast(`✅ 全新雅思 ${ilSection.toUpperCase()} 冲刺卷已生成！`);
+    }
+  } catch (e) {
+    showToast(e.message || "生成失败，请先登录");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ AI 生成全新冲刺卷";
+  }
+};
+
+function playListeningAudio(rate, btnEl, defaultText) {
+  if (!curListening?.script_en) return;
+  playCoachTts(curListening.script_en, {
+    rate,
+    mode: "studio",
+    onState: (s) => {
+      if (s === "loading") btnEl.textContent = "⏳ 合成真人考场音频…";
+      else if (s === "playing") btnEl.textContent = "🔊 正在播放考场音频…";
+      else btnEl.textContent = defaultText;
+    },
+    onFallback: (why) => {
+      if (why === "unauthenticated") showToast("请先登录以使用自然真人考场音频", 3500);
+    }
+  });
+}
+document.getElementById("btnIlPlayExam").onclick = (e) =>
+  playListeningAudio(1.0, e.currentTarget, "▶ 考场原速 1.0x 播放（建议只听 1 遍作答）");
+document.getElementById("btnIlPlaySlow").onclick = (e) =>
+  playListeningAudio(0.85, e.currentTarget, "🐢 复盘慢速 0.85x");
+
+document.getElementById("btnIlSubmit").onclick = async () => {
+  const qs = curListening.questions || [];
+  let correct = 0;
+  const userAnswers = [];
+  qs.forEach((q, idx) => {
+    let ans = "";
+    let ok = false;
+    if (q.type === "mcq" && Array.isArray(q.choices) && q.choices.length) {
+      const checked = document.querySelector(`input[name="il_q_${idx}"]:checked`);
+      ans = checked ? checked.value : "";
+      const exp = String(q.answer_letter || (q.accepted_answers || [""])[0] || "").trim().toUpperCase().slice(0, 1);
+      ok = !!ans && ans.toUpperCase() === exp;
+    } else {
+      ans = (document.getElementById(`il_in_${idx}`)?.value || "").trim();
+      const norm = ans.toLowerCase().replace(/[£$,]/g, "").replace(/\s+/g, " ").trim();
+      const accepted = (q.accepted_answers || [q.answer_display || ""]).map((a) =>
+        String(a).toLowerCase().replace(/[£$,]/g, "").replace(/\s+/g, " ").trim()
+      );
+      ok = !!norm && accepted.includes(norm);
+    }
+    if (ok) correct++;
+    userAnswers.push({ num: q.num || idx + 1, ans, ok });
+    const box = document.getElementById(`ilQ${idx}`);
+    box.classList.remove("ok", "bad");
+    box.classList.add(ok ? "ok" : "bad");
+    box.querySelector(".il-exp").innerHTML = `
+      <div>${ok ? "✅ 正确" : `❌ 标准答案：<b>${esc(q.answer_display || (q.accepted_answers || [])[0] || q.answer_letter || "")}</b>`}</div>
+      ${q.trap_cn ? `<div>⚠️ <b>陷阱解析</b>：${esc(q.trap_cn)}</div>` : ""}
+      ${q.paraphrase_cn ? `<div>🔁 <b>同义替换</b>：${esc(q.paraphrase_cn)}</div>` : ""}`;
+  });
+
+  const ratio = qs.length ? correct / qs.length : 0;
+  const band = ratio >= 0.95 ? 7.5 : ratio >= 0.8 ? 7.0 : ratio >= 0.6 ? 6.0 : ratio >= 0.4 ? 5.5 : 4.5;
+  const sec = Math.max(45, Math.round((Date.now() - ilStartAt) / 1000));
+  document.getElementById("ilScriptWrap").open = true;
+  document.getElementById("ilResult").innerHTML = `
+    <div class="ai-panel">
+      <b>🎯 本套 ${esc((curListening.section || "s1").toUpperCase())} 判分：${correct} / ${qs.length} 题 → 折算 IELTS Listening Band ${band.toFixed(1)}</b>
+      <div class="muted" style="margin-top:4px;font-size:.82rem">已自动展开听力原稿，建议把错题再以 0.85x 重听一遍定位改口信号词。</div>
+    </div>`;
+
+  await saveIeltsAttempt({
+    module: "listening",
+    task_type: `listening_${curListening.section || "s1"}`,
+    topic: curListening.title || "IELTS Listening Sprint",
+    prompt_json: { title: curListening.title, section: curListening.section },
+    user_response: { answers: userAnswers, correct, total: qs.length },
+    band_est: band,
+    scores_detail: { correct, total: qs.length },
+    duration_sec: sec,
+    model_used: document.getElementById("ilModelTag").textContent
+  });
+  await recordDailyCheckin({ mode: "standard_15min", activity: `ielts_listening_${curListening.section}`, seconds: sec, score: Math.round(ratio * 100) });
+  showToast(`✅ 已记入雅思冲刺成绩（Band ${band.toFixed(1)}）`);
+  refreshHistory();
+};
+
+// ========================================================================
+// TAB 3: 雅思写作 Task 1 / Task 2 考官四维精批
+// ========================================================================
+const WRITING_PROMPTS = {
+  task2: [
+    {
+      title: "远程办公普及（Agree / Disagree · 极适合程序员展开）",
+      prompt_en: "Many companies now allow software engineers and office workers to work remotely from home rather than commuting to an office. Do the advantages of this development outweigh the disadvantages?",
+      outline_cn: "① <b>Introduction (40词)</b>：改写题干 + 亮明立场（利大于弊，但需异步管理机制）。<br>② <b>Body 1 优势 (95词)</b>：省下通勤时间提升深度专注 + 跨国雇佣拓展人才池（举软件团队实际例子）。<br>③ <b>Body 2 劣势与化解 (90词)</b>：承认跨时区沟通延迟与孤独感，但可通过清晰书面文档和定期同步缓解。<br>④ <b>Conclusion (35词)</b>：重申总立场，不引新论点。"
+    },
+    {
+      title: "AI 取代重复性工作（Discuss Both Views）",
+      prompt_en: "Some people believe that artificial intelligence will destroy more jobs than it creates, while others argue it will free humans to focus on more creative and meaningful work. Discuss both views and give your own opinion.",
+      outline_cn: "① <b>Introduction (40词)</b>：引出 AI 冲击就业的争议 + 表明个人观点（短期阵痛，长期提效需再培训）。<br>② <b>Body 1 担忧方 (95词)</b>：基础客服、模板编码等岗位被自动化替代，冲击未及时转型的群体。<br>③ <b>Body 2 乐观方 + 己方立场 (95词)</b>：AI 像编译器一样解放生产力，创造系统设计、AI 治理等新岗位。<br>④ <b>Conclusion (35词)</b>：总结双方，强调终身学习与政策兜底。"
+    },
+    {
+      title: "城市交通拥堵治理（Problem / Solution）",
+      prompt_en: "Traffic congestion in major cities continues to worsen despite the expansion of road networks. What are the main causes of this problem, and what practical measures can governments take to solve it?",
+      outline_cn: "① <b>Introduction (40词)</b>：改写背景 + 点出本文分析两大主因与对应举措。<br>② <b>Body 1 两大原因 (95词)</b>：修路诱发更多私家车需求（induced demand）+ 郊区公共交通末梢不足。<br>③ <b>Body 2 解决措施 (95词)</b>：拥堵费补贴高频地铁公交 + 鼓励弹性错峰/远程办公。<br>④ <b>Conclusion (35词)</b>：只有同时减少车流需求并升级公交，才能根治拥堵。"
+    }
+  ],
+  task1: [
+    {
+      title: "三类软件岗位远程比例变化表（2019–2025）",
+      prompt_en: "The table below shows the percentage of software professionals working fully remotely in three regions between 2019 and 2025. Summarize the information by selecting and reporting the main features, and make comparisons where relevant.\n\nData Table (% working fully remotely):\n- North America: 2019 (12%), 2021 (58%), 2023 (44%), 2025 (47%)\n- Western Europe: 2019 (8%), 2021 (49%), 2023 (39%), 2025 (42%)\n- East Asia: 2019 (4%), 2021 (28%), 2023 (16%), 2025 (19%)",
+      tableHtml: `<table class="data-table"><tr><th>Region</th><th>2019</th><th>2021</th><th>2023</th><th>2025</th></tr><tr><td>North America</td><td>12%</td><td>58%</td><td>44%</td><td>47%</td></tr><tr><td>Western Europe</td><td>8%</td><td>49%</td><td>39%</td><td>42%</td></tr><tr><td>East Asia</td><td>4%</td><td>28%</td><td>16%</td><td>19%</td></tr></table>`,
+      outline_cn: "① <b>Introduction (25词)</b>：一句话改写题干（The table compares the proportion of...）。<br>② <b>Overview 总趋势 (45词 · 最关键！)</b>：所有地区在 2021 均达峰值后略回落，但 2025 仍远高于 2019；北美始终最高，东亚始终最低。<br>③ <b>Body 1 峰值前变化 (50词)</b>：具体报出 2019→2021 的暴涨倍数与百分比。<br>④ <b>Body 2 回落与企稳对比 (50词)</b>：对比 2023 回落幅度与 2025 小幅回升。切记：<b>不要猜测原因（如写因为疫情）！</b>"
+    },
+    {
+      title: "成年人每日英语学习方式耗时占比（对比柱状数据）",
+      prompt_en: "The data below compares the average weekly hours spent on four English learning activities by two age groups (20–30 vs 31–45) in 2025. Summarize the main features and make comparisons where relevant.\n\nWeekly Hours:\n- Listening/Podcasts: Age 20–30 (4.5h), Age 31–45 (5.2h)\n- Video Courses: Age 20–30 (3.8h), Age 31–45 (2.4h)\n- Speaking Practice: Age 20–30 (2.1h), Age 31–45 (1.3h)\n- Reading Articles: Age 20–30 (1.9h), Age 31–45 (3.6h)",
+      tableHtml: `<table class="data-table"><tr><th>Activity (hrs/week)</th><th>Age 20–30</th><th>Age 31–45</th></tr><tr><td>Listening / Podcasts</td><td>4.5h</td><td>5.2h</td></tr><tr><td>Video Courses</td><td>3.8h</td><td>2.4h</td></tr><tr><td>Speaking Practice</td><td>2.1h</td><td>1.3h</td></tr><tr><td>Reading Articles</td><td>1.9h</td><td>3.6h</td></tr></table>`,
+      outline_cn: "① <b>Introduction (25词)</b>：改写数据表内容。<br>② <b>Overview (45词)</b>：两个年龄段都在听力播客花最多时间；年轻组偏重视频与口语，31–45 岁组则明显偏重阅读与听播客，口语投入最少。<br>③ <b>Body 1 听与读对比 (50词)</b>：列出具体小时数和差值。<br>④ <b>Body 2 视频与口语对比 (45词)</b>：指出年轻组在口语上比年长组高出约 60%。"
+    }
+  ]
+};
+
+let iwTaskType = "task2";
+let iwIdx = 0;
+let iwTimer = null;
+let iwRemainSec = 40 * 60;
+let iwStartedSec = 0;
+
+function renderWritingPrompt() {
+  const list = WRITING_PROMPTS[iwTaskType];
+  const item = list[iwIdx % list.length];
+  const minW = iwTaskType === "task1" ? 150 : 250;
+  document.getElementById("iwPromptCard").innerHTML = `
+    <span class="mission-tag">${iwTaskType === "task1" ? "📊 Task 1 · ≥150 词 · 20 分钟" : "📝 Task 2 · ≥250 词 · 40 分钟"}</span>
+    <div style="font-weight:750;font-size:.95rem;margin-top:6px">${esc(item.title)}</div>
+    <div style="margin-top:6px;font-size:.92rem;line-height:1.68;color:rgba(255,255,255,.94)">${esc(item.prompt_en.split("\n\nData Table")[0].split("\n\nWeekly Hours")[0])}</div>
+    ${item.tableHtml ? `<div style="margin-top:8px;background:#fff;color:var(--ink);border-radius:10px;padding:6px;overflow-x:auto">${item.tableHtml}</div>` : ""}`;
+  document.getElementById("iwOutlineBox").innerHTML = `<b>🪜 Band 7.0 四段立意骨架</b><div style="margin-top:5px">${item.outline_cn}</div>`;
+  document.getElementById("iwOutlineBox").classList.add("hidden");
+  updateWordCount(minW);
+}
+
+function updateWordCount(minWOverride) {
+  const minW = minWOverride || (iwTaskType === "task1" ? 150 : 250);
+  const words = (document.getElementById("iwEssay").value || "").trim().split(/\s+/).filter(Boolean).length;
+  const ok = words >= minW;
+  document.getElementById("iwWordStat").innerHTML = `字数：<b style="color:${ok ? "#15803d" : "#dc2626"}">${words}</b> / ${minW} 词 ${ok ? "✅ 已达字数线" : "（不足会扣 TA/TR）"}`;
+}
+document.getElementById("iwEssay").oninput = () => updateWordCount();
+
+function resetIwTimer(mins) {
+  clearInterval(iwTimer);
+  iwTimer = null;
+  iwRemainSec = mins * 60;
+  iwStartedSec = 0;
+  document.getElementById("iwTimerBadge").textContent = `⏱️ ${fmtClock(iwRemainSec)}`;
+  document.getElementById("btnToggleTimer").textContent = "▶ 开始倒计时";
+}
+
+document.getElementById("btnModeT2").onclick = () => {
+  iwTaskType = "task2";
+  document.getElementById("btnModeT2").className = "btn sm";
+  document.getElementById("btnModeT1").className = "btn sm secondary";
+  resetIwTimer(40);
+  renderWritingPrompt();
+};
+document.getElementById("btnModeT1").onclick = () => {
+  iwTaskType = "task1";
+  document.getElementById("btnModeT1").className = "btn sm";
+  document.getElementById("btnModeT2").className = "btn sm secondary";
+  resetIwTimer(20);
+  renderWritingPrompt();
+};
+document.getElementById("btnSwitchPrompt").onclick = () => {
+  iwIdx++;
+  renderWritingPrompt();
+};
+document.getElementById("btnIwOutline").onclick = () => {
+  document.getElementById("iwOutlineBox").classList.toggle("hidden");
+};
+document.getElementById("btnToggleTimer").onclick = () => {
+  const btn = document.getElementById("btnToggleTimer");
+  if (iwTimer) {
+    clearInterval(iwTimer);
+    iwTimer = null;
+    btn.textContent = "▶ 继续倒计时";
+    return;
+  }
+  btn.textContent = "⏸ 暂停计时";
+  iwTimer = setInterval(() => {
+    iwStartedSec++;
+    iwRemainSec = Math.max(0, iwRemainSec - 1);
+    document.getElementById("iwTimerBadge").textContent = `⏱️ ${fmtClock(iwRemainSec)}`;
+    if (iwRemainSec === 0) {
+      clearInterval(iwTimer);
+      iwTimer = null;
+      showToast("⏰ 写作模拟时间到！请立即交卷看考官四维批改");
+    }
+  }, 1000);
+};
+
+document.getElementById("btnIwEval").onclick = async () => {
+  const essay = document.getElementById("iwEssay").value.trim();
+  const wordCount = essay.split(/\s+/).filter(Boolean).length;
+  if (wordCount < 25) {
+    showToast("请至少写满 25 个英文词再提交考官精批");
+    return;
+  }
+  const btn = document.getElementById("btnIwEval");
+  const out = document.getElementById("iwResult");
+  const item = WRITING_PROMPTS[iwTaskType][iwIdx % WRITING_PROMPTS[iwTaskType].length];
+  btn.disabled = true;
+  btn.textContent = "考官四维深度精批中…（约 15–35 秒）";
+  out.innerHTML = `<div class="ai-panel muted">🎓 前官方雅思写作考官正在逐段按 TA/TR · CC · LR · GRA 四维核验并重写 Band 7.5 范文…</div>`;
+  try {
+    const res = await callCoachApi("/api/ielts/writing-eval", {
+      task_type: iwTaskType,
+      prompt_en: item.prompt_en,
+      essay,
+      duration_sec: iwStartedSec || Math.max(120, wordCount * 3)
+    }, { timeoutMs: 110000 });
+    const fb = res.feedback || {};
+    const c = fb.criteria || {};
+    const critArr = [c.task, c.coherence, c.lexical, c.grammar].filter(Boolean);
+    const fixes = Array.isArray(fb.sentence_fixes) ? fb.sentence_fixes : [];
+    const colls = Array.isArray(fb.collocations) ? fb.collocations : [];
+    const blockers = Array.isArray(fb.top_blockers_cn) ? fb.top_blockers_cn : [];
+
+    out.innerHTML = `
+      <div class="ai-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <span class="badge ${Number(fb.overall_band) >= 6.5 ? "ok" : "amber"}">总体严评 Band ${Number(fb.overall_band || 5.5).toFixed(1)}</span>
+            <span class="muted" style="font-size:.78rem;margin-left:6px">实写 ${fb.word_count || wordCount} 词（标准 ≥${fb.min_words || 250} 词）</span>
+          </div>
+          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
+        </div>
+        <p style="margin:8px 0;font-weight:650;color:var(--brand-ink)">${esc(fb.verdict_cn || "")}</p>
+        <div class="crit-grid">${critArr.map((it) => `
+          <div class="crit-card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <b style="font-size:.82rem">${esc(it.label || "")}</b>
+              <span class="badge ${Number(it.band) >= 6.5 ? "ok" : "amber"} tabular">${Number(it.band || 0).toFixed(1)}</span>
+            </div>
+            <div class="muted" style="font-size:.78rem;margin-top:4px;line-height:1.5">${esc(it.comment_cn || "")}</div>
+          </div>`).join("")}</div>
+        ${blockers.length ? `<div style="margin-top:8px"><b>🚧 冲 7.0 三大卡点：</b><ul style="margin:4px 0 0 18px;font-size:.84rem">${blockers.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>` : ""}
+        ${fixes.length ? `<div style="margin-top:10px"><b>✍️ 逐句升格批注：</b>${fixes.map((f) => `
+          <div class="fix-item" style="margin-top:6px">
+            <div style="color:#b91c1c;text-decoration:line-through;font-size:.83rem">${esc(f.original || "")}</div>
+            <div style="color:#15803d;font-weight:700;margin-top:2px;font-size:.86rem">→ ${esc(f.improved || "")}</div>
+            <div class="muted" style="font-size:.78rem;margin-top:2px">${esc(f.why_cn || "")}</div>
+          </div>`).join("")}</div>` : ""}
+        ${colls.length ? `<div style="margin-top:8px"><b>💎 本话题 7.0 高分搭配：</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px">${colls.map((x) => `<span class="badge blue">${esc(x)}</span>`).join("")}</div></div>` : ""}
+        ${fb.band75_model_en ? `
+          <div style="margin-top:12px;padding:12px;border-radius:11px;background:#fff;border:1px solid var(--line)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+              <b>🌟 保留你观点的 Band 7.5 升格范文</b>
+              <button type="button" class="btn sm secondary" id="btnReadModelEssay">🔊 真人朗读范文</button>
+            </div>
+            <div style="white-space:pre-line;line-height:1.75;font-size:.9rem">${esc(fb.band75_model_en)}</div>
+          </div>` : ""}
+      </div>`;
+
+    const rb = document.getElementById("btnReadModelEssay");
+    if (rb && fb.band75_model_en) {
+      rb.onclick = () => playCoachTts(fb.band75_model_en.slice(0, 1700), {
+        rate: 0.96,
+        mode: "studio",
+        onState: (s) => { rb.textContent = s === "loading" ? "⏳ 合成中…" : s === "playing" ? "🔊 朗读中…" : "🔊 真人朗读范文"; }
+      });
+    }
+    await recordDailyCheckin({ mode: "standard_15min", activity: `ielts_writing_${iwTaskType}`, seconds: Math.max(180, iwStartedSec), score: Math.round(Number(fb.overall_band || 5.5) * 12) });
+    showToast(`✅ 考官四维批改完成：Band ${Number(fb.overall_band || 5.5).toFixed(1)}`);
+    refreshHistory();
+  } catch (e) {
+    out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🎓 交卷给前雅思官方考官精批（四维打分 + 7.5 范文）";
+  }
+};
+
+// ========================================================================
+// TAB 4: 雅思阅读 TRUE / FALSE / NOT GIVEN 冲刺器
+// ========================================================================
+const DEMO_READING = {
+  title: "Why Quiet Offices Are Returning in Hybrid Workplaces",
+  topic_cn: "混合办公与声学设计（内置真题风示范）",
+  strategy_tip_cn: "先扫题干里的专有名词/年份/比较级，回文章定位段落后，严格对比「相反=FALSE」还是「未提及比较=NOT GIVEN」。",
+  paragraphs: [
+    { label: "A", text: "For nearly three decades, open-plan offices were celebrated by technology firms as a catalyst for spontaneous collaboration. By removing interior walls, managers expected engineers and designers to exchange ideas effortlessly across shared desks. However, longitudinal field studies conducted across twelve European software offices revealed a surprising paradox: after transitioning to open layouts, face-to-face interaction actually declined by roughly seventy percent, while electronic messaging surged." },
+    { label: "B", text: "Acoustics researchers attribute this shift to cognitive overload. Unlike steady ambient sounds such as rainfall, unpredictable human speech—especially fragmented phone calls—forces the working memory to decode language involuntarily. Software developers performing complex debugging tasks reported needing an average of twenty-three minutes to regain deep concentration after a single brief interruption." },
+    { label: "C", text: "In response, architectural firms are redesigning hybrid offices around activity-based zoning rather than uniform seating. Instead of eliminating shared spaces altogether, companies now divide floors into high-energy cafés, mid-level team tables, and library-quiet sanctuaries where voice calls are strictly prohibited. Sound-absorbing timber panels and modular phone booths have become standard line items in renovation budgets." },
+    { label: "D", text: "Early evaluations from firms adopting zoned layouts suggest measurable gains in self-reported focus, particularly among remote-first engineers who visit headquarters twice a week for planning sprints. Critics still note that smaller startups may struggle to afford acoustic retrofits, yet industry analysts expect quiet zoning to define workplace design over the next decade." }
+  ],
+  questions: [
+    { num: 1, type: "tfng", statement_en: "Research across twelve European software firms showed that open-plan offices boosted face-to-face communication.", answer: "FALSE", paragraph_ref: "A", evidence_quote_en: "face-to-face interaction actually declined by roughly seventy percent", paraphrase_cn: "boosted（促进）与原文 declined by 70%（骤降 70%）直接矛盾", explain_cn: "原文明确指出面对面沟通下降了约 70%，与题干 boosted 直接唱反调 → FALSE。" },
+    { num: 2, type: "tfng", statement_en: "Rainfall causes greater disruption to working memory than overheard phone conversations.", answer: "FALSE", paragraph_ref: "B", evidence_quote_en: "Unlike steady ambient sounds such as rainfall, unpredictable human speech—especially fragmented phone calls—forces the working memory to decode language involuntarily.", paraphrase_cn: "overheard phone conversations = fragmented phone calls", explain_cn: "原文说的是雨声是平稳背景音，真正打断工作记忆的是碎片化人声电话，题干把比较方向说反了 → FALSE。" },
+    { num: 3, type: "tfng", statement_en: "European software engineers visit the office more frequently than North American engineers.", answer: "NOT GIVEN", paragraph_ref: "D", evidence_quote_en: "remote-first engineers who visit headquarters twice a week", paraphrase_cn: "原文从未提及 North American engineers", explain_cn: "经典 NOT GIVEN：全文只提了欧洲软件公司与远程工程师每周去两次总部，压根没提北美工程师的对比！" },
+    { num: 4, type: "tfng", statement_en: "Modern activity-based offices completely remove shared social spaces.", answer: "FALSE", paragraph_ref: "C", evidence_quote_en: "Instead of eliminating shared spaces altogether, companies now divide floors into high-energy cafés...", paraphrase_cn: "completely remove = eliminating ... altogether", explain_cn: "原文用 Instead of eliminating shared spaces altogether 明确否定“彻底移除共享空间” → FALSE。" },
+    { num: 5, type: "blank", statement_en: "Acoustic retrofits may remain financially challenging for smaller ______.", answer: "startups", accepted_answers: ["startups", "startup"], paragraph_ref: "D", evidence_quote_en: "Critics still note that smaller startups may struggle to afford acoustic retrofits", paraphrase_cn: "financially challenging = struggle to afford", explain_cn: "锁定 D 段 struggle to afford（经济上吃力），紧跟在 smaller 后的名词即 startups（严格 ONE WORD ONLY）。" }
+  ]
+};
+
+let curReading = DEMO_READING;
+let irStartAt = Date.now();
+let irPicked = {};
+
+function renderReadingDrill(p, modelLabel = "内置真题风示范") {
+  curReading = p;
+  irStartAt = Date.now();
+  irPicked = {};
+  document.getElementById("irModelTag").textContent = modelLabel;
+  document.getElementById("irTipBox").innerHTML = `<b>${esc(p.title || "")}</b> · <span class="badge">${esc(p.topic_cn || "Academic")}</span><div style="margin-top:4px;color:var(--brand-ink)">💡 ${esc(p.strategy_tip_cn || "")}</div>`;
+  document.getElementById("irPassage").innerHTML = (p.paragraphs || []).map((para) =>
+    `<div class="para-block"><span class="para-tag">${esc(para.label)}</span>${esc(para.text)}</div>`
+  ).join("");
+  document.getElementById("irResult").innerHTML = "";
+  document.getElementById("irQuestions").innerHTML = (p.questions || []).map((q, idx) => {
+    if (q.type === "blank") {
+      return `<div class="q-box" id="irQ${idx}">
+        <div style="font-weight:700;font-size:.9rem">Q${q.num || idx + 1}. [ONE WORD ONLY] ${esc(q.statement_en || "")}</div>
+        <input class="input" id="irBlank${idx}" placeholder="只填 1 个原文单词" autocomplete="off" spellcheck="false" style="margin-top:8px;max-width:220px;font-weight:700">
+        <div class="ir-exp muted" style="font-size:.8rem;margin-top:6px"></div>
+      </div>`;
+    }
+    return `<div class="q-box" id="irQ${idx}">
+      <div style="font-weight:700;font-size:.9rem">Q${q.num || idx + 1}. ${esc(q.statement_en || "")}</div>
+      <div class="tfng-row" data-qidx="${idx}">
+        <button type="button" class="tfng-btn" data-val="TRUE">TRUE</button>
+        <button type="button" class="tfng-btn" data-val="FALSE">FALSE</button>
+        <button type="button" class="tfng-btn" data-val="NOT GIVEN">NOT GIVEN</button>
+      </div>
+      <div class="ir-exp muted" style="font-size:.8rem;margin-top:6px"></div>
+    </div>`;
+  }).join("");
+
+  document.querySelectorAll("#irQuestions .tfng-row").forEach((row) => {
+    const qidx = Number(row.dataset.qidx);
+    row.querySelectorAll(".tfng-btn").forEach((btn) => {
+      btn.onclick = () => {
+        irPicked[qidx] = btn.dataset.val;
+        row.querySelectorAll(".tfng-btn").forEach((x) => x.classList.toggle("picked", x === btn));
+      };
+    });
+  });
+}
+
+document.getElementById("btnGenReading").onclick = async () => {
+  const btn = document.getElementById("btnGenReading");
+  btn.disabled = true;
+  btn.textContent = "AI 命题中…";
+  try {
+    const res = await callCoachApi("/api/ielts/reading-gen", { mode: "tfng" }, { timeoutMs: 95000 });
+    if (res.passage) {
+      renderReadingDrill(res.passage, `✨ ${formatModelBadge(res.provider, res.model, res.latencyMs)}`);
+      showToast("✅ 全新雅思学术阅读 TFNG 冲刺卷已就绪！");
+    }
+  } catch (e) {
+    showToast(e.message || "生成失败，请先登录");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ AI 生成全新雅思学术短文 + 5 题";
+  }
+};
+
+document.getElementById("btnIrSubmit").onclick = async () => {
+  const qs = curReading.questions || [];
+  let correct = 0;
+  qs.forEach((q, idx) => {
+    let ok = false;
+    if (q.type === "blank") {
+      const got = (document.getElementById(`irBlank${idx}`)?.value || "").trim().toLowerCase();
+      const acc = (q.accepted_answers || [q.answer || ""]).map((a) => String(a).trim().toLowerCase());
+      ok = !!got && acc.includes(got);
+    } else {
+      ok = String(irPicked[idx] || "").toUpperCase() === String(q.answer || "").toUpperCase();
+    }
+    if (ok) correct++;
+    const box = document.getElementById(`irQ${idx}`);
+    box.classList.remove("ok", "bad");
+    box.classList.add(ok ? "ok" : "bad");
+    box.querySelector(".ir-exp").innerHTML = `
+      <div>${ok ? "✅ 正确" : `❌ 正确答案：<b>${esc(q.answer || "")}</b>`} · 📍 定位 <b>${esc(q.paragraph_ref || "")} 段</b></div>
+      ${q.evidence_quote_en ? `<div style="margin-top:3px;font-style:italic;color:var(--ink-2)">"${esc(q.evidence_quote_en)}"</div>` : ""}
+      ${q.paraphrase_cn ? `<div style="margin-top:2px">🔁 <b>同义替换</b>：${esc(q.paraphrase_cn)}</div>` : ""}
+      ${q.explain_cn ? `<div style="margin-top:2px;color:var(--brand-ink)">💡 ${esc(q.explain_cn)}</div>` : ""}`;
+  });
+  const ratio = qs.length ? correct / qs.length : 0;
+  const band = ratio >= 0.95 ? 7.5 : ratio >= 0.8 ? 7.0 : ratio >= 0.6 ? 6.0 : ratio >= 0.4 ? 5.5 : 4.5;
+  const sec = Math.max(60, Math.round((Date.now() - irStartAt) / 1000));
+  document.getElementById("irResult").innerHTML = `
+    <div class="ai-panel">
+      <b>🎯 本篇雅思阅读判分：${correct} / ${qs.length} 题 → 折算 IELTS Reading Band ${band.toFixed(1)}</b>
+    </div>`;
+
+  await saveIeltsAttempt({
+    module: "reading",
+    task_type: "reading_tfng",
+    topic: curReading.title || "IELTS Reading TFNG",
+    prompt_json: { title: curReading.title },
+    user_response: { correct, total: qs.length },
+    band_est: band,
+    scores_detail: { correct, total: qs.length },
+    duration_sec: sec,
+    model_used: document.getElementById("irModelTag").textContent
+  });
+  await recordDailyCheckin({ mode: "standard_15min", activity: "ielts_reading_tfng", seconds: sec, score: Math.round(ratio * 100) });
+  showToast(`✅ 已记入雅思阅读冲刺成绩（Band ${band.toFixed(1)}）`);
+  refreshHistory();
+};
+
+// 初始化示范题与历史
+renderListeningDrill(DEMO_LISTENING);
+renderWritingPrompt();
+renderReadingDrill(DEMO_READING);
+refreshHistory();
+</script>
+</body>
+</html>

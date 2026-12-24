@@ -131,9 +131,8 @@
 <script type="module">
 import { esc, shanghaiToday } from "../shared/config.js";
 import { loadReviewDeck, saveSrsCard, scheduleNext, addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
-import { speakEnglish } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect } from "../shared/coach.js";
 
 mountShell({ active: "review", subtitle: "错词本" });
 mountEngineSelect(document.getElementById("writeEngineSlot"), {
@@ -253,14 +252,14 @@ async function renderCard() {
         <button type="button" class="btn full" id="btnReveal">翻开答案</button>
       </div>`;
     document.getElementById("btnSpeakWord").onclick = () => {
-      speakEnglish(card.context_en ? card.term : card.term, 0.88);
+      speakNatural(card.term, { rate: 0.94, mode: "fast" });
     };
     document.getElementById("btnReveal").onclick = () => {
       const typed = (document.getElementById("recallInput").value || "").trim().toLowerCase();
       card._typed = typed;
       revealed = true;
       renderCard();
-      speakEnglish(card.term, 0.9);
+      speakNatural(card.term, { rate: 0.96, mode: "fast" });
     };
     return;
   }
@@ -301,9 +300,9 @@ async function renderCard() {
       </div>
     </div>`;
 
-  document.getElementById("btnSpeakWord").onclick = () => speakEnglish(card.term, 0.88);
+  document.getElementById("btnSpeakWord").onclick = () => speakNatural(card.term, { rate: 0.94, mode: "fast" });
   const sentBtn = document.getElementById("btnSpeakSent");
-  if (sentBtn) sentBtn.onclick = () => speakEnglish(card.context_en, 0.86);
+  if (sentBtn) sentBtn.onclick = () => speakNatural(card.context_en, { rate: 0.94, mode: "fast" });
 
   async function rate(grade) {
     const updated = scheduleNext(card, grade);
@@ -351,7 +350,7 @@ function renderDeckList() {
       <button type="button" class="btn sm secondary speak-row" data-w="${esc(c.term)}">🔊</button>
     </div>`).join("");
   el.querySelectorAll(".speak-row").forEach((b) => {
-    b.onclick = () => speakEnglish(b.dataset.w, 0.88);
+    b.onclick = () => speakNatural(b.dataset.w, { rate: 0.94, mode: "fast" });
   });
 }
 

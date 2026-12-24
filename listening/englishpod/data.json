@@ -3,10 +3,23 @@
     {
       "date": "2026-10-19",
       "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0013-dialogue.mp3",
+      "dialogue_range": [
+        11.3,
+        56.2
+      ],
       "id": "C0013",
       "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0013.pdf",
       "title": "The Office - Out Of Control Spending",
       "transcript": "A: OK, so now the last point on our agenda. Jill, let's go over the profit and loss statement.\n\nB: Great. Well, the main issue here, as you can see, is that our expenses are through the roof.\n\nA: Let's see... These numbers are off the charts! What's going on here!\n\nB: Well, um, sir, the company expenditures on entertainment and travel are out of control. Look at these bills for example. Just this month we've paid over twenty thousand dollars for hotel charges!\n\nA: OK, thank you. I'll look into it.\n\nB: The list goes on and on. Here, this is a bill for five thousand dollars for spa treatments!\n\nA: Thank you; that will be all. I'll take care of it.",
+      "turns": [
+        { "speaker": "A", "start": 11.3, "end": 18.2, "text": "OK, so now the last point on our agenda. Jill, let's go over the profit and loss statement." },
+        { "speaker": "B", "start": 17.6, "end": 23.6, "text": "Great. Well, the main issue here, as you can see, is that our expenses are through the roof." },
+        { "speaker": "A", "start": 23.0, "end": 28.6, "text": "Let's see... These numbers are off the charts! What's going on here!" },
+        { "speaker": "B", "start": 28.0, "end": 41.8, "text": "Well, um, sir, the company expenditures on entertainment and travel are out of control. Look at these bills for example. Just this month we've paid over twenty thousand dollars for hotel charges!" },
+        { "speaker": "A", "start": 41.2, "end": 44.8, "text": "OK, thank you. I'll look into it." },
+        { "speaker": "B", "start": 44.2, "end": 52.0, "text": "The list goes on and on. Here, this is a bill for five thousand dollars for spa treatments!" },
+        { "speaker": "A", "start": 51.4, "end": 56.2, "text": "Thank you; that will be all. I'll take care of it." }
+      ],
       "vocabulary": [
         {
           "meaning": "检查、过一遍（revise, check）",

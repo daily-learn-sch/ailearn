@@ -1,5 +1,5 @@
 // AI Learn 全局共享配置与纯函数工具（单一数据源）
-export const SITE_VERSION = "20261224-0242";
+export const SITE_VERSION = "20261224-0950";
 export const CURRENT_GOAL_FOCUS =
   "根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。";
 export const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
@@ -555,19 +555,33 @@ export const EXTERNAL_IMMERSION_LIBRARY = [
   }
 ];
 
-// ---------- 双轨严格闯关计算引擎（不可手动勾选作弊，100% 真实云端证据驱动） ----------
-export function computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows, writeRows, today = shanghaiToday()) {
+// ---------- 双轨严格闯关计算引擎（不可手动勾选作弊，100% 真实云端证据驱动；含 IELTS 冲刺模考实绩） ----------
+export function computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows, writeRows, today = shanghaiToday(), ieltsAttempts = []) {
   const ev = computeStage1Evidence(drillsDone, sdRows, speakRows, writeRows, today);
+  const ieltsByMod = { listening: [], reading: [], writing: [], speaking: [] };
+  for (const a of ieltsAttempts || []) {
+    if (a && ieltsByMod[a.module] && a.band_est != null) {
+      ieltsByMod[a.module].push(Number(a.band_est));
+    }
+  }
+  const avgTop = (arr, n = 4) => {
+    const sl = arr.filter(Number.isFinite).slice(0, n);
+    return sl.length ? sl.reduce((x, y) => x + y, 0) / sl.length : 0;
+  };
 
-  // 1) 听力维度（0 或 4.5–7.0）
+  // 1) 听力维度（0 或 4.5–7.5，融合日常精听 + IELTS Section 1-4 模考实绩）
   let listenBand = 0;
   if (ev.dictAvg != null && ev.dictSamples >= 3) {
     listenBand = 4.5 + Math.max(0, ev.dictAvg - 70) * 0.06;
-    if (!ev.edPassed) listenBand = Math.min(listenBand, 5.5); // 严格规则：近7天未证实-ed清零，听力封顶 5.5
+    if (!ev.edPassed) listenBand = Math.min(listenBand, 5.5);
     listenBand = Math.round(Math.min(7.0, Math.max(4.5, listenBand)) * 2) / 2;
   }
+  const ieltsL = avgTop(ieltsByMod.listening);
+  if (ieltsL > 0) {
+    listenBand = Math.round(Math.max(listenBand, Math.min(8.0, ieltsL)) * 2) / 2;
+  }
 
-  // 2) 阅读维度（0 或 4.5–7.0）
+  // 2) 阅读维度（0 或 4.5–7.5，融合联动阅读 + IELTS TFNG 冲刺实绩）
   const passedReads = (readSess || []).filter((r) => r.passed);
   let readBand = 0;
   if (passedReads.length > 0) {
@@ -575,6 +589,10 @@ export function computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows,
     const rAvg = rScores.length ? rScores.reduce((a, b) => a + b, 0) / rScores.length : 75;
     readBand = 4.5 + Math.min(1.0, passedReads.length * 0.2) + Math.max(0, rAvg - 65) * 0.03;
     readBand = Math.round(Math.min(7.0, Math.max(4.5, readBand)) * 2) / 2;
+  }
+  const ieltsR = avgTop(ieltsByMod.reading);
+  if (ieltsR > 0) {
+    readBand = Math.round(Math.max(readBand, Math.min(8.0, ieltsR)) * 2) / 2;
   }
 
   // 3) 口语维度（0 或真实 AI 考官 Band）
@@ -584,21 +602,27 @@ export function computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows,
     const avg = validSpeaks.reduce((a, b) => a + Number(b.band_est), 0) / validSpeaks.length;
     speakBand = Math.round(Math.min(7.5, Math.max(4.0, avg)) * 2) / 2;
   }
+  const ieltsS = avgTop(ieltsByMod.speaking);
+  if (ieltsS > 0) speakBand = Math.round(Math.max(speakBand, Math.min(8.0, ieltsS)) * 2) / 2;
 
-  // 4) 写作维度（0 或真实 AI 微写作分数换算）
+  // 4) 写作维度（优先采用 IELTS Task 1/2 真实考官四维评定，兼容微写作换算）
   const validWrites = (writeRows || []).filter((w) => w.score != null).slice(0, 6);
   let writeBand = 0;
   if (validWrites.length > 0) {
     const avg = validWrites.reduce((a, b) => a + Number(b.score), 0) / validWrites.length;
     writeBand = 4.0 + Math.max(0, avg - 50) * 0.065;
-    writeBand = Math.round(Math.min(7.5, Math.max(4.0, writeBand)) * 2) / 2;
+    writeBand = Math.round(Math.min(7.0, Math.max(4.0, writeBand)) * 2) / 2;
+  }
+  const ieltsW = avgTop(ieltsByMod.writing);
+  if (ieltsW > 0) {
+    writeBand = Math.round(Math.max(writeBand, Math.min(8.0, ieltsW)) * 2) / 2;
   }
 
   const skills = [
-    { key: "listening", icon: "🎧", name: "听力", band: listenBand, note: ev.dictAvg != null ? `均分 ${ev.dictAvg}${ev.edPassed ? "" : " · 待清-ed"}` : "待满 3 次" },
-    { key: "reading", icon: "📖", name: "阅读", band: readBand, note: passedReads.length ? `已通过 ${passedReads.length} 篇` : "尚未通关" },
+    { key: "listening", icon: "🎧", name: "听力", band: listenBand, note: ieltsL > 0 ? `含雅思模考 ${ieltsByMod.listening.length} 次` : (ev.dictAvg != null ? `均分 ${ev.dictAvg}${ev.edPassed ? "" : " · 待清-ed"}` : "待满 3 次") },
+    { key: "reading", icon: "📖", name: "阅读", band: readBand, note: ieltsR > 0 ? `含雅思冲刺 ${ieltsByMod.reading.length} 次` : (passedReads.length ? `已通过 ${passedReads.length} 篇` : "尚未通关") },
     { key: "speaking", icon: "🎙️", name: "口语", band: speakBand, note: validSpeaks.length ? `近 ${validSpeaks.length} 次实测` : "未开练（卡关）" },
-    { key: "writing", icon: "✍️", name: "写作", band: writeBand, note: validWrites.length ? `近 ${validWrites.length} 次实测` : "未开练（卡关）" }
+    { key: "writing", icon: "✍️", name: "写作", band: writeBand, note: ieltsW > 0 ? `含雅思作文 ${ieltsByMod.writing.length} 篇` : (validWrites.length ? `近 ${validWrites.length} 次微写` : "未开练（卡关）") }
   ];
 
   // 严格木桶原理总评
