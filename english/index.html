@@ -51,16 +51,35 @@
     <div class="kpi-card"><div class="kpi-num">—</div><div class="kpi-lbl">加载中</div></div>
   </section>
 
-  <!-- v4.0 每周铁面执行矩阵（彻底退役 Obsidian Markdown 周表） -->
+  <!-- v4.1 每周铁面执行矩阵 + 行为轨迹洞察 + 一键 AI 铁面周报 -->
   <section class="card" id="weekly-matrix">
     <div class="card-head">
       <div>
         <span class="badge">📅 唯一真相总账 · 自动替代 Obsidian 周表</span>
         <h2 style="margin-top:5px">本周铁面执行矩阵（一 ~ 日）</h2>
       </div>
-      <button type="button" class="btn sm" id="btnCopyWeeklyReport">📋 复制本周战报给教练</button>
+      <span id="weeklyEngineSlot"></span>
     </div>
     <div style="overflow-x:auto" id="weeklyMatrixBox"><div class="muted">汇总本周数据中…</div></div>
+
+    <!-- 行为习惯轨迹摘要（验证早间协议 B 是否落地） -->
+    <div id="behaviorBox" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-soft);font-size:.82rem;color:var(--ink-2)">正在分析近 14 天开练时段与行为习惯…</div>
+
+    <!-- 主动作：站内一键生成 AI 铁面周报（含双旗舰交叉严审）；副动作清晰标注用途！ -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <div class="btn-row" style="gap:8px">
+        <button type="button" class="btn sm" id="btnGenWeeklyAi">🤖 一键生成本周 AI 铁面周报</button>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:var(--brand-ink);font-weight:650;cursor:pointer">
+          <input type="checkbox" id="chkWeeklyDual" checked>
+          <span>🔥 双旗舰交叉严审</span>
+        </label>
+      </div>
+      <div class="btn-row" style="gap:6px">
+        <button type="button" class="btn sm ghost" id="btnCopyWeeklyReport" title="复制为 Markdown，方便发给外教 Andrea 或粘贴回聊天窗口深聊">📋 复制 Markdown（发外教/贴给我深聊）</button>
+        <button type="button" class="btn sm secondary" id="btnExportDiaries" title="导出全部微日记与金句为 Markdown 本地备份">📥 导出微日记备份</button>
+      </div>
+    </div>
+    <div id="weeklyAiReportBox" style="margin-top:10px"></div>
 
     <!-- 周日诚实逃避审计 -->
     <div style="margin-top:12px;padding:11px 13px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a">
@@ -169,14 +188,18 @@ import { loadIeltsAttempts } from "../shared/sync.js";
 import {
   DISTRACTION_TAGS, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
   loadDiaryEntries, loadVoiceCapsules, loadExternalBenchmarks, saveExternalBenchmark,
-  buildWeeklyCoachReportMarkdown
+  loadStudyEvents, buildWeeklyCoachReportMarkdown
 } from "../shared/v4.js";
 import { sbGet } from "../shared/supabase.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
-import { speakNatural } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect, speakNatural } from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "stats", subtitle: "战报" });
+mountEngineSelect(document.getElementById("weeklyEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换周报 AI 教练引擎")
+});
 
 const today = shanghaiToday();
 document.getElementById("bfDate").value = today;
@@ -256,7 +279,7 @@ async function init() {
   await hydrateFocusFromCloud(today);
   const [
     drillsRes, sdRes, shRes, readRes, epDoneRes, checkinsRes, deckRes,
-    speakRes, writeRes, ieltsRes, habitsRes, currRes, diaryRes, capRes, benchRes
+    speakRes, writeRes, ieltsRes, habitsRes, currRes, diaryRes, capRes, benchRes, eventsRes
   ] = await Promise.allSettled([
     sbGet("drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=200"),
     sbGet("sentence_dictations", "select=drill_date,mistakes&order=drill_date.desc&limit=1000"),
@@ -272,7 +295,8 @@ async function init() {
     loadCurriculumProgress(),
     loadDiaryEntries(30),
     loadVoiceCapsules(12),
-    loadExternalBenchmarks(20)
+    loadExternalBenchmarks(20),
+    loadStudyEvents(14)
   ]);
 
   const drills = drillsRes.status === "fulfilled" ? drillsRes.value || [] : [];
@@ -290,6 +314,26 @@ async function init() {
   const diaries = diaryRes.status === "fulfilled" ? diaryRes.value || [] : [];
   const capsules = capRes.status === "fulfilled" ? capRes.value || [] : [];
   const benchmarks = benchRes.status === "fulfilled" ? benchRes.value || [] : [];
+  const events = eventsRes.status === "fulfilled" ? eventsRes.value || [] : [];
+
+  // 渲染近 14 天站内行为轨迹摘要
+  const firstByDate = new Map();
+  const pageCnt = {};
+  for (const ev of events) {
+    if (ev.event_date && Number.isFinite(Number(ev.hour_cst))) {
+      const hr = Number(ev.hour_cst);
+      if (!firstByDate.has(ev.event_date) || hr < firstByDate.get(ev.event_date)) firstByDate.set(ev.event_date, hr);
+    }
+    if (ev.page) pageCnt[ev.page] = (pageCnt[ev.page] || 0) + 1;
+  }
+  const hrs = [...firstByDate.values()];
+  const earlyDays = hrs.filter((h) => h >= 5 && h < 10).length;
+  const lateDays = hrs.filter((h) => h >= 20 || h < 5).length;
+  const avgHr = hrs.length ? (hrs.reduce((a, b) => a + b, 0) / hrs.length).toFixed(1) : null;
+  const topPages = Object.entries(pageCnt).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k}(${v})`).join(" · ");
+  document.getElementById("behaviorBox").innerHTML = hrs.length
+    ? `🧭 <b>近 14 天行为习惯轨迹</b>：已追踪 <b>${hrs.length}</b> 天 · 平均首次开练 <b>${avgHr} 点</b> · 早间 10 点前启动 <b>${earlyDays}</b> 天 · 晚 20 点后才启动 <b>${lateDays}</b> 天${topPages ? ` · 常驻模块：${esc(topPages)}` : ""}`
+    : `🧭 <b>近 14 天行为习惯轨迹</b>：系统已开始自动静默记录你的每日开练时段与模块分布，积累 2 天后将在周报里给出习惯建议。`;
 
   const dayMap = new Map();
   const mark = (d, k) => {
@@ -396,13 +440,68 @@ async function init() {
   };
   renderBenchmarks(benchmarks);
 
+  document.getElementById("btnGenWeeklyAi").onclick = async () => {
+    const btn = document.getElementById("btnGenWeeklyAi");
+    const box = document.getElementById("weeklyAiReportBox");
+    const dual = !!document.getElementById("chkWeeklyDual")?.checked;
+    btn.disabled = true;
+    btn.textContent = dual ? "🔥 双旗舰交叉生成周报中…" : "🤖 AI 生成铁面周报中…";
+    box.innerHTML = `<div class="ai-panel muted">🤖 正在汇总你的本周执行矩阵、行为时段轨迹与信号闸门规则…</div>`;
+    try {
+      const res = await callCoachApi("/api/coach/weekly-report", {
+        dual_model: dual,
+        week_markdown: latestReportMarkdown
+      }, { timeoutMs: 95000 });
+      const r = res.report || {};
+      const s2 = res.second_opinion || r.second_opinion || null;
+      const wins = Array.isArray(r.wins_cn) ? r.wins_cn : [];
+      box.innerHTML = `
+        <div class="ai-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <b style="color:var(--brand-ink);font-size:.98rem">📊 ${esc(r.headline_cn || "本周 AI 铁面周报")}</b>
+            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
+          </div>
+          ${r.signal_gate_verdict_cn ? `<div class="badge blue" style="margin-bottom:8px">🚦 信号闸门判定：${esc(r.signal_gate_verdict_cn)}</div>` : ""}
+          ${r.behavior_diagnosis_cn ? `<div style="margin-bottom:8px"><b>🧭 行为与开练习惯诊断：</b>${esc(r.behavior_diagnosis_cn)}</div>` : ""}
+          ${wins.length ? `<div style="margin-bottom:8px"><b>✅ 本周真实进步：</b><ul style="margin:4px 0 0;padding-left:18px">${wins.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
+          ${r.bottleneck_cn ? `<div class="fix-item"><b>🎯 头号瓶颈：</b>${esc(r.bottleneck_cn)}</div>` : ""}
+          ${r.next_week_one_action_cn ? `<div class="fix-item" style="border-left-color:var(--brand);margin-bottom:0"><b>⚡ 下周唯一杠杆动作：</b>${esc(r.next_week_one_action_cn)}</div>` : ""}
+          ${s2 ? `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#faf5ff;border:1px solid #d8b4fe;color:#581c87;font-size:.84rem">
+            <b>🔥 第二旗舰交叉观点（${esc(formatModelBadge(s2.provider, s2.model))}）：</b>
+            <div style="margin-top:3px"><b>${esc(s2.headline_cn || "")}</b></div>
+            <div style="margin-top:3px">${esc(s2.next_week_one_action_cn || s2.behavior_diagnosis_cn || "")}</div>
+          </div>` : ""}
+        </div>`;
+      showToast("✅ 本周 AI 铁面周报已生成并归档！");
+    } catch (e) {
+      box.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "生成失败，请先登录")}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🤖 重新生成本周 AI 铁面周报";
+    }
+  };
+
   document.getElementById("btnCopyWeeklyReport").onclick = async () => {
     try {
       await navigator.clipboard.writeText(latestReportMarkdown);
-      showToast("✅ 本周铁面战报 Markdown 已复制，直接粘贴发给我复盘！");
+      showToast("✅ Markdown 周报已复制（可发给外教或贴回聊天窗口跟我深聊）");
     } catch {
       showToast("复制失败，请检查浏览器剪贴板权限");
     }
+  };
+
+  document.getElementById("btnExportDiaries").onclick = () => {
+    if (!diaries.length) { showToast("暂无微日记可导出"); return; }
+    const md = ["# AI Learn 微日记与随身金句归档", ""].concat(
+      diaries.map((d) => `## ${d.entry_date} (${d.golden_source || "#微日记"})\n- ⭐ 金句：${d.golden_sentence || ""}\n- 🌱 i+1：${d.i_plus_1_text || d.corrected_text || ""}\n- ✍️ 原稿：${d.raw_text || ""}\n`)
+    ).join("\n");
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `ailearn-diaries-${today}.md`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    showToast(`📥 已导出 ${diaries.length} 篇微日记 Markdown 备份`);
   };
   document.getElementById("btnSaveDistraction").onclick = async () => {
     const tag = document.getElementById("distractionSelect").value;

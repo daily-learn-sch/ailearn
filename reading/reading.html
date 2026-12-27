@@ -156,6 +156,7 @@
         <span class="badge">🧪 理解检验</span>
         <h2 style="margin-top:5px" id="quizGateTitle">读完了？4 题检验打卡</h2>
       </div>
+      <span id="readQuizEngineSlot"></span>
     </div>
     <p class="muted" style="margin:0 0 12px" id="gateHint">≥70 分即完成今日阅读硬通关；想专练雅思同义替换与 TFNG 定位，可直接点下方蓝色按钮实时出题。</p>
     <div class="grid-2">
@@ -248,6 +249,10 @@ mountEngineSelect(document.getElementById("readEngineSlot"), {
       analyzeSentenceWithAi(lastAnalyzedSentence);
     }
   }
+});
+mountEngineSelect(document.getElementById("readQuizEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换阅读出题 AI 引擎")
 });
 
 const TARGET_SEC = 10 * 60; // 正向激励目标环：10 分钟（不再硬锁）
@@ -571,7 +576,7 @@ function renderMarksCard() {
 }
 
 // ---------- 查词弹窗 ----------
-async function lookup(word) {
+async function lookup(word, contextSentence = "") {
   const w = cleanWord(word);
   if (!w) return;
   tapped.add(w);
@@ -584,7 +589,7 @@ async function lookup(word) {
   kw.textContent = w;
   kp.textContent = "";
   km.textContent = "查词中…";
-  lkCtx = { kind: w.includes(" ") ? "phrase" : "word", text: w };
+  lkCtx = { kind: w.includes(" ") ? "phrase" : "word", text: w, context_en: String(contextSentence || "").trim().slice(0, 260) };
   refreshLkMarkBtn();
 
   const links = `<div style="margin-top:8px;font-size:.82rem"><a href="eudic://dict/${encodeURIComponent(w)}" style="color:#93c5fd">欧路词典 →</a>　<a href="https://dictionary.cambridge.org/dictionary/english-chinese-simplified/${encodeURIComponent(w)}" target="_blank" rel="noopener" style="color:#93c5fd">剑桥词典 →</a></div>`;
@@ -624,9 +629,9 @@ document.getElementById("lkEudicPush").onclick = async () => {
   if (!lkCtx || !lkCtx.text) return;
   const btn = document.getElementById("lkEudicPush");
   btn.disabled = true;
-  const r = await pushToEudic([lkCtx.text]);
+  const r = await pushToEudic([{ word: lkCtx.text, context_line: lkCtx.context_en || "", star: 3 }], EUDIC_CORE_BOOK_NAME, lkCtx.context_en || "");
   btn.disabled = false;
-  if (r.ok) showToast(`✅ 「${lkCtx.text}」已推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
+  if (r.ok) showToast(`✅ 「${lkCtx.text}」已带原句推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
   else showToast(r.message || r.error || "欧路推送失败", 3800);
 };
 document.getElementById("lookupClose").onclick = () => document.getElementById("lookup").classList.add("hidden");
@@ -736,7 +741,8 @@ document.addEventListener("click", (e) => {
   }
   const w = e.target.closest?.("#artBody .w");
   if (w) {
-    lookup(w.dataset.w);
+    const parentSent = w.closest(".sent");
+    lookup(w.dataset.w, parentSent ? normText(parentSent.textContent) : "");
     return;
   }
   const box = document.getElementById("lookup");
@@ -799,7 +805,7 @@ function renderArticle() {
   }
   extMode = false;
   bodyEl.innerHTML = secs
-    .map((s, i) => `<div class="sec" data-sec="${i}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h4 style="margin:0">${esc(s.heading || `Section ${i + 1}`)}</h4><button type="button" class="btn sm secondary sec-panic" data-sec="${i}" style="min-height:28px;padding:2px 8px;font-size:.74rem">😵 这段卡住·拆主干</button></div>${(s.paragraphs || []).map((p) => `<p>${paraHtml(p)}</p>`).join("")}</div>`)
+    .map((s, i) => `<div class="sec" data-sec="${i}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h4 style="margin:0">${esc(s.heading || `Section ${i + 1}`)}</h4><button type="button" class="btn sm secondary sec-panic" data-sec="${i}" title="自动挑本段最长难句做主谓宾主干染色拆解" style="min-height:28px;padding:2px 8px;font-size:.74rem">🔍 拆本段最长句</button></div>${(s.paragraphs || []).map((p) => `<p>${paraHtml(p)}</p>`).join("")}</div>`)
     .join("");
   bodyEl.querySelectorAll(".sec-panic").forEach((btn) => {
     btn.onclick = () => {

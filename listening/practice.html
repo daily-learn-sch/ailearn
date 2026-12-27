@@ -82,6 +82,13 @@
 </head>
 <body>
 <main class="al-main">
+  <!-- 听力 3 联清晰子导航 -->
+  <nav class="sub-nav-bar" aria-label="听力训练子导航">
+    <a class="sub-nav-link" href="index.html">🎯 外教 A2 12 课</a>
+    <a class="sub-nav-link" href="englishpod.html">📻 EP 20m 原子精听</a>
+    <a class="sub-nav-link active" href="practice.html?mode=quick">⚡ 5m 靶向听写</a>
+  </nav>
+
   <!-- 顶部期数选择 -->
   <div class="card" style="padding:14px 16px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
@@ -92,6 +99,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <select class="input" id="dateSelect" style="width:auto;min-width:170px;padding:7px 10px;font-size:.88rem" aria-label="选择期数"></select>
+        <span id="practiceEngineSlot"></span>
         <button type="button" class="btn sm ghost" id="btnExtraDrill">➕ 加餐新精听</button>
       </div>
     </div>
@@ -250,6 +258,10 @@ import { populateMicSelect, openGuardedMicStream, startMicLevelMonitor } from ".
 import { fetchCloudStudyState, pushCloudStudyState, mergeExtraDrills } from "../shared/sync.js";
 
 mountShell({ active: "listening", subtitle: "精听" });
+mountEngineSelect(document.getElementById("practiceEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换精听 AI 模型")
+});
 
 const params = new URLSearchParams(location.search);
 const isQuickMode = params.get("mode") === "quick";
@@ -684,10 +696,14 @@ async function finishDictationStep() {
   if (pe) {
     pe.onclick = async () => {
       pe.disabled = true;
-      const r = await pushToEudic(allWrongWords);
+      const wordItems = allWrongWords.map((w) => {
+        const hitSen = (drill?.sentences || []).find((s) => String(s.text || "").toLowerCase().includes(w.toLowerCase()));
+        return { word: w, context_line: hitSen ? hitSen.text : (drill?.passage || "").slice(0, 200), star: 3 };
+      });
+      const r = await pushToEudic(wordItems);
       if (r.ok) {
-        pe.textContent = `✅ 已推入欧路 (${r.pushed} 词)`;
-        showToast(`✅ 已推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
+        pe.textContent = `✅ 已带例句推入欧路 (${r.pushed} 词)`;
+        showToast(`✅ 已带原句推送至欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
       } else {
         pe.disabled = false;
         showToast(r.message || r.error || "推送失败", 3800);

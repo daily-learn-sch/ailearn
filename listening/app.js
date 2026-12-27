@@ -51,6 +51,7 @@ function renderA2List() {
       source: `外教 A2 第 ${l.num} 课`,
       title: `${l.title} (${l.title_cn})`,
       prompt_en: l.retell_en,
+      key_facts_en: l.key_facts_en || "",
       cues: ["先用 1 句话交代听力场景和人物", "讲 2 个听到的关键细节", "加 1 句你自己的真实观点或经历"]
     }));
     return `

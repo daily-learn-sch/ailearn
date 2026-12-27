@@ -6,8 +6,34 @@ import { speakEnglish, pauseAllPageAudio } from "./audio-guard.js";
 const PROVIDER_LS_KEY = "ailearn_ai_provider_v1";
 const ttsCache = new Map();
 let activeCoachAudio = null;
+let activeTtsKey = "";
+let activeTtsOnState = null;
+let activeTtsPlaying = false;
+let fallbackIdleTimer = null;
 // 极短静音 WAV，用于在 iPhone Safari 点击瞬间同步解锁 Audio 播放权限（防止 await fetch 后被自动播放策略拦截）
 const SILENT_WAV_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+export function stopCoachTts() {
+  clearTimeout(fallbackIdleTimer);
+  fallbackIdleTimer = null;
+  if (activeCoachAudio) {
+    try {
+      activeCoachAudio.onended = null;
+      activeCoachAudio.onerror = null;
+      activeCoachAudio.pause();
+    } catch {}
+  }
+  try {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  } catch {}
+  const prevCb = activeTtsOnState;
+  activeTtsKey = "";
+  activeTtsOnState = null;
+  activeTtsPlaying = false;
+  if (prevCb) {
+    try { prevCb("idle"); } catch {}
+  }
+}
 
 function acquireUnlockedAudio() {
   if (!activeCoachAudio) {
@@ -161,17 +187,33 @@ export async function prefetchCoachTts(text, { mode = "auto", voice = "Kore" } =
 export async function playCoachTts(text, { rate = 1.0, mode = "auto", voice = "Kore", onState, onFallback } = {}) {
   const clean = String(text || "").trim();
   if (!clean) return false;
+  const key = `${mode}|${clean.slice(0, 420)}`;
+
+  // 播放中再次点击同一条音频：立刻停止并恢复按钮状态（全站统一可暂停！）
+  if (activeTtsPlaying && activeTtsKey === key) {
+    stopCoachTts();
+    return false;
+  }
+
+  // 切换播另一条音频前，先干净归位上一条按钮
+  if (activeTtsPlaying || activeTtsOnState) {
+    stopCoachTts();
+  }
   pauseAllPageAudio(activeCoachAudio);
 
   // 关键：必须在进入任何 await 之前同步在用户点击手势内解锁 Audio，解决 iPhone Safari 异步播放静默问题
   const player = acquireUnlockedAudio();
+  activeTtsKey = key;
+  activeTtsOnState = onState || null;
 
-  const key = `${mode}|${clean.slice(0, 420)}`;
   let url = ttsCache.get(key);
   const signed = isSignedIn();
   if (!url && signed && getApiBase()) {
+    activeTtsPlaying = true;
     onState?.("loading");
     url = await prefetchCoachTts(clean, { mode, voice });
+    // 若加载期间用户点停或切走了，立刻中止
+    if (activeTtsKey !== key) return false;
   }
 
   if (url) {
@@ -180,18 +222,29 @@ export async function playCoachTts(text, { rate = 1.0, mode = "auto", voice = "K
       player.src = url;
       player.playbackRate = rate;
       player.currentTime = 0;
+      activeTtsPlaying = true;
       onState?.("playing");
-      player.onended = () => onState?.("idle");
-      player.onerror = () => onState?.("idle");
+      player.onended = () => {
+        if (activeTtsKey === key) stopCoachTts();
+      };
+      player.onerror = () => {
+        if (activeTtsKey === key) stopCoachTts();
+      };
       await player.play();
       return true;
-    } catch {}
+    } catch {
+      if (activeTtsKey === key) stopCoachTts();
+    }
   }
 
   onFallback?.(signed ? "offline" : "unauthenticated");
+  activeTtsPlaying = true;
   onState?.("playing");
   const ok = speakEnglish(clean, Math.min(1.1, Math.max(0.75, rate * 0.92)));
-  setTimeout(() => onState?.("idle"), 1500);
+  const estMs = Math.min(18000, Math.max(1800, clean.length * 75));
+  fallbackIdleTimer = setTimeout(() => {
+    if (activeTtsKey === key) stopCoachTts();
+  }, estMs);
   return ok;
 }
 

@@ -209,8 +209,16 @@
       <textarea class="input" id="transcriptInput" rows="4" placeholder="录音转写结果会出现在这里，你也可以直接修改识别误差或手打英文回答…"></textarea>
     </div>
 
-    <div style="margin-top:12px">
-      <button type="button" class="btn full" id="btnEvalSpeaking">✨ 提交给 AI 实时语法纠错 &amp; 生成 i+1 自然版</button>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="muted" style="font-size:.78rem">🤖 批改模型：</span>
+        <span id="speakEvalEngineSlot"></span>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:.8rem;color:var(--brand-ink);font-weight:650;cursor:pointer" title="同时调用两家旗舰 AI 独立打分，交叉校验避免单模型偏松或偏严">
+          <input type="checkbox" id="chkSpeakDual">
+          <span>🔥 双旗舰交叉严审</span>
+        </label>
+      </div>
+      <button type="button" class="btn" id="btnEvalSpeaking" style="flex:1;min-width:210px">✨ 提交 AI 实时批改 &amp; 生成 i+1 版</button>
     </div>
   </section>
 
@@ -229,19 +237,47 @@
     <div id="capsuleList"><div class="muted">加载时间胶囊中…</div></div>
   </section>
 
-  <!-- 👩‍🏫 Andrea 外教课后 3 分钟沉淀（一键同步外教打卡 + SRS + 欧路核心词） -->
+  <!-- 👩‍🏫 Andrea 1v1 外教约课计划 & 课后 AI 复盘（全面打通首页排期 + 欧路带例句同步） -->
   <section class="card" id="andrea-capture">
     <div class="card-head">
       <div>
-        <span class="badge">👩‍🏫 真人 1v1 闭环</span>
-        <h2 style="margin-top:5px">Andrea 外教课后 3 分钟沉淀</h2>
+        <span class="badge">👩‍🏫 真人 1v1 闭环 · 联动首页排期</span>
+        <h2 style="margin-top:5px">Andrea 外教约课计划 &amp; 课后复盘</h2>
+      </div>
+      <span id="andreaEngineSlot"></span>
+    </div>
+
+    <!-- 分区 A：约课计划表（更新后首页自动联动！） -->
+    <div style="padding:11px 12px;border-radius:12px;background:var(--surface-soft);margin-bottom:12px">
+      <div style="font-weight:700;font-size:.86rem;margin-bottom:8px">📅 预约/登记一节 Andrea 课（约课当天首页自动置顶提醒）</div>
+      <div class="grid-3" style="gap:8px">
+        <input class="input" id="itkDate" type="date" style="padding:7px 10px;font-size:.84rem">
+        <input class="input" id="itkTime" type="time" value="20:00" style="padding:7px 10px;font-size:.84rem">
+        <input class="input" id="itkTopic" placeholder="准备主题，如：A2 第 1–2 课复述" style="padding:7px 10px;font-size:.84rem">
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button type="button" class="btn sm" id="btnBookAndrea">📅 保存约课排期</button>
+        <span class="muted" style="font-size:.76rem">提示：还没恢复约课时可留空，首页就不会出现假外教任务</span>
       </div>
     </div>
-    <p class="muted" style="margin:0 0 10px;font-size:.84rem">香港回来重启 Andrea 课后，每下完课花 3 分钟把老师聊天框里纠正你的 1–3 个句子和卡壳词贴进来——自动记外教打卡、转成自然人声跟读卡、并推送到欧路「01_核心高频与实战词」！</p>
-    <textarea class="input" id="andreaSentences" rows="3" placeholder="每行贴 1 句老师帮你纠正的地道句子，例如：&#10;I've been meaning to catch up on my listening practice.&#10;Could you give me a quick heads-up before the deadline?"></textarea>
-    <input class="input" id="andreaWords" style="margin-top:8px" placeholder="顺手填入本节课新词/短语（逗号隔开，自动推欧路），如：catch up on, heads-up, reschedule">
-    <div class="btn-row" style="margin-top:10px">
-      <button type="button" class="btn sm" id="btnSaveAndrea">✅ 保存外教沉淀并同步欧路</button>
+
+    <!-- 分区 B：课后粘贴老师总结/链接/笔记 -> AI 一键拆出纠错句 + 带例句推欧路 -->
+    <div>
+      <div style="font-weight:700;font-size:.86rem;margin-bottom:6px">📝 课后 3 分钟复盘（贴老师聊天框总结 / 学习链接 / 你的笔记，AI 自动拆解）</div>
+      <input class="input" id="andreaLessonUrl" placeholder="可选：本课学习链接（如 test-english / Engoo / italki 课程链接）" style="margin-bottom:8px;padding:8px 10px;font-size:.86rem">
+      <textarea class="input" id="andreaSentences" rows="4" placeholder="直接把 Andrea 发你的聊天框纠错、生词或课堂总结整段贴进来（无需自己排版）…"></textarea>
+      <input class="input" id="andreaWords" style="margin-top:8px;padding:8px 10px;font-size:.86rem" placeholder="可选：额外补充想推欧路的词（逗号隔开），AI 也会自动从上方总结中提取">
+      <div class="btn-row" style="margin-top:10px">
+        <button type="button" class="btn sm" id="btnAiParseAndrea">✨ AI 拆解本课干货 + 带例句推欧路并存档</button>
+        <button type="button" class="btn sm secondary" id="btnSaveAndrea">仅快速保存</button>
+      </div>
+      <div id="andreaAiResult" style="margin-top:10px"></div>
+    </div>
+
+    <!-- 外教课排期与历史复盘列表 -->
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+      <div style="font-weight:700;font-size:.86rem;margin-bottom:6px">📚 Andrea 约课排期 &amp; 历史复盘档案</div>
+      <div id="andreaHistoryBox" class="muted">加载外教记录中…</div>
     </div>
   </section>
 
@@ -258,10 +294,10 @@
 <audio id="minePlayer" playsinline style="display:none"></audio>
 
 <script type="module">
-import { esc, escAttr, fmtClock, REMOTE_INTERVIEW_BOSSES } from "../shared/config.js";
+import { esc, escAttr, fmtClock, shanghaiToday, REMOTE_INTERVIEW_BOSSES } from "../shared/config.js";
 import {
   VOICE_CAPSULE_PROMPT, EUDIC_CORE_BOOK_NAME, saveHabitLog,
-  loadVoiceCapsules, pushToEudic
+  loadVoiceCapsules, loadItalkiLessons, saveItalkiLesson, pushToEudic, trackStudyEvent
 } from "../shared/v4.js";
 import { sbGet, sbUploadStorage } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin, loadReviewDeck } from "../shared/srs.js";
@@ -276,6 +312,14 @@ import { mountShell, showToast } from "../shared/shell.js";
 mountShell({ active: "speaking", subtitle: "微口语" });
 mountEngineSelect(document.getElementById("speakEngineSlot"), {
   onChange: () => showToast("已切换口语批改 AI 引擎")
+});
+mountEngineSelect(document.getElementById("speakEvalEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换口语批改 AI 引擎")
+});
+mountEngineSelect(document.getElementById("andreaEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换外教复盘 AI 引擎")
 });
 
 // 内置精选开场题库（v4.0 默认 Stage 1 亲和脚手架，消灭一上来 C1 面试题劝退！）
@@ -501,11 +545,13 @@ function pickLocalStarter(cat) {
 function enterCapsuleMode() {
   isCapsuleMode = true;
   currentCat = "voice_capsule";
+  const dualChk = document.getElementById("chkSpeakDual");
+  if (dualChk) dualChk.checked = true;
   renderPrompt({ ...VOICE_CAPSULE_PROMPT, category: "voice_capsule" });
   document.getElementById("transcriptInput").value = "";
   document.getElementById("evalCard").classList.add("hidden");
   window.scrollTo({ top: 0, behavior: "smooth" });
-  showToast("⏳ 已切入「30 天声音时间胶囊」基准题，直接裸录 60 秒存档！");
+  showToast("⏳ 已切入「30 天声音时间胶囊」并默认勾选双旗舰交叉严审！");
 }
 document.getElementById("btnCapsuleMode").onclick = enterCapsuleMode;
 document.getElementById("btnStartCapsule2").onclick = enterCapsuleMode;
@@ -550,7 +596,7 @@ document.getElementById("btnPlayPrompt").onclick = () => {
     mode: "fast",
     onState: (s) => {
       if (s === "loading") btn.textContent = "⏳ 合成人声…";
-      else if (s === "playing") btn.textContent = "🔊 播放中…";
+      else if (s === "playing") btn.textContent = "⏹ 停止";
       else btn.textContent = "🔊 听题干";
     },
     onFallback: (why) => {
@@ -816,11 +862,14 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
   card.innerHTML = `<div class="muted" style="padding:18px 0;text-align:center">🤖 旗舰 AI 正在按雅思 4 维批改并为你定制 Band 7.0 改写版…</div>`;
 
   try {
+    const dualChecked = !!document.getElementById("chkSpeakDual")?.checked;
     const res = await callCoachApi("/api/coach/speaking-eval", {
       prompt_en: currentPrompt?.prompt_en || "",
       prompt_cn: currentPrompt?.prompt_cn || "",
       category: currentPrompt?.category || currentCat,
       target_words: currentPrompt?.target_words || [],
+      reference_facts: currentPrompt?.key_facts_en || "",
+      dual_model: dualChecked,
       transcript,
       seconds: recState.seconds || Math.max(20, Math.round(transcript.split(/\s+/).length * 0.6)),
       audio_url: recState.audio_url || null,
@@ -830,6 +879,7 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
 
     markSpeakStep("spStepRec");
     markSpeakStep("spStepEval");
+    trackStudyEvent("task_complete", { page: "speaking", category: currentPrompt?.category || currentCat, band: res.band_est });
 
     const fb = res.feedback || {};
     const sc = fb.scores || {};
@@ -837,13 +887,14 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
     const phrases = Array.isArray(fb.key_phrases) ? fb.key_phrases : [];
     const primaryRewrite = fb.i_plus_1_rewrite || fb.band7_rewrite || "";
     const b7Rewrite = fb.band7_rewrite || "";
+    const secOp = fb.second_opinion || null;
     if (primaryRewrite) prefetchCoachTts(primaryRewrite, { mode: "studio" });
 
     card.innerHTML = `
       <div class="card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🎯 AI 实时口语批改报告</h2>
-          <span class="badge ok">粗估 Band ${esc(res.band_est)}</span>
+          <span class="badge ok">粗估 Band ${esc(res.band_est)}${secOp ? "（双旗舰共识）" : ""}</span>
           ${res.error_density != null ? `<span class="badge amber">语法错密 ${esc(res.error_density)}/百词</span>` : ""}
           ${res.capsule_saved ? `<span class="badge blue">⏳ 已存入声音胶囊</span>` : ""}
         </div>
@@ -856,6 +907,14 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
         <div class="dim-box"><b>${esc(sc.grammar ?? "—")}</b><span>语法准确</span></div>
         <div class="dim-box"><b>${esc(sc.coherence ?? "—")}</b><span>切题逻辑</span></div>
       </div>
+
+      ${fb.comprehension_check_cn ? `<div style="padding:10px 12px;border-radius:11px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:.88rem;margin-bottom:10px;line-height:1.6"><b>🎧 原听力内容准确度核对：</b>${esc(fb.comprehension_check_cn)}</div>` : ""}
+
+      ${secOp ? `<div style="padding:10px 12px;border-radius:11px;background:#faf5ff;border:1px solid #d8b4fe;color:#581c87;font-size:.85rem;margin-bottom:10px;line-height:1.6">
+        <b>🔥 双旗舰交叉严审第二意见（${esc(formatModelBadge(secOp.provider, secOp.model))} · Band ${esc(secOp.band_est ?? "—")}）：</b>
+        <div style="margin-top:3px">${esc(secOp.verdict_cn || "")}</div>
+        ${secOp.top_fix_cn ? `<div style="margin-top:3px">重点纠偏：${esc(secOp.top_fix_cn)}</div>` : ""}
+      </div>` : ""}
 
       ${fb.strengths_cn ? `<p style="margin:0 0 10px;font-size:.9rem;color:var(--brand-ink)"><b>👍 做得好的地方：</b>${esc(fb.strengths_cn)}</p>` : ""}
 
@@ -944,7 +1003,7 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
         mode: "studio",
         onState: (s) => {
           if (s === "loading") el.textContent = "⏳ 合成人声…";
-          else if (s === "playing") el.textContent = "🔊 播放中…";
+          else if (s === "playing") el.textContent = "⏹ 停止";
           else {
             el.textContent = idleLabel;
             markSpeakStep("spStepPlay");
@@ -968,10 +1027,15 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
     if (peBtn) {
       peBtn.onclick = async () => {
         peBtn.disabled = true;
-        const r = await pushToEudic(phrases.map((x) => x.phrase));
+        const richPhrases = phrases.map((x) => ({
+          word: x.phrase,
+          context_line: primaryRewrite || currentPrompt?.prompt_en || "",
+          star: 3
+        }));
+        const r = await pushToEudic(richPhrases, EUDIC_CORE_BOOK_NAME, primaryRewrite || "");
         if (r.ok) {
-          peBtn.textContent = `✅ 已推欧路 (${r.pushed})`;
-          showToast(`✅ 已推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
+          peBtn.textContent = `✅ 已带例句推欧路 (${r.pushed})`;
+          showToast(`✅ 已带本篇例句推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
         } else {
           peBtn.disabled = false;
           showToast(r.message || r.error || "推送失败", 3800);
@@ -1036,6 +1100,95 @@ async function loadCapsules() {
     </div>`).join("");
 }
 
+// ---------- Andrea 约课排期 & 历史复盘管理 ----------
+async function renderAndreaHistory() {
+  const box = document.getElementById("andreaHistoryBox");
+  if (!box) return;
+  const rows = await loadItalkiLessons(15);
+  if (!rows.length) {
+    box.innerHTML = `<div class="muted">还没有登记 Andrea 约课或课后复盘——随时在上方预约下节课，或把你历史上的 italki 课程总结贴进来沉淀！</div>`;
+    return;
+  }
+  box.innerHTML = rows.map((r) => `
+    <div style="padding:10px 0;border-bottom:1px solid var(--line);font-size:.86rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <span class="badge ${r.status === "completed" ? "ok" : "amber"}" style="margin-right:6px">${r.status === "completed" ? "✅ 已复盘" : "📅 已预约"}</span>
+          <b>${esc(r.lesson_date)} ${esc(r.lesson_time || "")}</b> · ${esc(r.prep_topic || "Andrea 1v1 课")}
+        </div>
+        ${r.lesson_url ? `<a class="btn sm ghost" href="${escAttr(r.lesson_url)}" target="_blank" rel="noopener" style="min-height:28px;padding:2px 9px;font-size:.75rem">素材链接 ↗</a>` : ""}
+      </div>
+      ${r.teacher_summary ? `<div class="muted" style="font-size:.8rem;margin-top:4px">${esc(String(r.teacher_summary).slice(0, 180))}</div>` : ""}
+      ${Array.isArray(r.corrections_json) && r.corrections_json.length ? `<div style="margin-top:5px">${r.corrections_json.slice(0, 3).map((c) => `<div style="font-size:.8rem;color:var(--brand-ink)">• ${esc(c.better || c)}</div>`).join("")}</div>` : ""}
+    </div>`).join("");
+}
+
+document.getElementById("itkDate").value = shanghaiToday();
+document.getElementById("btnBookAndrea").onclick = async () => {
+  const d = document.getElementById("itkDate").value || shanghaiToday();
+  const t = document.getElementById("itkTime").value || "20:00";
+  const topic = document.getElementById("itkTopic").value.trim() || "Andrea 1v1 口语与 A2 复述";
+  await saveItalkiLesson({ lesson_date: d, lesson_time: t, status: "scheduled", prep_topic: topic });
+  document.getElementById("itkTopic").value = "";
+  renderAndreaHistory();
+  showToast(`📅 已登记 ${d} ${t} Andrea 约课，当天首页将自动置顶联动！`);
+};
+
+document.getElementById("btnAiParseAndrea").onclick = async () => {
+  const raw = document.getElementById("andreaSentences").value.trim();
+  const lessonUrl = document.getElementById("andreaLessonUrl").value.trim();
+  const extraWords = document.getElementById("andreaWords").value.split(/[,，\n]+/).map((w) => w.trim()).filter(Boolean);
+  if (raw.length < 6) { showToast("请先粘贴 Andrea 课后总结或纠错内容"); return; }
+  const btn = document.getElementById("btnAiParseAndrea");
+  const outBox = document.getElementById("andreaAiResult");
+  btn.disabled = true;
+  btn.textContent = "🤖 AI 正在拆解纠错句 & 推欧路…";
+  try {
+    const res = await callCoachApi("/api/italki/parse-review", {
+      teacher_summary: raw,
+      lesson_url: lessonUrl,
+      prep_topic: document.getElementById("itkTopic").value.trim(),
+      sync_eudic: true
+    }, { timeoutMs: 65000 });
+    const p = res.parsed || {};
+    const corrs = Array.isArray(p.corrections) ? p.corrections : [];
+    const phrases = Array.isArray(p.key_phrases) ? p.key_phrases : [];
+    if (extraWords.length) {
+      await pushToEudic(extraWords, EUDIC_CORE_BOOK_NAME, corrs[0]?.better || raw.slice(0, 180)).catch(() => {});
+    }
+    for (const ph of phrases) {
+      if (ph.phrase) addWordToSrs({ term: ph.phrase, meaning: ph.meaning_cn || "👩‍🏫 Andrea 课上词组", context_en: ph.example_en || "", source: "manual" }).catch(() => {});
+    }
+    await saveItalkiLesson({
+      lesson_date: shanghaiToday(),
+      status: "completed",
+      prep_topic: document.getElementById("itkTopic").value.trim() || (p.lesson_takeaway_cn || "Andrea 1v1 复盘").slice(0, 48),
+      lesson_url: lessonUrl,
+      teacher_summary: p.lesson_takeaway_cn || raw.slice(0, 400),
+      corrections_json: corrs,
+      extracted_words: phrases.map((x) => x.phrase),
+      my_notes: p.next_class_prep_cn || ""
+    });
+    await saveHabitLog({ italki_done: true, italki_teacher: "Andrea", italki_notes: (p.lesson_takeaway_cn || raw).slice(0, 500) });
+    outBox.innerHTML = `<div class="ai-panel">
+      <b>✅ 已拆解并存档（${res.eudic?.pushed ? `同步 ${res.eudic.pushed} 词+例句至欧路` : "已入站内错词本"}）</b>
+      ${p.lesson_takeaway_cn ? `<div style="margin-top:4px">${esc(p.lesson_takeaway_cn)}</div>` : ""}
+      ${corrs.map((c) => `<div class="fix-item" style="margin-top:6px;margin-bottom:0">${c.original ? `<span style="text-decoration:line-through;color:var(--danger)">${esc(c.original)}</span> → ` : ""}<b>${esc(c.better)}</b><div class="muted" style="font-size:.78rem">${esc(c.why_cn || "")}</div></div>`).join("")}
+      ${p.next_class_prep_cn ? `<div style="margin-top:6px;font-size:.82rem;color:var(--brand-ink)"><b>下节课建议：</b>${esc(p.next_class_prep_cn)}</div>` : ""}
+    </div>`;
+    document.getElementById("andreaSentences").value = "";
+    document.getElementById("andreaWords").value = "";
+    document.getElementById("andreaLessonUrl").value = "";
+    renderAndreaHistory();
+    showToast("✅ Andrea 课后复盘已拆解存档并带例句推欧路！");
+  } catch (e) {
+    showToast(e.message || "AI 拆解失败，可点右侧快速保存", 3800);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ AI 拆解本课干货 + 带例句推欧路并存档";
+  }
+};
+
 document.getElementById("btnSaveAndrea").onclick = async () => {
   const sents = document.getElementById("andreaSentences").value
     .split(/\n+/)
@@ -1045,19 +1198,24 @@ document.getElementById("btnSaveAndrea").onclick = async () => {
     .split(/[,，\n]+/)
     .map((w) => w.trim())
     .filter(Boolean);
+  const lessonUrl = document.getElementById("andreaLessonUrl").value.trim();
   if (!sents.length && !words.length) {
     showToast("请先粘贴至少 1 句老师纠错句或 1 个新词");
     return;
   }
   const btn = document.getElementById("btnSaveAndrea");
   btn.disabled = true;
-  btn.textContent = "保存并同步中…";
   try {
-    await saveHabitLog({
-      italki_done: true,
-      italki_teacher: "Andrea",
-      italki_notes: sents.join(" | ").slice(0, 600)
+    await saveItalkiLesson({
+      lesson_date: shanghaiToday(),
+      status: "completed",
+      prep_topic: document.getElementById("itkTopic").value.trim() || "Andrea 1v1 快速沉淀",
+      lesson_url: lessonUrl,
+      teacher_summary: sents.join(" | ").slice(0, 600),
+      corrections_json: sents.map((s) => ({ better: s })),
+      extracted_words: words
     });
+    await saveHabitLog({ italki_done: true, italki_teacher: "Andrea", italki_notes: sents.join(" | ").slice(0, 600) });
     for (const s of sents.slice(0, 5)) {
       await addWordToSrs({ term: s.slice(0, 80), meaning: "👩‍🏫 Andrea 外教课纠错句", context_en: s, source: "manual" }).catch(() => {});
     }
@@ -1066,15 +1224,16 @@ document.getElementById("btnSaveAndrea").onclick = async () => {
     }
     let eudicMsg = "";
     if (words.length) {
-      const pr = await pushToEudic(words);
-      if (pr.ok && pr.pushed) eudicMsg = ` · 已推 ${pr.pushed} 词到欧路`;
+      const pr = await pushToEudic(words, EUDIC_CORE_BOOK_NAME, sents[0] || "");
+      if (pr.ok && pr.pushed) eudicMsg = ` · 已带例句推 ${pr.pushed} 词到欧路`;
     }
     document.getElementById("andreaSentences").value = "";
     document.getElementById("andreaWords").value = "";
+    document.getElementById("andreaLessonUrl").value = "";
+    renderAndreaHistory();
     showToast(`✅ Andrea 外教课沉淀已入账${eudicMsg}！`);
   } finally {
     btn.disabled = false;
-    btn.textContent = "✅ 保存外教沉淀并同步欧路";
   }
 };
 
@@ -1114,7 +1273,8 @@ async function init() {
         category: "external_retell",
         badge_cn: `🌍 课前/站外 60 秒复述 · ${rt.source || "素材"}`,
         prompt_en: rt.prompt_en || "Summarize what you just listened to in 60 seconds and share one personal thought.",
-        prompt_cn: `复述刚听过的「${rt.title || "素材"}」要点（用简单清楚的 3–5 句话讲顺即可，别背稿！）。`,
+        prompt_cn: `复述刚听过的「${rt.title || "素材"}」要点（AI 已载入原听力核心事实，同时核验你听得准不准 + 说得顺不顺！）。`,
+        key_facts_en: rt.key_facts_en || "",
         target_words: ["actually", "in general", "for example"],
         idea_cues_cn: Array.isArray(rt.cues) && rt.cues.length ? rt.cues : ["一句话总结核心主题", "举出 1 个关键例子或对比", "结合自己的真实生活说 1 句感受"],
         starter_en: "In this lesson, the speakers talked about..."
@@ -1137,6 +1297,7 @@ async function init() {
   refreshMicDevices();
   loadHistory();
   loadCapsules();
+  renderAndreaHistory();
 }
 
 init();

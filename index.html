@@ -130,7 +130,16 @@
 </head>
 <body>
 <main class="al-main">
-  <!-- 1. 顶部静谧主控 Hero：3 档生活状态 + 诚实双账本（核心提分 vs 保温连胜） -->
+  <!-- 0. 全站最醒目位置：现阶段唯一目标北极星（提醒你我一切优化与行动绝不偏离主航道） -->
+  <div class="north-star-bar" id="northStarBar">
+    <span style="font-size:1.1rem;line-height:1.2">🧭</span>
+    <div>
+      <b id="northStarBadge">🎯 现阶段唯一目标（90 天 Stage 1）</b>：
+      <span id="northStarText">从 IELTS 4.25 → 5.5：清空外教 A2 12 课 · 每日微日记/开口激活 8,490 词 · 语法错密减半。凡不直接服务此目标的折腾，一律靠边。</span>
+    </div>
+  </div>
+
+  <!-- 1. 顶部静谧主控 Hero：3 档生活状态 + 诚实双账本（核心提分 vs 保温连胜三项等权） -->
   <section class="card hero" id="heroCard">
     <div class="hero-meta-row">
       <span class="muted" id="heroDate" style="font-size:.82rem">正在同步你的节奏…</span>
@@ -150,16 +159,48 @@
       <div class="v4-ledger-box core">
         <div style="font-size:.73rem;opacity:.85">🔥 本周核心提分（自动计）</div>
         <div style="font-size:1.18rem;font-weight:800;margin-top:2px" class="tabular" id="coreScoreText">0 / 7 天达标</div>
-        <div style="font-size:.73rem;opacity:.82;margin-top:2px" id="coreSubText">A2 0/12 · 蓝皮书 0 · 微日记 0</div>
+        <div style="font-size:.73rem;opacity:.82;margin-top:2px" id="coreSubText">A2 0/12 · 旧债 0/12 · 微日记 0</div>
       </div>
       <div class="v4-ledger-box">
-        <div style="font-size:.73rem;opacity:.85">🛡️ 保温连胜（心理锚点不断链）</div>
-        <div style="font-size:1.02rem;font-weight:800;margin-top:3px" class="tabular" id="warmScoreText">欧路 379天 · 金句 417天</div>
-        <div style="font-size:.73rem;opacity:.82;margin-top:2px" id="warmSubText">每日听力 884天 · 仅保温≠提分</div>
+        <div style="font-size:.73rem;opacity:.85">🛡️ 保温连胜（三项等权 · 不断链）</div>
+        <div style="font-size:.98rem;font-weight:800;margin-top:3px" class="tabular" id="warmScoreText">欧路 379天 · 听力 884天 · 金句 417天</div>
+        <div style="font-size:.72rem;opacity:.82;margin-top:2px" id="warmSubText">仅作心理锚点保温，绝不混算核心提分</div>
       </div>
     </div>
 
     <div class="week-dots" id="weekDots"></div>
+  </section>
+
+  <!-- 1.5 可视化目标距离 & 真实进步仪表卡（只认硬证据，绝不注水！） -->
+  <section class="card" id="progressGaugeCard">
+    <div class="card-head">
+      <div>
+        <span class="badge ok" id="stage1PctBadge">Stage 1 推进 0%</span>
+        <h2 style="margin-top:4px">📈 目标距离 &amp; 真实进步趋势</h2>
+      </div>
+      <a class="btn sm ghost" href="english/index.html#benchmarks">三大硬标尺 →</a>
+    </div>
+    <div class="progress-bar" style="height:10px"><span id="stage1MasterBar" style="width:4%"></span></div>
+    <div class="goal-track" id="goalTrack">
+      <div class="goal-node done"><b>4.25</b><span>2026-07 基线起点</span></div>
+      <div class="goal-node current"><b>5.5</b><span id="stage1NodeSub">当前主攻 · 0%</span></div>
+      <div class="goal-node"><b>6.5</b><span>Stage 2 · 雅思+面试</span></div>
+      <div class="goal-node"><b>7.0</b><span>海外远程 Java 达标</span></div>
+    </div>
+    <div class="grid-2" style="margin-top:12px;gap:10px">
+      <div style="padding:10px 12px;border-radius:12px;background:var(--surface-soft)">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:.76rem;color:var(--muted)">
+          <span>📉 语法错误密度 / 输出趋势</span>
+          <b id="trendMiniMeta" class="tabular" style="color:var(--brand)">积累中</b>
+        </div>
+        <div id="miniTrendSvg" style="margin-top:6px;min-height:46px;display:flex;align-items:center;font-size:.78rem;color:var(--muted)">完成 2 篇微日记或口语后绘制真实下降曲线</div>
+      </div>
+      <div style="padding:10px 12px;border-radius:12px;background:var(--surface-soft);display:flex;flex-direction:column;justify-content:space-between;gap:6px">
+        <div style="font-size:.76rem;color:var(--muted)">👩‍🏫 Andrea 1v1 约课计划</div>
+        <div id="nextItalkiText" style="font-size:.86rem;font-weight:700;color:var(--ink)">暂无待上约课（香港回来后安排）</div>
+        <div><a class="btn sm ghost" href="speaking/index.html#andrea-capture" style="min-height:30px;padding:3px 10px;font-size:.76rem">📅 管理约课 / 课后复盘 →</a></div>
+      </div>
+    </div>
   </section>
 
   <!-- 2. 起床第一件事 · 今日铁面硬任务（零选择困难，写死通关线） -->
@@ -299,14 +340,14 @@ import {
   shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, escAttr
 } from "./shared/config.js";
 import {
-  BASELINE_STREAKS, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
-  loadDiaryEntries, computeGoldenSentenceDay, loadExternalBenchmarks,
-  buildTodayIronSchedule
+  BASELINE_STREAKS, STAGE1_NORTH_STAR, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
+  loadDiaryEntries, computeGoldenSentenceDay, loadExternalBenchmarks, loadItalkiLessons,
+  loadStudyEvents, buildTodayIronSchedule, trackStudyEvent
 } from "./shared/v4.js";
 import { isSignedIn } from "./shared/auth.js";
 import { sbGet } from "./shared/supabase.js";
 import { loadDailyCheckins } from "./shared/srs.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect, playCoachTts } from "./shared/coach.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect, playCoachTts, stopCoachTts } from "./shared/coach.js";
 import { startFocusBlock } from "./shared/focus.js";
 import { mountShell, openAuthModal, showToast } from "./shared/shell.js";
 
@@ -328,6 +369,7 @@ let userPickedMode = false;
 let todayHabit = null;
 let currMap = {};
 let todayStatus = {};
+let upcomingItalki = null;
 let portableQueue = [];
 let portablePlaying = false;
 let portableIdx = 0;
@@ -381,7 +423,7 @@ function renderTaskCard(task, isExtra = false) {
 
 function renderSchedule() {
   renderModeButtons();
-  const plan = buildTodayIronSchedule({ today, mode: currentMode, currMap, status: todayStatus });
+  const plan = buildTodayIronSchedule({ today, mode: currentMode, currMap, status: todayStatus, upcomingItalki });
   document.getElementById("modeBadge").textContent = plan.modeLabel;
   document.getElementById("protocolText").textContent = plan.headline;
 
@@ -523,6 +565,7 @@ document.getElementById("btnPortablePlay").onclick = () => {
     btn.textContent = "⏹ 停止";
     playNextPortable();
   } else {
+    stopCoachTts();
     btn.textContent = "▶ 连播";
     document.getElementById("portableTitle").textContent = `已备好 ${portableQueue.length} 句你的专属微日记/金句音频`;
   }
@@ -614,11 +657,18 @@ async function init() {
   try {
     const cached = JSON.parse(localStorage.getItem(COACH_CACHE_KEY) || "null");
     if (cached && cached.prescription) renderCoachReport(cached);
+    else if (!isSignedIn()) renderCoachReport(null);
   } catch {}
+
+  // 首帧 0ms 立即用本地缓存画出今日任务与习惯芯片（告别“正在加载…”闪屏），云端返回后静默刷新！
+  todayHabit = { log_date: today, day_mode: "iron", sleep_level: 2 };
+  renderWeekDots(new Set());
+  renderHabitChips();
+  renderSchedule();
 
   const signed = isSignedIn();
   const [
-    habitsRes, currRes, diaryRes, drillsRes, readRes, epRes, speakRes, writeRes, checkinsRes, coachRes, benchRes
+    habitsRes, currRes, diaryRes, drillsRes, readRes, epRes, speakRes, writeRes, checkinsRes, coachRes, benchRes, italkiRes, eventsRes
   ] = await Promise.allSettled([
     loadHabitLogs(14),
     loadCurriculumProgress(),
@@ -630,7 +680,9 @@ async function init() {
     signed ? sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=20") : Promise.resolve([]),
     loadDailyCheckins(),
     signed ? sbGet("coach_reports", "select=*&order=created_at.desc&limit=1") : Promise.resolve([]),
-    loadExternalBenchmarks(10)
+    loadExternalBenchmarks(10),
+    loadItalkiLessons(12),
+    loadStudyEvents(14)
   ]);
 
   const habitsMap = habitsRes.status === "fulfilled" ? habitsRes.value : {};
@@ -643,6 +695,12 @@ async function init() {
   const writeRows = writeRes.status === "fulfilled" && Array.isArray(writeRes.value) ? writeRes.value : [];
   const checkins = checkinsRes.status === "fulfilled" ? checkinsRes.value : {};
   const benchmarks = benchRes.status === "fulfilled" ? benchRes.value : [];
+  const italkiLessons = italkiRes.status === "fulfilled" ? italkiRes.value : [];
+  const studyEvents = eventsRes.status === "fulfilled" ? eventsRes.value : [];
+
+  upcomingItalki = italkiLessons
+    .filter((l) => l.status === "scheduled" && l.lesson_date >= today)
+    .sort((a, b) => String(a.lesson_date).localeCompare(String(b.lesson_date)))[0] || null;
 
   todayHabit = habitsMap[today] || { log_date: today, day_mode: "iron", sleep_level: 2 };
   if (!userPickedMode) currentMode = todayHabit.day_mode || "iron";
@@ -689,17 +747,70 @@ async function init() {
   }
   const a2Done = Object.values(currMap).filter((c) => c.kind === "a2_listening" && c.status === "done").length;
   const murphyDone = Object.values(currMap).filter((c) => c.kind === "murphy_grammar" && c.status === "done").length;
+  const murphyDebtDone = Object.values(currMap).filter((c) => c.kind === "murphy_debt" && c.status === "done").length;
   const diaryWeek = diaries.filter((d) => d.entry_date && d.entry_date >= mon).length;
 
+  document.getElementById("northStarBadge").textContent = STAGE1_NORTH_STAR.badge;
+  document.getElementById("northStarText").textContent = STAGE1_NORTH_STAR.text;
   document.getElementById("coreScoreText").textContent = `${weekCoreDays} / 7 天达标`;
-  document.getElementById("coreSubText").textContent = `外教 A2 ${a2Done}/12 · 蓝皮书 +${murphyDone} · 本周微日记 ${diaryWeek} 篇`;
+  document.getElementById("coreSubText").textContent = `A2 ${a2Done}/12 · 旧债 ${murphyDebtDone}/12 · 新蓝皮 +${murphyDone} · 微日记 ${diaryWeek}`;
 
-  // 保温连胜（无缝承接 379天欧路 / 417天金句 / 884天听力）
+  // 保温连胜（三项等权：无缝承接 379天欧路 / 884天每日听力 / 417天金句）
   const extraEudic = Object.values(habitsMap).filter((h) => h.eudic_done && h.log_date > BASELINE_STREAKS.baseDate).length;
   const extraListen = Object.values(habitsMap).filter((h) => h.listening_done && h.log_date > BASELINE_STREAKS.baseDate).length;
   const goldenInfo = computeGoldenSentenceDay(diaries);
-  document.getElementById("warmScoreText").textContent = `欧路 ${BASELINE_STREAKS.eudicDays + extraEudic}天 · 金句 ${goldenInfo.totalDays}天`;
-  document.getElementById("warmSubText").textContent = `每日听力累计 ${BASELINE_STREAKS.listeningTotalDays + extraListen}天 · 保温≠核心提分`;
+  document.getElementById("warmScoreText").textContent = `欧路 ${BASELINE_STREAKS.eudicDays + extraEudic}天 · 听力 ${BASELINE_STREAKS.listeningTotalDays + extraListen}天 · 金句 ${goldenInfo.totalDays}天`;
+  document.getElementById("warmSubText").textContent = `仅保温不断链 ≠ 核心提分`;
+
+  // 可视化目标距离仪表（仅由不可自欺硬指标驱动：A2 40% + 旧债清仓 25% + 真实输出次数 35%）
+  const realOutputs = diaries.length + speakRows.length + italkiLessons.filter((l) => l.status === "completed").length;
+  const stage1Pct = Math.min(
+    100,
+    Math.round((Math.min(12, a2Done) / 12) * 40 + (Math.min(12, murphyDebtDone) / 12) * 25 + (Math.min(30, realOutputs) / 30) * 35)
+  );
+  document.getElementById("stage1PctBadge").textContent = `Stage 1 (4.25→5.5) 推进 ${stage1Pct}%`;
+  document.getElementById("stage1MasterBar").style.width = `${Math.max(4, stage1Pct)}%`;
+  document.getElementById("stage1NodeSub").textContent = `主攻中 · 已完成 ${stage1Pct}%`;
+
+  // 迷你可视化进步曲线（近 12 次微日记语法错密，越低越稳；样本不足则回退口语/听写得分）
+  const errPts = diaries
+    .filter((d) => d.error_density != null && Number.isFinite(Number(d.error_density)))
+    .slice(0, 12)
+    .reverse()
+    .map((d) => Number(d.error_density));
+  const trendBox = document.getElementById("miniTrendSvg");
+  const trendMeta = document.getElementById("trendMiniMeta");
+  if (errPts.length >= 2) {
+    const maxV = Math.max(15, ...errPts);
+    const W = 220, H = 46, pad = 6;
+    const pts = errPts.map((v, i) => {
+      const x = pad + (i * (W - pad * 2)) / (errPts.length - 1);
+      const y = pad + (v / maxV) * (H - pad * 2);
+      return `${x.toFixed(1)},${(H - (H - y)).toFixed(1)}`;
+    }).join(" ");
+    const latest = errPts[errPts.length - 1];
+    trendMeta.textContent = `最新 ${latest} 错/百词`;
+    trendBox.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:46px;display:block"><polyline points="${pts}" fill="none" stroke="#16654e" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+  } else if (errPts.length === 1) {
+    trendMeta.textContent = `起点 ${errPts[0]} 错/百词`;
+    trendBox.textContent = `已记录第 1 篇微日记语法错密（${errPts[0]}/百词），第 2 篇起绘制下降曲线`;
+  } else if (speakRows.length) {
+    const b = speakRows[0].band_est;
+    trendMeta.textContent = `口语 Band ${b ?? "—"}`;
+    trendBox.textContent = `已记录 ${speakRows.length} 次口语输出，继续积累自动绘制进步曲线`;
+  }
+
+  // Andrea 真实约课状态卡片
+  const italkiEl = document.getElementById("nextItalkiText");
+  if (upcomingItalki) {
+    const isTodayClass = upcomingItalki.lesson_date === today;
+    italkiEl.innerHTML = `${isTodayClass ? `<span class="badge amber">今天</span> ` : ""}${esc(upcomingItalki.lesson_date)} ${esc(upcomingItalki.lesson_time || "")} · ${esc(upcomingItalki.prep_topic || "Andrea 1v1 课")}`;
+  } else {
+    const completedCnt = italkiLessons.filter((l) => l.status === "completed").length;
+    italkiEl.textContent = completedCnt
+      ? `已沉淀 ${completedCnt} 节 Andrea 课 · 下节课待预约`
+      : "当前未排期（随时点下方录入约课或贴历史课记录）";
+  }
 
   // Stage 2 自动解锁检测（A2 12 课全通 + 外部盲测 >= 5.5）
   const latestBlind = benchmarks.find((b) => b.kind === "ielts_blind");

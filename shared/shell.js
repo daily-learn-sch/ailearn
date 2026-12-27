@@ -1,9 +1,10 @@
-// 统一站点外壳：顶栏、移动端底栏、Supabase 单用户登录弹窗、t.js 兜底、版本自检与 PWA 注册
+// 统一站点外壳 v4.1：桌面单层顶栏 / 手机顶底零重复、显式专注舱胶囊、优雅体检卡片、PWA 下拉刷新、行为轨迹自动记点
 import { SITE_VERSION, resolveRoot, esc, getApiBase } from "./config.js";
 import { isSignedIn, getUserEmail, getAccessToken, signInWithPassword, signOut, onAuthChange } from "./auth.js";
 import { flushOfflineRecs } from "./audio-guard.js";
 import { getPreferredProvider, mountEngineSelect } from "./coach.js";
-import { mountFocusPodBar } from "./focus.js";
+import { mountFocusPodBar, startFocusBlock, stopFocusBlock } from "./focus.js";
+import { trackStudyEvent } from "./v4.js";
 
 let toastTimer = null;
 
@@ -29,11 +30,105 @@ function renderAuthPill() {
     const short = mail ? mail.split("@")[0].slice(0, 10) : "已登录";
     btn.className = "al-auth-pill signed";
     btn.innerHTML = `<span>●</span><span>${esc(short)}</span>`;
-    btn.title = `已登录 ${mail}，点击管理会话`;
+    btn.title = `已登录 ${mail}，点击管理会话与体检`;
   } else {
     btn.className = "al-auth-pill";
     btn.innerHTML = `<span>🔒</span><span>登录</span>`;
     btn.title = "登录个人账号以启用云端安全写入";
+  }
+}
+
+// 优雅可视化展示运维/体检/模型检测结果（彻底告别原始 JSON 倾倒！）
+function renderToolResultHtml(path, status, data) {
+  const row = (level, title, desc) => `
+    <div class="health-row ${level}">
+      <div style="min-width:0;flex:1">
+        <b>${level === "ok" ? "✅" : level === "warn" ? "⚠️" : "❌"} ${esc(title)}</b>
+        ${desc ? `<div class="muted" style="font-size:.76rem;margin-top:2px">${esc(desc)}</div>` : ""}
+      </div>
+    </div>`;
+
+  let cards = "";
+  if (path === "/api/ops/self-check" && data?.checks) {
+    const c = data.checks;
+    cards += row(c.r2?.ok ? "ok" : "bad", "Cloudflare R2 主通道", c.r2?.ok ? `正常 · 最新靶向听写 ${c.r2Drills?.latestDate || "已同步"}` : (c.r2?.error || "异常"));
+    cards += row(c.supabaseAdmin?.ok ? "ok" : "bad", "Supabase 云端数据库", c.supabaseAdmin?.ok ? `正常 · 最新阅读 ${c.supabaseAdmin.latestReadingDate || "—"} · 同步 ${c.supabaseAdmin.latestSyncDate || "—"}` : "连接异常");
+    cards += row(
+      c.eudicBridge?.ok ? "ok" : (c.eudicBridge?.configured ? "warn" : "bad"),
+      "欧路词典 OpenAPI 双向打通",
+      c.eudicBridge?.ok
+        ? `已连通「${c.eudicBridge.categoryName || "01_核心高频与实战词"}」（共 ${c.eudicBridge.totalCategories || 1} 个词本）`
+        : (c.eudicBridge?.error || "未配置 EUDIC_API_TOKEN")
+    );
+    cards += row(c.resend?.configured ? "ok" : "warn", "21:00 保底邮件告警", c.resend?.configured ? "Resend 已就绪" : "未配置");
+    cards += row(c.githubBackup?.ok ? "ok" : "warn", "GitHub 镜像备份（非阻塞）", c.githubBackup?.ok ? "双写正常" : "PAT 仅只读（不影响 R2 主通道每日正常更新）");
+  } else if (path === "/api/coach/test-providers" && data?.results) {
+    const names = { gemini: "Gemini 4 Neon", openai: "OpenAI GPT-6.3 Astra", openrouter: "OpenRouter Claude Fable 5.2", workersAi: "Workers AI (免费兜底)" };
+    for (const [k, v] of Object.entries(data.results)) {
+      cards += row(
+        v.ok ? "ok" : (v.configured ? "bad" : "warn"),
+        names[k] || k,
+        v.ok ? `${v.model || ""} · 响应 ${((v.latencyMs || 0) / 1000).toFixed(1)}s` : (v.configured ? (v.error || "调用失败").slice(0, 100) : "未配置密钥")
+      );
+    }
+  } else if (path === "/api/test-reminder") {
+    cards += row(data?.ok ? "ok" : "bad", "21:00 保底邮件测试", data?.ok ? "已触发检查/发送，请查收邮箱" : (data?.error || `HTTP ${status}`));
+  } else if (path === "/api/test-morning") {
+    cards += row(data?.ok ? "ok" : "bad", "今日靶向听写 & 阅读补跑", data?.ok ? `完成 (${data?.result?.reason || "ok"})` : (data?.error || `HTTP ${status}`));
+  } else {
+    cards += row(status >= 200 && status < 300 && data?.ok !== false ? "ok" : "bad", `接口返回 HTTP ${status}`, data?.message || data?.error || "执行完成");
+  }
+
+  return `${cards}<details style="margin-top:6px"><summary style="cursor:pointer;font-size:.75rem;color:var(--muted)">查看原始技术 JSON ▾</summary><pre style="margin:6px 0 0;padding:8px;border-radius:8px;background:var(--surface-soft);font-size:.72rem;overflow-x:auto;white-space:pre-wrap;word-break:break-word">${esc(JSON.stringify(data, null, 2))}</pre></details>`;
+}
+
+export function openFocusModal() {
+  let backdrop = document.getElementById("alFocusModal");
+  if (backdrop) backdrop.remove();
+  backdrop = document.createElement("div");
+  backdrop.id = "alFocusModal";
+  backdrop.className = "al-modal-backdrop";
+  const active = !!document.body.classList.contains("al-focus-active");
+  backdrop.innerHTML = `
+    <div class="al-modal">
+      <div class="card-head">
+        <h3>🎯 反分心专注舱</h3>
+        <button class="btn sm secondary" id="alFmClose" type="button">关闭</button>
+      </div>
+      <p class="muted" style="margin:4px 0 12px;font-size:.84rem;line-height:1.55">
+        开启后顶部显示倒计时、实时专注率与切后台分心抓取（离开超过 5 秒自动暂停计时，绝不虚记时长），随时可切换「免打扰」柔化多余按钮。
+      </p>
+      <div class="grid-3" style="margin-bottom:10px">
+        <button type="button" class="btn sm secondary full" data-fmin="15">🛡️ 15m 保底</button>
+        <button type="button" class="btn sm full" data-fmin="20">🎯 20m 原子块</button>
+        <button type="button" class="btn sm secondary full" data-fmin="25">🚀 25m 深潜</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:.83rem;color:var(--ink-2);margin-bottom:12px;cursor:pointer">
+        <input type="checkbox" id="alFmZen">
+        <span>同时开启免打扰柔化（仍保留登录与返回按钮可点击）</span>
+      </label>
+      ${active ? `<button type="button" class="btn danger sm full" id="alFmStop">⏹ 停止当前专注舱</button>` : ""}
+    </div>`;
+  document.body.appendChild(backdrop);
+  backdrop.querySelector("#alFmClose").onclick = () => backdrop.remove();
+  backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
+  backdrop.querySelectorAll("[data-fmin]").forEach((b) => {
+    b.onclick = () => {
+      const min = Number(b.dataset.fmin) || 20;
+      const zen = !!backdrop.querySelector("#alFmZen").checked;
+      startFocusBlock({ id: `manual_${min}m`, title: `${min} 分钟深度专注`, minutes: min, zen });
+      trackStudyEvent("focus_start", { minutes: min, zen });
+      backdrop.remove();
+      showToast(`🎯 已开启 ${min} 分钟专注舱，切后台会自动抓分心！`);
+    };
+  });
+  const stopBtn = backdrop.querySelector("#alFmStop");
+  if (stopBtn) {
+    stopBtn.onclick = () => {
+      stopFocusBlock({ completed: false });
+      backdrop.remove();
+      showToast("已关闭专注舱");
+    };
   }
 }
 
@@ -48,13 +143,13 @@ export function openAuthModal(reason = "") {
     backdrop.innerHTML = `
       <div class="al-modal">
         <div class="card-head">
-          <h3>🔐 个人云端会话</h3>
+          <h3>🔐 个人云端会话与体检</h3>
           <button class="btn sm secondary" id="alAuthClose" type="button">关闭</button>
         </div>
-        <p class="muted" style="margin:6px 0 12px">当前已登录：<b>${esc(getUserEmail())}</b><br>会话自动续期，所有听写、阅读、跟读和错词进度均通过 RLS 安全同步。</p>
+        <p class="muted" style="margin:6px 0 12px">当前已登录：<b>${esc(getUserEmail())}</b><br>会话自动续期，所有微日记、听写、阅读、口语与欧路词本均安全同步。</p>
         <div style="border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <span style="font-size:.84rem;font-weight:700">⚙️ AI 教练引擎与工具箱</span>
+            <span style="font-size:.84rem;font-weight:700">⚙️ 默认 AI 教练引擎</span>
             <span id="alModalEngineSlot"></span>
           </div>
           <div class="grid-2">
@@ -65,10 +160,9 @@ export function openAuthModal(reason = "") {
             <button class="btn sm secondary full" id="alTestMorningBtn" type="button">⚡ 手动补跑今日靶向听写</button>
             <button class="btn sm ghost full" id="alSelfCheckBtn" type="button">🩺 系统与欧路体检</button>
           </div>
-          <div id="alToolResult" class="muted" style="margin-top:8px;font-size:.8rem;line-height:1.55;word-break:break-word"></div>
+          <div id="alToolResult" style="margin-top:10px"></div>
           <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:.78rem;color:var(--ink-2);line-height:1.55">
-            🔗 <b>欧路 OpenAPI 双向打通</b>：如体检提示未配 Token，在自己 Mac 终端跑 <code>wrangler secret put EUDIC_API_TOKEN</code> 贴入个人授权即可。<br>
-            📱 <b>装成 iPhone 桌面 App</b>：Safari 打开本站 → 点 <b>分享</b> → <b>添加到主屏幕</b>，全屏独立运行且自动秒更。
+            📱 <b>iPhone 桌面 App</b>：Safari 打开本站 → 点 <b>分享</b> → <b>添加到主屏幕</b>，支持顶部下拉刷新且自动秒更。
           </div>
         </div>
         <div class="btn-row">
@@ -80,14 +174,14 @@ export function openAuthModal(reason = "") {
     backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
 
     mountEngineSelect(backdrop.querySelector("#alModalEngineSlot"), {
-      onChange: (p) => showToast(`已切换默认 AI 引擎：${p}`)
+      onChange: (p) => showToast(`已切换全局默认 AI 引擎：${p}`)
     });
 
     async function callWorkerTool(path, btn, label, bodyObj = null) {
       const out = backdrop.querySelector("#alToolResult");
       btn.disabled = true;
-      btn.textContent = "执行中…";
-      out.textContent = `正在调用 ${path}，请稍候…`;
+      btn.textContent = "检测中…";
+      out.innerHTML = `<div class="health-row">⏳ 正在执行 ${esc(label)}，请稍候…</div>`;
       try {
         const token = await getAccessToken();
         const resp = await fetch(`${getApiBase()}${path}`, {
@@ -99,10 +193,10 @@ export function openAuthModal(reason = "") {
           body: bodyObj ? JSON.stringify(bodyObj) : undefined
         });
         const data = await resp.json().catch(() => ({}));
-        out.textContent = `HTTP ${resp.status}: ${JSON.stringify(data)}`;
+        out.innerHTML = renderToolResultHtml(path, resp.status, data);
         if (resp.ok && data.ok) showToast(`✅ ${label}完成`);
       } catch (e) {
-        out.textContent = `调用失败：${e.message || e}`;
+        out.innerHTML = `<div class="health-row bad">❌ 调用失败：${esc(e.message || String(e))}</div>`;
       } finally {
         btn.disabled = false;
         btn.textContent = label;
@@ -219,13 +313,75 @@ function registerPwa() {
   }
 }
 
+// iPhone / PWA 原生手感下拉刷新（standalone 模式无 Safari 地址栏时尤为好用）
+function mountPullToRefresh() {
+  if (!("ontouchstart" in window)) return;
+  const bar = document.createElement("div");
+  bar.className = "al-ptr-bar";
+  bar.textContent = "↓ 下拉刷新云端数据";
+  document.body.appendChild(bar);
+
+  let startY = 0;
+  let pulling = false;
+  let ready = false;
+
+  window.addEventListener("touchstart", (e) => {
+    if (window.scrollY > 4) return;
+    if (e.target && e.target.closest && e.target.closest("textarea, input, select, .al-modal-backdrop")) return;
+    if (e.touches.length !== 1) return;
+    startY = e.touches[0].clientY;
+    pulling = true;
+    ready = false;
+  }, { passive: true });
+
+  window.addEventListener("touchmove", (e) => {
+    if (!pulling) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy <= 10 || window.scrollY > 4) {
+      bar.classList.remove("visible");
+      bar.style.transform = "translate(-50%, -100%)";
+      ready = false;
+      return;
+    }
+    const capped = Math.min(82, dy * 0.65);
+    bar.classList.add("visible");
+    bar.style.transform = `translate(-50%, ${Math.round(capped - 22)}px)`;
+    ready = dy >= 72;
+    bar.textContent = ready ? "↑ 松手立即刷新最新数据" : "↓ 下拉刷新云端数据";
+  }, { passive: true });
+
+  window.addEventListener("touchend", () => {
+    if (!pulling) return;
+    pulling = false;
+    if (ready) {
+      bar.textContent = "🔄 正在同步最新数据…";
+      setTimeout(() => location.reload(), 180);
+    } else {
+      bar.classList.remove("visible");
+      bar.style.transform = "translate(-50%, -100%)";
+    }
+    ready = false;
+  }, { passive: true });
+}
+
 export function mountShell({ active = "today", subtitle = "" } = {}) {
-  const navItems = [
+  const mobileBottomItems = [
     { key: "today", icon: "🎯", label: "今日", href: resolveRoot("") },
     { key: "listening", icon: "🎧", label: "听力", href: resolveRoot("listening/index.html") },
     { key: "diary", icon: "📝", label: "日记", href: resolveRoot("diary/index.html") },
     { key: "speaking", icon: "🎙️", label: "口语", href: resolveRoot("speaking/index.html") },
     { key: "reading", icon: "📖", label: "阅读", href: resolveRoot("reading/reading.html") }
+  ];
+
+  const desktopAllItems = [
+    { key: "today", label: "今日", href: resolveRoot("") },
+    { key: "listening", label: "听力", href: resolveRoot("listening/index.html") },
+    { key: "diary", label: "日记", href: resolveRoot("diary/index.html") },
+    { key: "speaking", label: "口语", href: resolveRoot("speaking/index.html") },
+    { key: "reading", label: "阅读", href: resolveRoot("reading/reading.html") },
+    { key: "grammar", label: "语法", href: resolveRoot("grammar/index.html") },
+    { key: "review", label: "错词", href: resolveRoot("review/index.html") },
+    { key: "stats", label: "战报", href: resolveRoot("english/index.html") }
   ];
 
   const topbar = document.createElement("header");
@@ -236,11 +392,16 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
         <span class="al-brand-dot">✦</span>
         <span>AI Learn${subtitle ? `<span class="al-brand-sub"> · ${esc(subtitle)}</span>` : ""}</span>
       </a>
+      <nav class="al-desktop-nav" aria-label="桌面主导航">
+        ${desktopAllItems
+          .map((it) => `<a class="al-top-link${active === it.key ? " active" : ""}" href="${it.href}">${it.label}</a>`)
+          .join("")}
+      </nav>
       <div class="al-top-right">
-        <a class="al-top-link hide-xs${active === "today" ? " active" : ""}" href="${resolveRoot("")}">今日</a>
-        <a class="al-top-link${active === "review" ? " active" : ""}" href="${resolveRoot("review/index.html")}">错词</a>
-        <a class="al-top-link${active === "grammar" ? " active" : ""}" href="${resolveRoot("grammar/index.html")}">语法</a>
-        <a class="al-top-link${active === "stats" ? " active" : ""}" href="${resolveRoot("english/index.html")}">战报</a>
+        <a class="al-top-link al-mobile-only-nav${active === "grammar" ? " active" : ""}" href="${resolveRoot("grammar/index.html")}">语法</a>
+        <a class="al-top-link al-mobile-only-nav${active === "review" ? " active" : ""}" href="${resolveRoot("review/index.html")}">错词</a>
+        <a class="al-top-link al-mobile-only-nav${active === "stats" ? " active" : ""}" href="${resolveRoot("english/index.html")}">战报</a>
+        <button class="al-focus-pill" id="alFocusTrigger" type="button" title="一键开启反分心专注舱">🎯<span class="al-brand-sub"> 专注</span></button>
         <button class="al-auth-pill" id="alAuthPill" type="button">🔒 登录</button>
       </div>
     </div>`;
@@ -248,10 +409,10 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
 
   const bottom = document.createElement("nav");
   bottom.className = "al-bottom-nav";
-  bottom.setAttribute("aria-label", "主导航");
+  bottom.setAttribute("aria-label", "移动端主导航");
   bottom.innerHTML = `
     <div class="al-bottom-nav-inner">
-      ${navItems
+      ${mobileBottomItems
         .map(
           (it) => `<a class="al-tab${active === it.key ? " active" : ""}" href="${it.href}">
             <span class="ico" aria-hidden="true">${it.icon}</span>
@@ -265,6 +426,7 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   renderAuthPill();
   onAuthChange(renderAuthPill);
   document.getElementById("alAuthPill").onclick = () => openAuthModal();
+  document.getElementById("alFocusTrigger").onclick = () => openFocusModal();
 
   let prompted = false;
   window.addEventListener("ailearn:auth-required", () => {
@@ -277,8 +439,11 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   checkVersion();
   registerPwa();
   mountFocusPodBar();
+  mountPullToRefresh();
 
-  // 切回前台时顺手补传断网暂存的录音
+  // 轻量记录高信号页面进入（仅登录且每页每次打开记 1 次，用于周报分析早晚开练时段习惯）
+  trackStudyEvent("page_view", { page: active });
+
   flushOfflineRecs().then((n) => {
     if (n > 0) showToast(`☁️ 已自动补传 ${n} 条离线跟读录音`);
   });

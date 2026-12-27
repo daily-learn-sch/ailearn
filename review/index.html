@@ -335,10 +335,10 @@ async function renderCard() {
   if (pushCardBtn) {
     pushCardBtn.onclick = async () => {
       pushCardBtn.disabled = true;
-      const r = await pushToEudic([card.term]);
+      const r = await pushToEudic([{ word: card.term, context_line: card.context_en || "", star: 3 }], EUDIC_CORE_BOOK_NAME, card.context_en || "");
       if (r.ok) {
-        pushCardBtn.textContent = "✅ 已推欧路";
-        showToast(`✅ 「${card.term}」已推送至欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
+        pushCardBtn.textContent = "✅ 已带例句推欧路";
+        showToast(`✅ 「${card.term}」已带原句推送至欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
       } else {
         pushCardBtn.disabled = false;
         showToast(r.message || r.error || "推送失败", 3800);

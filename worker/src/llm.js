@@ -394,6 +394,52 @@ export async function callLlm(env, {
   throw new Error(`All AI providers failed: ${errors.join(" | ")}`);
 }
 
+// v4.1 双旗舰交叉严审：并行调用两家不同顶级模型（如 Gemini Neon + OpenRouter Claude Fable / OpenAI Astra），避免单模型打分偏松或偏严
+export async function callDualLlm(env, opts = {}) {
+  const cfg = getProviderConfig(env);
+  const all = ["gemini", "openrouter", "openai", "workersAi"].filter((p) => cfg[p]?.enabled);
+  if (all.length < 2) {
+    const single = await callLlm(env, opts);
+    return { primary: single, secondary: null };
+  }
+  const preferred = String(opts.preferredProvider || env.DEFAULT_AI_PROVIDER || "gemini").trim();
+  const p1 = all.includes(preferred) ? preferred : all[0];
+  const p2 = all.find((p) => p !== p1 && p !== "workersAi") || all.find((p) => p !== p1);
+
+  const finalMessages = opts.messages
+    ? opts.messages
+    : [
+        ...(opts.system ? [{ role: "system", content: opts.system }] : []),
+        { role: "user", content: opts.user || "" }
+      ];
+  const deepThinking = String(env.GEMINI_THINKING_LEVEL || "XHIGH").toUpperCase();
+  const fastThinking = String(env.GEMINI_FAST_THINKING_LEVEL || "LOW").toUpperCase();
+  const thinkingLevel = opts.tier === "fast" ? fastThinking : deepThinking;
+  const runOpts = {
+    messages: finalMessages,
+    jsonMode: !!opts.jsonMode,
+    maxTokens: opts.maxTokens || 1600,
+    temperature: opts.temperature ?? 0.45,
+    thinkingLevel,
+    openaiEffort: opts.tier === "fast" ? "low" : "medium",
+    timeoutMs: opts.timeoutMs || 85000
+  };
+
+  const [r1, r2] = await Promise.allSettled([
+    tryProvider(env, p1, runOpts),
+    tryProvider(env, p2, runOpts)
+  ]);
+
+  if (r1.status === "fulfilled" && r2.status === "fulfilled") {
+    return { primary: r1.value, secondary: r2.value };
+  }
+  if (r1.status === "fulfilled") return { primary: r1.value, secondary: null };
+  if (r2.status === "fulfilled") return { primary: r2.value, secondary: null };
+  // 两者都失败时回落标准容灾链路
+  const fallback = await callLlm(env, opts);
+  return { primary: fallback, secondary: null };
+}
+
 export async function probeAllProviders(env) {
   const cfg = getProviderConfig(env);
   const providers = ["gemini", "openai", "openrouter", "workersAi"];

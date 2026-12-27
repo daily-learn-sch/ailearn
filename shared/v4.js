@@ -16,20 +16,41 @@ export const BASELINE_STREAKS = {
 
 export const EUDIC_CORE_BOOK_NAME = "01_核心高频与实战词";
 
-// ---------- 2. 外教 Andrea A2 听力 12 课官方直达清单（test-english.com） ----------
+export const STAGE1_NORTH_STAR = {
+  badge: "🎯 现阶段唯一目标（90 天 Stage 1）",
+  text: "从 IELTS 4.25 → 5.5：清空外教 A2 12 课 · 每日微日记/开口激活 8,490 词 · 语法错密减半。凡不直接服务此目标的折腾，一律靠边。"
+};
+
+// ---------- 2. 外教 Andrea A2 听力 12 课官方直达清单 + 原对话核心事实要点（供口语复述 AI 核验听懂准确度！） ----------
 export const A2_LISTENING_LESSONS = [
-  { key: "a2_01", num: 1, title: "Shopping for clothes", title_cn: "买衣服对话", url: "https://test-english.com/listening/a2/shopping-for-clothes-a2-english-listening-test/", retell_en: "Summarize what happened in the 'Shopping for clothes' listening lesson in 45-60 seconds, and mention how you usually shop for clothes." },
-  { key: "a2_02", num: 2, title: "New Year's resolutions (Be going to)", title_cn: "新年计划（be going to）", url: "https://test-english.com/listening/a2/new-years-resolutions-a2-english-listening-test/", retell_en: "Retell the New Year's resolutions mentioned in the audio, then share 2 real plans you are going to follow this year." },
-  { key: "a2_03", num: 3, title: "Talking about films", title_cn: "聊电影与观后感", url: "https://test-english.com/listening/a2/talking-about-films-a2-english-listening-test/", retell_en: "Summarize the films discussed in the audio, and briefly describe one movie or show you watched recently." },
-  { key: "a2_04", num: 4, title: "Future plans", title_cn: "未来打算与安排", url: "https://test-english.com/listening/a2/future-plans-a2-english-listening-test/", retell_en: "Retell the speakers' future plans from the lesson, and share your own plan for the next few months." },
-  { key: "a2_05", num: 5, title: "If I were a millionaire (Second conditional)", title_cn: "如果我是百万富翁（虚拟条件）", url: "https://test-english.com/listening/a2/if-i-was-a-millionaire-second-conditional-a2-english-listening-test/", retell_en: "Summarize what the speakers would do if they were millionaires, and answer what you would do with two clear 'If I had..., I would...' sentences." },
-  { key: "a2_06", num: 6, title: "The city where I live", title_cn: "我居住的城市", url: "https://test-english.com/listening/a2/the-city-where-i-live-a2-english-listening-test/", retell_en: "Retell what the speaker said about their city, then describe one thing you like and one thing you dislike about your city." },
-  { key: "a2_07", num: 7, title: "My friends", title_cn: "描述朋友性格与相处", url: "https://test-english.com/listening/a2/my-friends-a2-english-listening-test/", retell_en: "Summarize how the speaker described their friends, and describe one close friend or teammate of yours." },
-  { key: "a2_08", num: 8, title: "What were you doing at the time of the murder?", title_cn: "案发时你在做什么（过去进行时）", url: "https://test-english.com/listening/a2/what-were-you-doing-at-the-time-of-the-murder-past-tenses-a2-english-listening-test/", retell_en: "Retell the mystery story using past simple and past continuous ('was doing... when...')." },
-  { key: "a2_09", num: 9, title: "Summer job interview", title_cn: "暑期工作面试对话", url: "https://test-english.com/listening/a2/summer-job-interview-a2-english-listening-test/", retell_en: "Summarize the job interview questions and answers from the lesson, and add one strength you bring to your work." },
-  { key: "a2_10", num: 10, title: "Life changes", title_cn: "人生转折与变化", url: "https://test-english.com/listening/a2/life-changes-a2-english-listening-test/", retell_en: "Retell the life changes mentioned in the audio, then share one big change happening in your life right now." },
-  { key: "a2_11", num: 11, title: "My studies", title_cn: "谈论学习与成长", url: "https://test-english.com/listening/a2/my-studies-a2-english-listening-test/", retell_en: "Summarize the speaker's study experience, and explain in 3-4 clear sentences how you are studying English now." },
-  { key: "a2_12", num: 12, title: "Learning a new job", title_cn: "入职适应新工作", url: "https://test-english.com/listening/a2/learning-a-new-job-a2-english-listening-test/", retell_en: "Retell the challenges of learning a new job from the lesson, and mention one skill you want to improve for remote work." }
+  { key: "a2_01", num: 1, title: "Shopping for clothes", title_cn: "买衣服对话", url: "https://test-english.com/listening/a2/shopping-for-clothes-a2-english-listening-test/", retell_en: "Summarize what happened in the 'Shopping for clothes' listening lesson in 45-60 seconds, and mention how you usually shop for clothes.", key_facts_en: "Setting: a clothing store conversation between a shop assistant and a customer looking for clothes/a jacket. Key details to check: who the speakers are (customer vs shop assistant), what item/size/color they discuss, whether the customer tries it on, the price/payment method, and whether the learner ALSO added 1-2 sentences about their own shopping habit." },
+  { key: "a2_02", num: 2, title: "New Year's resolutions (Be going to)", title_cn: "新年计划（be going to）", url: "https://test-english.com/listening/a2/new-years-resolutions-a2-english-listening-test/", retell_en: "Retell the New Year's resolutions mentioned in the audio, then share 2 real plans you are going to follow this year.", key_facts_en: "Topic: speakers sharing their New Year's resolutions using 'be going to' (health/exercise, study/work habits, lifestyle changes). Check accurate use of 'be going to' and whether the learner included 2 personal resolutions." },
+  { key: "a2_03", num: 3, title: "Talking about films", title_cn: "聊电影与观后感", url: "https://test-english.com/listening/a2/talking-about-films-a2-english-listening-test/", retell_en: "Summarize the films discussed in the audio, and briefly describe one movie or show you watched recently.", key_facts_en: "Topic: speakers comparing genres, plot, acting, and whether they recommend specific films. Check past simple for describing a film watched recently and clear adjectives of opinion." },
+  { key: "a2_04", num: 4, title: "Future plans", title_cn: "未来打算与安排", url: "https://test-english.com/listening/a2/future-plans-a2-english-listening-test/", retell_en: "Retell the speakers' future plans from the lesson, and share your own plan for the next few months.", key_facts_en: "Topic: people describing upcoming travel, work, study, or personal arrangements using 'going to' and present continuous for fixed arrangements. Check distinction between fixed arrangements and general intentions." },
+  { key: "a2_05", num: 5, title: "If I were a millionaire (Second conditional)", title_cn: "如果我是百万富翁（虚拟条件）", url: "https://test-english.com/listening/a2/if-i-was-a-millionaire-second-conditional-a2-english-listening-test/", retell_en: "Summarize what the speakers would do if they were millionaires, and answer what you would do with two clear 'If I had..., I would...' sentences.", key_facts_en: "Topic: hypothetical wishes if the speakers won/had a million dollars (buying a house, traveling, helping family, quitting or changing jobs). Strictly verify second conditional form: If + past simple, ... would + base verb." },
+  { key: "a2_06", num: 6, title: "The city where I live", title_cn: "我居住的城市", url: "https://test-english.com/listening/a2/the-city-where-i-live-a2-english-listening-test/", retell_en: "Retell what the speaker said about their city, then describe one thing you like and one thing you dislike about your city.", key_facts_en: "Topic: pros and cons of living in a city (transport, parks/environment, cost of living, traffic/crowds, things to do). Verify balanced contrast (one like + one dislike)." },
+  { key: "a2_07", num: 7, title: "My friends", title_cn: "描述朋友性格与相处", url: "https://test-english.com/listening/a2/my-friends-a2-english-listening-test/", retell_en: "Summarize how the speaker described their friends, and describe one close friend or teammate of yours.", key_facts_en: "Topic: personality adjectives, how friends met, shared hobbies, and why they get along. Check 3rd-person singular -s accuracy when describing a friend!" },
+  { key: "a2_08", num: 8, title: "What were you doing at the time of the murder?", title_cn: "案发时你在做什么（过去进行时）", url: "https://test-english.com/listening/a2/what-were-you-doing-at-the-time-of-the-murder-past-tenses-a2-english-listening-test/", retell_en: "Retell the mystery story using past simple and past continuous ('was doing... when...').", key_facts_en: "Topic: detective questioning suspects about their alibis at the time of a crime. Strictly check past continuous (was/were doing) for background actions vs past simple for sudden events." },
+  { key: "a2_09", num: 9, title: "Summer job interview", title_cn: "暑期工作面试对话", url: "https://test-english.com/listening/a2/summer-job-interview-a2-english-listening-test/", retell_en: "Summarize the job interview questions and answers from the lesson, and add one strength you bring to your work.", key_facts_en: "Topic: interviewer asking a candidate about past experience, availability, languages/skills, and strengths for a summer job. Check past simple for experience and clear statement of one personal work strength." },
+  { key: "a2_10", num: 10, title: "Life changes", title_cn: "人生转折与变化", url: "https://test-english.com/listening/a2/life-changes-a2-english-listening-test/", retell_en: "Retell the life changes mentioned in the audio, then share one big change happening in your life right now.", key_facts_en: "Topic: people describing major transitions (moving city, career switch, family changes, lifestyle shift) comparing 'used to' with current life. Check present continuous / present perfect for ongoing life changes." },
+  { key: "a2_11", num: 11, title: "My studies", title_cn: "谈论学习与成长", url: "https://test-english.com/listening/a2/my-studies-a2-english-listening-test/", retell_en: "Summarize the speaker's study experience, and explain in 3-4 clear sentences how you are studying English now.", key_facts_en: "Topic: subjects studied, favorite/hardest parts, study routine, and future goals. Verify accurate tense switching between past study and current English routine." },
+  { key: "a2_12", num: 12, title: "Learning a new job", title_cn: "入职适应新工作", url: "https://test-english.com/listening/a2/learning-a-new-job-a2-english-listening-test/", retell_en: "Retell the challenges of learning a new job from the lesson, and mention one skill you want to improve for remote work.", key_facts_en: "Topic: onboarding challenges, coworkers helping out, mistakes made at the start, and growing confidence. Check clear mention of one skill for remote engineering work." }
+];
+
+// ---------- 2.5 Murphy 蓝皮书 Units 1–43 旧债重灾 12 单元快测销账清单（来自真实红笔扫描记录） ----------
+export const MURPHY_DEBT_12_UNITS = [
+  { unit: 3, redCount: 12, group: "时态重灾", title: "Present continuous vs present simple 1", mistakes: "进行时(暂时/此刻) vs 一般现在时(习惯/永久) 混用；三单漏 -s (phones / starts / stays)" },
+  { unit: 5, redCount: 14, group: "时态重灾", title: "Past simple (一般过去时)", mistakes: "不规则过去式 took/slept/fell/threw/caught/spent/flew；did 疑问句后忘还原动词原形" },
+  { unit: 10, redCount: 11, group: "完成时重灾", title: "have been doing vs have done", mistakes: "10/17 测验 5 题错 4 题：多久用 been doing，多少/结果用 done；状态动词只用 have done" },
+  { unit: 13, redCount: 9, group: "待复习旧债", title: "Present perfect and past 1", mistakes: "有明确过去时间(yesterday/ago/when)必须用过去式，不能用 have done" },
+  { unit: 14, redCount: 10, group: "待复习旧债", title: "Present perfect and past 2", mistakes: "unfinished time(today/this week) vs finished time(last week/in 2020) 判断" },
+  { unit: 17, redCount: 10, group: "待复习旧债", title: "have and have got", mistakes: "否定与疑问结构混淆（don't have vs haven't got；have breakfast 不能用 have got）" },
+  { unit: 19, redCount: 10, group: "待复习旧债", title: "Present tenses for the future", mistakes: "已排定日程用进行时(I'm meeting...)，时刻表/日程表用一般现在时(The train leaves...)" },
+  { unit: 24, redCount: 8, group: "待复习旧债", title: "will be doing and will have done", mistakes: "将来某时刻正在做 vs 将来某时刻前已完成（雅思写作与工作排期常用）" },
+  { unit: 31, redCount: 8, group: "待复习旧债", title: "have to and must", mistakes: "don't have to(不必) vs mustn't(禁止) 极易混淆；过去时只能用 had to" },
+  { unit: 39, redCount: 10, group: "虚拟重灾", title: "if I knew... I wish I knew...", mistakes: "与现在事实相反虚拟，if 从句与 wish 后都要退回一般过去时" },
+  { unit: 40, redCount: 10, group: "虚拟重灾", title: "if I had known... I wish I had known...", mistakes: "与过去事实相反虚拟，退回 had + 过去分词；主句 would have done" },
+  { unit: 43, redCount: 12, group: "被动重灾", title: "Passive 2 (be done / been done / being done)", mistakes: "被动语态各时态助动词漏掉或过去分词写错（is being built / has been cleaned）" }
 ];
 
 // ---------- 3. Murphy 蓝皮书（English Grammar in Use）Units 1-43 已完，Unit 44+ 雅思高价值顺序 ----------
@@ -95,6 +116,8 @@ const LS_CURR = "ailearn_v4_curriculum_v1";
 const LS_DIARY = "ailearn_v4_diary_v1";
 const LS_CAPSULES = "ailearn_v4_capsules_v1";
 const LS_BENCH = "ailearn_v4_benchmarks_v1";
+const LS_ITALKI = "ailearn_v41_italki_v1";
+const LS_EVENTS = "ailearn_v41_events_v1";
 
 const missingTables = new Set();
 
@@ -325,11 +348,123 @@ export async function saveExternalBenchmark(row) {
   return { ok: true, synced: false };
 }
 
-// ---------- 6. 欧路 OpenAPI 前端安全客户端 ----------
-export async function pushToEudic(words, categoryName = EUDIC_CORE_BOOK_NAME) {
-  const list = Array.isArray(words) ? words : [words];
-  const clean = list.map((w) => String(w || "").trim()).filter(Boolean);
-  if (!clean.length) return { ok: false, message: "没有可推送的词汇" };
+// ---------- 5.5 Andrea 外教约课计划与课后复盘 CRUD ----------
+export async function loadItalkiLessons(limit = 25) {
+  const local = readLs(LS_ITALKI, []);
+  if (isSignedIn() && !missingTables.has("italki_lessons")) {
+    try {
+      const rows = await sbGet("italki_lessons", `select=*&order=lesson_date.desc,created_at.desc&limit=${limit}`);
+      if (Array.isArray(rows)) {
+        writeLs(LS_ITALKI, rows);
+        return rows;
+      }
+    } catch (err) {
+      if (isMissingTableError(err)) missingTables.add("italki_lessons");
+    }
+  }
+  return Array.isArray(local) ? local : [];
+}
+
+export async function saveItalkiLesson(row) {
+  const payload = {
+    lesson_date: row.lesson_date || shanghaiToday(),
+    lesson_time: String(row.lesson_time || "20:00").trim(),
+    teacher: String(row.teacher || "Andrea").trim(),
+    status: row.status || "scheduled",
+    prep_topic: String(row.prep_topic || "").trim(),
+    prep_a2_num: row.prep_a2_num ? Number(row.prep_a2_num) : null,
+    lesson_url: String(row.lesson_url || "").trim(),
+    teacher_summary: String(row.teacher_summary || "").trim(),
+    corrections_json: Array.isArray(row.corrections_json) ? row.corrections_json : [],
+    extracted_words: Array.isArray(row.extracted_words) ? row.extracted_words : [],
+    my_notes: String(row.my_notes || "").trim(),
+    updated_at: new Date().toISOString()
+  };
+  const list = readLs(LS_ITALKI, []);
+  const localItem = { id: row.id || `local-${Date.now()}`, ...payload };
+  const nextList = [localItem, ...list.filter((x) => x.id !== localItem.id)].sort((a, b) =>
+    String(b.lesson_date || "").localeCompare(String(a.lesson_date || ""))
+  );
+  writeLs(LS_ITALKI, nextList);
+
+  if (isSignedIn() && !missingTables.has("italki_lessons")) {
+    try {
+      if (row.id && Number.isFinite(Number(row.id))) {
+        const { sbPatch } = await import("./supabase.js");
+        const r = await sbPatch("italki_lessons", `id=eq.${Number(row.id)}`, payload, { returnRows: true });
+        return { ok: true, synced: true, row: (Array.isArray(r) && r[0]) || localItem };
+      } else {
+        const r = await sbPost("italki_lessons", payload, { prefer: "return=representation" });
+        const saved = (Array.isArray(r) && r[0]) || localItem;
+        writeLs(LS_ITALKI, [saved, ...list.filter((x) => x.id !== localItem.id && x.id !== saved.id)]);
+        return { ok: true, synced: true, row: saved };
+      }
+    } catch (err) {
+      if (isMissingTableError(err)) missingTables.add("italki_lessons");
+    }
+  }
+  return { ok: true, synced: false, row: localItem };
+}
+
+// ---------- 5.6 轻量高信号学习行为轨迹记录（只记开练时段、开始/完成，供周报习惯建议） ----------
+export function shanghaiHourNow() {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date())) || 0;
+}
+
+export async function trackStudyEvent(eventType, meta = {}, durationSec = 0) {
+  const today = shanghaiToday();
+  const hour = shanghaiHourNow();
+  const page = meta?.page || location.pathname.replace(/^\/|\/$/g, "") || "today";
+  const ev = {
+    event_date: today,
+    hour_cst: hour,
+    page: String(page).slice(0, 40),
+    event_type: String(eventType || "page_view").slice(0, 40),
+    duration_sec: Math.max(0, Math.round(Number(durationSec) || 0)),
+    meta: meta || {}
+  };
+  try {
+    const list = readLs(LS_EVENTS, []);
+    list.unshift({ ...ev, at: new Date().toISOString() });
+    writeLs(LS_EVENTS, list.slice(0, 200));
+  } catch {}
+  if (!isSignedIn() || missingTables.has("study_events")) return;
+  try {
+    await sbPost("study_events", ev);
+  } catch (err) {
+    if (isMissingTableError(err)) missingTables.add("study_events");
+  }
+}
+
+export async function loadStudyEvents(days = 14) {
+  const local = readLs(LS_EVENTS, []);
+  const since = addDays(shanghaiToday(), -(days - 1));
+  if (isSignedIn() && !missingTables.has("study_events")) {
+    try {
+      const rows = await sbGet("study_events", `event_date=gte.${since}&order=created_at.desc&limit=300`);
+      if (Array.isArray(rows)) {
+        writeLs(LS_EVENTS, rows);
+        return rows;
+      }
+    } catch (err) {
+      if (isMissingTableError(err)) missingTables.add("study_events");
+    }
+  }
+  return Array.isArray(local) ? local.filter((e) => !e.event_date || e.event_date >= since) : [];
+}
+
+// ---------- 6. 欧路 OpenAPI 前端安全客户端（v4.1 支持携带真实语境例句 context_line 与星级！） ----------
+export async function pushToEudic(words, categoryName = EUDIC_CORE_BOOK_NAME, contextLine = "") {
+  const arr = Array.isArray(words) ? words : [words];
+  const items = arr
+    .map((w) => {
+      if (typeof w === "object" && w && w.word) {
+        return { word: String(w.word).trim(), context_line: String(w.context_line || contextLine || "").trim(), star: w.star || 3 };
+      }
+      return { word: String(w || "").trim(), context_line: String(contextLine || "").trim(), star: 3 };
+    })
+    .filter((x) => x.word);
+  if (!items.length) return { ok: false, message: "没有可推送的词汇" };
   if (!isSignedIn()) {
     window.dispatchEvent(new CustomEvent("ailearn:auth-required"));
     return { ok: false, message: "请先登录个人账号" };
@@ -338,7 +473,12 @@ export async function pushToEudic(words, categoryName = EUDIC_CORE_BOOK_NAME) {
   const resp = await fetch(`${getApiBase()}/api/eudic/push`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ words: clean, category_name: categoryName })
+    body: JSON.stringify({
+      items,
+      words: items.map((x) => x.word),
+      context_line: String(contextLine || "").trim(),
+      category_name: categoryName
+    })
   });
   return resp.json().catch(() => ({ ok: false, message: `HTTP ${resp.status}` }));
 }
@@ -369,7 +509,8 @@ export function buildTodayIronSchedule({
   today = shanghaiToday(),
   mode = "iron", // 'fallback' | 'iron' | 'deep'
   currMap = {},
-  status = {} // { a2DoneToday, epDoneToday, drillDoneToday, readDoneToday, speakDoneToday, diaryDoneToday, murphyDoneToday, italkiDoneToday, reviewDoneToday }
+  status = {}, // { a2DoneToday, epDoneToday, drillDoneToday, readDoneToday, speakDoneToday, diaryDoneToday, murphyDoneToday, italkiDoneToday, reviewDoneToday }
+  upcomingItalki = null
 } = {}) {
   const wd = weekdayMon0(today); // 0=Mon ... 6=Sun
   const nextA2 = getNextTodoA2(currMap);
@@ -378,8 +519,10 @@ export function buildTodayIronSchedule({
     source: `外教 A2 第 ${nextA2.num} 课`,
     title: `${nextA2.title} (${nextA2.title_cn})`,
     prompt_en: nextA2.retell_en,
+    key_facts_en: nextA2.key_facts_en || "",
     cues: ["先用 1 句话交代听力场景和人物", "讲 2 个你听到的具体细节", "加 1 句你自己的真实观点或经历"]
   }));
+  const hasItalkiToday = !!(upcomingItalki && upcomingItalki.status === "scheduled" && upcomingItalki.lesson_date === today);
 
   if (mode === "fallback") {
     return {
@@ -476,13 +619,19 @@ export function buildTodayIronSchedule({
       },
       {
         id: "wed_andrea",
-        slot: "硬任务 ② · 真人/实战开口（25–45m）",
-        title: "👩‍🏫 Andrea 真人 1v1 课（或 AI 2 轮实战口语）",
-        desc: "香港回来后固定周三上 Andrea 课并录入 3 条老师纠错句；复课前先用站内 Stage 1 口语练 2 轮保持手感。",
-        passRule: "通关线：记录今日外教课 3 句沉淀，或完成 1 轮 AI 实时口语批改",
-        minutes: 25,
-        href: "speaking/index.html#andrea-capture",
-        cta: "外教沉淀 / 去开口 →",
+        slot: "硬任务 ② · 真人/实战开口（20–30m）",
+        title: hasItalkiToday
+          ? `👩‍🏫 今日已约 Andrea 课 (${upcomingItalki.lesson_time || ""})：${upcomingItalki.prep_topic || "课前预演与复盘"}`
+          : "🎙️ Stage 1 实战口语 1 轮（含 A2 复述 / 外教排期）",
+        desc: hasItalkiToday
+          ? "上完 Andrea 课立刻花 3 分钟贴入老师总结/纠错，AI 自动拆解并带例句推送欧路核心本。"
+          : "当前未预约今日外教课：先用站内 Stage 1 口语练 1 轮保持开口手感，随时可点右侧去排下次 Andrea 课。",
+        passRule: "通关线：完成 1 轮 AI 实时口语批改，或保存今日 Andrea 课后复盘",
+        minutes: 20,
+        href: hasItalkiToday ? "speaking/index.html#andrea-capture" : "speaking/index.html",
+        altHref: "speaking/index.html#andrea-capture",
+        altLabel: "📅 约课 / 复盘",
+        cta: hasItalkiToday ? "进入 Andrea 复盘 →" : "开麦练 1 轮 →",
         passed: !!(status.italkiDoneToday || status.speakDoneToday)
       }
     ],
@@ -580,21 +729,41 @@ export function buildTodayIronSchedule({
       },
       {
         id: "sun_andrea_report",
-        slot: "硬任务 ② · 校准与周报（20–45m）",
-        title: "👩‍🏫 Andrea 1v1 课 + 一键复制周报复盘",
-        desc: "复课后周日上 Andrea 课并沉淀 3 句纠错；顺手进「战报页」完成周日杂事审计并复制周报发给我复盘。",
-        passRule: "通关线：完成外教/口语输出，并查看本周铁面执行矩阵",
-        minutes: 25,
+        slot: "硬任务 ② · 周报复盘与校准（15–30m）",
+        title: hasItalkiToday
+          ? `👩‍🏫 今日 Andrea 课 (${upcomingItalki.lesson_time || ""}) + AI 铁面周报`
+          : "📊 生成本周 AI 铁面周报 + 1 轮口语校准",
+        desc: hasItalkiToday
+          ? "上完 Andrea 课沉淀老师纠错并推欧路；顺手进「战报页」一键生成本周行为与进步周报。"
+          : "进「战报页」让 AI 结合本周行为轨迹生成铁面周报（支持双旗舰严审），再练 1 轮口语收尾；随时可安排下周 Andrea 约课。",
+        passRule: "通关线：完成 1 轮口语/外教复盘，并查看本周铁面执行矩阵",
+        minutes: 20,
         href: "english/index.html#weekly-matrix",
-        altHref: "speaking/index.html",
-        altLabel: "练 1 轮口语",
-        cta: "看本周铁面战报 →",
+        altHref: "speaking/index.html#andrea-capture",
+        altLabel: hasItalkiToday ? "Andrea 复盘" : "约课 / 练口语",
+        cta: "生成本周 AI 战报 →",
         passed: !!(status.italkiDoneToday || status.speakDoneToday)
       }
     ]
   ];
 
-  const coreTasks = byWeekday[wd] || byWeekday[0];
+  const coreTasks = (byWeekday[wd] || byWeekday[0]).map((t) => ({ ...t }));
+  // 如果今天（非周三/周日）也约了 Andrea 课，自动把第 2 盏主灯切换为今日外教课闭环！
+  if (hasItalkiToday && wd !== 2 && wd !== 6 && coreTasks.length >= 2) {
+    coreTasks[1] = {
+      id: "today_italki_booked",
+      slot: `硬任务 ② · 今日已约外教课 (${upcomingItalki.lesson_time || ""})`,
+      title: `👩‍🏫 Andrea 1v1 课：${upcomingItalki.prep_topic || "课前预演与课后复盘"}`,
+      desc: "系统已识别你今天的约课排期：课前可做 60s 复述热身，下课花 3 分钟贴入老师总结一键入欧路！",
+      passRule: "通关线：保存今日 Andrea 课后复盘或勾选外教完成",
+      minutes: 30,
+      href: "speaking/index.html#andrea-capture",
+      altHref: `speaking/index.html?retell=${a2RetellPayload}`,
+      altLabel: "课前 60s 预演",
+      cta: "进入 Andrea 复盘 →",
+      passed: !!status.italkiDoneToday
+    };
+  }
 
   // 🚀 充裕深潜档（陪产假 / 周末大块时间专属：2–3 小时科学分块，绝不透支睡眠！）
   const nextA2Second = A2_LISTENING_LESSONS.find((l) => l.key !== nextA2.key && currMap[l.key]?.status !== "done") || nextA2;
