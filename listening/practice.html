@@ -350,7 +350,7 @@ function morphFromPastEd(w) {
   }
   // 3) 常见去 e 加 -d 动词 (decided -> decide, shared -> share, changed -> change, moved -> move, noticed -> notice)
   const silentEPatterns = /(at|id|iv|ov|ar|as|iz|ag|ac|ap|am|av|ur|us|ot|ut|ic|ng|rg|nc|rc|dg|lv|rv|pr|tr|cr|bl|pl|tl|gl|kl|zl|sl|fl|cl|dl|wl|ul|ol|al|el|il|nl|rl)ed$/;
-  const keepRegular = /(looked|worked|checked|picked|walked|talked|asked|helped|passed|missed|fixed|mixed|watched|matched|finished|pushed|washed|reached|searched|launched|started|waited|wanted|needed|handed|ended|landed|opened|happened|listened|returned|learned|cleaned|planned|called|filled|pulled|killed|rolled|spelled|stayed|played|delayed|enjoyed|followed|showed|allowed|borrowed|belonged|longed|banged|hanged)$/;
+  const keepRegular = /^(looked|worked|checked|picked|walked|talked|asked|helped|passed|missed|fixed|mixed|watched|matched|finished|pushed|washed|reached|searched|launched|started|waited|wanted|needed|handed|ended|landed|opened|happened|listened|returned|learned|cleaned|planned|called|filled|pulled|killed|rolled|spelled|stayed|played|delayed|enjoyed|followed|showed|allowed|borrowed|belonged|longed|banged|hanged)$/;
   if (!keepRegular.test(w) && silentEPatterns.test(w)) {
     const baseE = w.slice(0, -1);
     return [baseE, stem2 + "ing", add3rdS(baseE)];
