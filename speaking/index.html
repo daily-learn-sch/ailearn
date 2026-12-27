@@ -136,16 +136,24 @@
 <body>
 <main class="al-main">
   <div class="al-page-head">
-    <h1>🎙️ 每日 60 秒微口语</h1>
-    <p class="sub">补齐 IELTS 7.0 与海外远程 Java 面试最大短板：开口说 60 秒 → AI 四维点评 → 听 7.0 地道改写原声跟读。</p>
+    <h1>🎙️ 每日 60 秒微口语（Stage 1 · i+1 脚手架）</h1>
+    <p class="sub">先说清 3–5 句正确自然英语（Band 5.5–6.0）→ 拿实时红笔语法纠偏 → 听真人示范跟读，绝不用 C1 长难句碾压你。</p>
   </div>
 
-  <!-- 场景选择 + 换题 + AI 引擎选择 -->
+  <!-- v4.0 硬通关 3 格进度条 -->
+  <div class="pass-bar" id="speakPassBar">
+    <div class="pass-step" id="spStepRec"><span class="dot">1</span><span>录音/试答完成</span></div>
+    <div class="pass-step" id="spStepEval"><span class="dot">2</span><span>拿 AI 纠错 &amp; i+1 版</span></div>
+    <div class="pass-step" id="spStepPlay"><span class="dot">3</span><span>跟读 1 遍真人示范</span></div>
+  </div>
+
+  <!-- 场景选择 + 声音时间胶囊 + 换题 + AI 引擎选择 -->
   <div class="btn-row" style="margin-bottom:12px" id="catRow">
-    <button type="button" class="btn sm" data-cat="auto">🎯 智能推荐</button>
-    <button type="button" class="btn sm secondary" data-cat="java_remote">💼 海外 Java 面试</button>
+    <button type="button" class="btn sm" data-cat="stage1_daily">🌱 Stage 1 日常开口</button>
+    <button type="button" class="btn sm secondary" data-cat="stage1_standup">💼 极简站会</button>
     <button type="button" class="btn sm secondary" data-cat="ielts_part1">🎓 IELTS Part 1</button>
-    <button type="button" class="btn sm secondary" data-cat="ielts_part2">🗣️ IELTS Part 2</button>
+    <button type="button" class="btn sm secondary" data-cat="java_remote">🚀 进阶 Java 面试</button>
+    <button type="button" class="btn sm amber" id="btnCapsuleMode">⏳ 30天声音胶囊</button>
     <button type="button" class="btn sm ghost" id="btnNextPrompt">✨ AI 换一题</button>
     <span id="speakEngineSlot"></span>
   </div>
@@ -202,12 +210,40 @@
     </div>
 
     <div style="margin-top:12px">
-      <button type="button" class="btn full" id="btnEvalSpeaking">✨ 提交给 AI 教练批改 & 生成 7.0 改写</button>
+      <button type="button" class="btn full" id="btnEvalSpeaking">✨ 提交给 AI 实时语法纠错 &amp; 生成 i+1 自然版</button>
     </div>
   </section>
 
-  <!-- AI 批改与 Band 7.0 原声示范结果区 -->
+  <!-- AI 批改与 i+1 原声示范结果区 -->
   <section class="card hidden" id="evalCard"></section>
+
+  <!-- ⏳ 30 天声音时间胶囊 A/B 对比区 -->
+  <section class="card" id="capsuleCard">
+    <div class="card-head">
+      <div>
+        <h2>⏳ 30 天声音时间胶囊（同题月度 A/B 对比）</h2>
+        <div class="muted" style="font-size:.8rem;margin-top:2px">每 30 天用同一道题裸录 60 秒，对比播放「上个月 vs 本月」，用耳朵验证真实进步</div>
+      </div>
+      <button type="button" class="btn sm ghost" id="btnStartCapsule2">去录本月胶囊</button>
+    </div>
+    <div id="capsuleList"><div class="muted">加载时间胶囊中…</div></div>
+  </section>
+
+  <!-- 👩‍🏫 Andrea 外教课后 3 分钟沉淀（一键同步外教打卡 + SRS + 欧路核心词） -->
+  <section class="card" id="andrea-capture">
+    <div class="card-head">
+      <div>
+        <span class="badge">👩‍🏫 真人 1v1 闭环</span>
+        <h2 style="margin-top:5px">Andrea 外教课后 3 分钟沉淀</h2>
+      </div>
+    </div>
+    <p class="muted" style="margin:0 0 10px;font-size:.84rem">香港回来重启 Andrea 课后，每下完课花 3 分钟把老师聊天框里纠正你的 1–3 个句子和卡壳词贴进来——自动记外教打卡、转成自然人声跟读卡、并推送到欧路「01_核心高频与实战词」！</p>
+    <textarea class="input" id="andreaSentences" rows="3" placeholder="每行贴 1 句老师帮你纠正的地道句子，例如：&#10;I've been meaning to catch up on my listening practice.&#10;Could you give me a quick heads-up before the deadline?"></textarea>
+    <input class="input" id="andreaWords" style="margin-top:8px" placeholder="顺手填入本节课新词/短语（逗号隔开，自动推欧路），如：catch up on, heads-up, reschedule">
+    <div class="btn-row" style="margin-top:10px">
+      <button type="button" class="btn sm" id="btnSaveAndrea">✅ 保存外教沉淀并同步欧路</button>
+    </div>
+  </section>
 
   <!-- 最近微口语记录 -->
   <section class="card">
@@ -222,7 +258,11 @@
 <audio id="minePlayer" playsinline style="display:none"></audio>
 
 <script type="module">
-import { esc, fmtClock, REMOTE_INTERVIEW_BOSSES } from "../shared/config.js";
+import { esc, escAttr, fmtClock, REMOTE_INTERVIEW_BOSSES } from "../shared/config.js";
+import {
+  VOICE_CAPSULE_PROMPT, EUDIC_CORE_BOOK_NAME, saveHabitLog,
+  loadVoiceCapsules, pushToEudic
+} from "../shared/v4.js";
 import { sbGet, sbUploadStorage } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin, loadReviewDeck } from "../shared/srs.js";
 import {
@@ -238,8 +278,39 @@ mountEngineSelect(document.getElementById("speakEngineSlot"), {
   onChange: () => showToast("已切换口语批改 AI 引擎")
 });
 
-// 内置精选开场题库（页面打开秒出题，不阻塞；点 AI 换题随时生成定制新题）
+// 内置精选开场题库（v4.0 默认 Stage 1 亲和脚手架，消灭一上来 C1 面试题劝退！）
 const STARTER_PROMPTS = {
+  stage1_daily: [
+    {
+      category: "stage1_daily",
+      badge_cn: "🌱 Stage 1 · 日常开口（3–5 句短句）",
+      prompt_en: "How has your week been going so far? Tell me about one thing you did yesterday and one thing you plan to do tomorrow.",
+      prompt_cn: "专治一般过去时和将来时切换：用 3–5 句简单清晰的句子讲讲昨天和明天即可。",
+      target_words: ["lately", "plan to", "busy"],
+      idea_cues_cn: ["第 1 句：这周整体感觉怎么样", "第 2–3 句：昨天做的一件具体事（注意过去式！）", "第 4 句：明天打算做的一件事（going to / will）"],
+      starter_en: "This week has been quite busy for me. Yesterday, I spent some time..."
+    },
+    {
+      category: "stage1_daily",
+      badge_cn: "🌱 Stage 1 · 生活与习惯",
+      prompt_en: "What do you usually do in the morning before work, and what helps you stay focused during the day?",
+      prompt_cn: "练一般现在时和三单/频度副词：讲清楚你的真实早间节奏。",
+      target_words: ["usually", "first thing", "focus on"],
+      idea_cues_cn: ["早上醒来通常先做什么", "什么事最容易让你分心", "你现在怎么守住专注时间"],
+      starter_en: "Usually, the first thing I do after waking up is..."
+    }
+  ],
+  stage1_standup: [
+    {
+      category: "stage1_standup",
+      badge_cn: "💼 Stage 1 · 极简英文站会（3 句话）",
+      prompt_en: "Give a quick 40-second daily standup update: what did you finish yesterday, what are you working on today, and do you have any blockers?",
+      prompt_cn: "海外远程每天都会说的基本功：3 句干净准确的时态（过去式 + 现在进行时 + 现状）。",
+      target_words: ["worked on", "working on", "blocker"],
+      idea_cues_cn: ["Yesterday I finished / fixed...（过去式）", "Today I am working on...（进行时）", "So far I don't have any blockers / I need help with..."],
+      starter_en: "Hi team, yesterday I worked on fixing a bug in our backend service..."
+    }
+  ],
   java_remote: [
     {
       category: "java_remote",
@@ -284,9 +355,15 @@ const STARTER_PROMPTS = {
   ]
 };
 
-let currentCat = "auto";
+let currentCat = "stage1_daily";
 let currentPrompt = null;
 let currentRound = 1;
+let isCapsuleMode = false;
+
+function markSpeakStep(id) {
+  const el = document.getElementById(id);
+  if (el) { el.classList.add("ok"); el.querySelector(".dot").textContent = "✓"; }
+}
 let recState = { recording: false, starting: false, gen: 0, blob: null, url: null, audio_url: null, seconds: 0 };
 let clockTimer = null;
 let meterRaf = null;
@@ -415,11 +492,23 @@ document.getElementById("btnSpeakPanic").onclick = () => {
 
 function pickLocalStarter(cat) {
   const pool =
-    cat === "auto"
-      ? [...STARTER_PROMPTS.java_remote, ...STARTER_PROMPTS.ielts_part1, ...STARTER_PROMPTS.ielts_part2]
-      : STARTER_PROMPTS[cat] || STARTER_PROMPTS.java_remote;
+    cat === "auto" || cat === "stage1_daily"
+      ? STARTER_PROMPTS.stage1_daily
+      : STARTER_PROMPTS[cat] || STARTER_PROMPTS.stage1_daily;
   return pool[Math.floor(Math.random() * pool.length)];
 }
+
+function enterCapsuleMode() {
+  isCapsuleMode = true;
+  currentCat = "voice_capsule";
+  renderPrompt({ ...VOICE_CAPSULE_PROMPT, category: "voice_capsule" });
+  document.getElementById("transcriptInput").value = "";
+  document.getElementById("evalCard").classList.add("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  showToast("⏳ 已切入「30 天声音时间胶囊」基准题，直接裸录 60 秒存档！");
+}
+document.getElementById("btnCapsuleMode").onclick = enterCapsuleMode;
+document.getElementById("btnStartCapsule2").onclick = enterCapsuleMode;
 
 async function fetchAiPrompt(cat) {
   const btn = document.getElementById("btnNextPrompt");
@@ -444,6 +533,7 @@ async function fetchAiPrompt(cat) {
 
 document.querySelectorAll("#catRow [data-cat]").forEach((b) => {
   b.onclick = () => {
+    isCapsuleMode = false;
     currentCat = b.dataset.cat;
     document.querySelectorAll("#catRow [data-cat]").forEach((x) => {
       x.className = `btn sm${x === b ? "" : " secondary"}`;
@@ -692,6 +782,7 @@ async function runTranscribe() {
   btn.disabled = false;
   if (text) {
     document.getElementById("transcriptInput").value = text;
+    markSpeakStep("spStepRec");
     hint.textContent = "✅ 转写完成！可以微调识别错别字，然后点下方按钮让 AI 教练批改。";
   } else {
     hint.textContent = "⚠️ 暂未转写成功（请先登录或稍后重试），你也可以直接手打输入。";
@@ -732,19 +823,29 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
       target_words: currentPrompt?.target_words || [],
       transcript,
       seconds: recState.seconds || Math.max(20, Math.round(transcript.split(/\s+/).length * 0.6)),
-      audio_url: recState.audio_url || null
+      audio_url: recState.audio_url || null,
+      capsule_mode: isCapsuleMode,
+      prompt_id: currentPrompt?.prompt_id || "baseline_intro_v1"
     }, { timeoutMs: 95000 });
+
+    markSpeakStep("spStepRec");
+    markSpeakStep("spStepEval");
 
     const fb = res.feedback || {};
     const sc = fb.scores || {};
     const fixes = Array.isArray(fb.fixes) ? fb.fixes : [];
     const phrases = Array.isArray(fb.key_phrases) ? fb.key_phrases : [];
+    const primaryRewrite = fb.i_plus_1_rewrite || fb.band7_rewrite || "";
+    const b7Rewrite = fb.band7_rewrite || "";
+    if (primaryRewrite) prefetchCoachTts(primaryRewrite, { mode: "studio" });
 
     card.innerHTML = `
       <div class="card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🎯 AI 雅思口语批改报告</h2>
+          <h2>🎯 AI 实时口语批改报告</h2>
           <span class="badge ok">粗估 Band ${esc(res.band_est)}</span>
+          ${res.error_density != null ? `<span class="badge amber">语法错密 ${esc(res.error_density)}/百词</span>` : ""}
+          ${res.capsule_saved ? `<span class="badge blue">⏳ 已存入声音胶囊</span>` : ""}
         </div>
         <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
       </div>
@@ -760,47 +861,56 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
 
       ${fixes.length ? `
         <div style="margin-top:10px">
-          <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">🔧 立刻提分纠偏（中式表达 → 母语表达）</div>
+          <div style="font-weight:700;font-size:.9rem;margin-bottom:6px">🔧 立刻提分纠偏（中式/时态错 → 自然说法）</div>
           ${fixes.map((f) => `
             <div class="fix-item">
-              <div><span style="color:var(--danger);text-decoration:line-through">${esc(f.you_said)}</span> → <b style="color:var(--brand-ink)">${esc(f.better)}</b></div>
+              <div>${f.rule_tag ? `<span class="badge amber" style="margin-right:6px">${esc(f.rule_tag)}</span>` : ""}<span style="color:var(--danger);text-decoration:line-through">${esc(f.you_said)}</span> → <b style="color:var(--brand-ink)">${esc(f.better)}</b></div>
               <div class="muted" style="font-size:.82rem;margin-top:2px">${esc(f.why_cn || "")}</div>
             </div>`).join("")}
         </div>` : ""}
 
-      ${fb.band7_rewrite ? `
+      ${primaryRewrite ? `
         <div class="rewrite-card">
           <div class="card-head" style="margin-bottom:8px">
-            <span class="badge ok">🌟 Band 7.0 保留原意地道改写</span>
+            <span class="badge ok">🌱 主推 · i+1 自然口语版（Band 5.5–6.0，立刻能背能用）</span>
             <div class="btn-row" style="gap:6px">
               <button type="button" class="btn sm secondary" id="btnPlayBand7Slow">🔊 0.85x 慢听</button>
-              <button type="button" class="btn sm" id="btnPlayBand7">▶ 原声示范</button>
+              <button type="button" class="btn sm" id="btnPlayBand7">▶ 真人示范</button>
             </div>
           </div>
-          <div style="font-size:.98rem;line-height:1.8;color:#14532d;font-weight:500">${esc(fb.band7_rewrite)}</div>
+          <div style="font-size:1rem;line-height:1.8;color:#14532d;font-weight:500">${esc(primaryRewrite)}</div>
           ${fb.next_tip_cn ? `<div style="margin-top:8px;font-size:.84rem;color:var(--brand-ink)">💡 <b>跟读重点：</b>${esc(fb.next_tip_cn)}</div>` : ""}
         </div>` : ""}
 
+      ${b7Rewrite && b7Rewrite !== primaryRewrite ? `
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;font-size:.84rem;font-weight:650;color:var(--muted)">🎓 折叠参考：Band 7.0 进阶升级版 ▾</summary>
+          <div style="margin-top:8px;padding:11px 13px;border-radius:11px;background:var(--surface-soft);font-size:.9rem;line-height:1.75;color:var(--ink-2)">${esc(b7Rewrite)}</div>
+        </details>` : ""}
+
       ${phrases.length ? `
         <div style="margin-top:12px">
-          <div style="font-weight:700;font-size:.9rem;margin-bottom:4px">💎 值得收进错词本的高分表达</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+            <div style="font-weight:700;font-size:.9rem">💎 值得收进错词本 &amp; 欧路的实用表达</div>
+            <button type="button" class="btn sm ghost" id="btnPushSpeakEudic">↗ 全部推入欧路核心本</button>
+          </div>
           ${phrases.map((ph, idx) => `
             <div class="phrase-row">
               <div><b>${esc(ph.phrase)}</b><div class="muted" style="font-size:.82rem">${esc(ph.meaning_cn || "")}</div></div>
-              <button type="button" class="btn sm ghost add-phrase" data-idx="${idx}">+ 进错词本</button>
+              <button type="button" class="btn sm ghost add-phrase" data-idx="${idx}">+ 收录</button>
             </div>`).join("")}
         </div>` : ""}
 
       <div class="btn-row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-        <button type="button" class="btn amber" id="btnFollowupRound">🔥 让面试官继续追问（第 ${currentRound + 1} 轮）</button>
-        <a class="btn secondary" href="../">回首页看 Boss 进度 →</a>
+        <button type="button" class="btn amber" id="btnFollowupRound">🔥 让考官/老师继续追问（第 ${currentRound + 1} 轮）</button>
+        <a class="btn secondary" href="../">回今日主控台 →</a>
       </div>`;
 
     const followBtn = document.getElementById("btnFollowupRound");
     if (followBtn) {
       followBtn.onclick = async () => {
         followBtn.disabled = true;
-        followBtn.textContent = "面试官思考追问中…";
+        followBtn.textContent = "思考追问中…";
         try {
           const fu = await callCoachApi("/api/coach/speaking-followup", {
             prompt_en: currentPrompt?.prompt_en || "",
@@ -810,16 +920,17 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
           });
           if (fu.prompt && fu.prompt.prompt_en) {
             currentRound++;
+            isCapsuleMode = false;
             renderPrompt(fu.prompt);
             document.getElementById("transcriptInput").value = "";
             card.classList.add("hidden");
             window.scrollTo({ top: 0, behavior: "smooth" });
-            showToast(`🔥 第 ${currentRound} 轮面试官追问已出题！`);
+            showToast(`🔥 第 ${currentRound} 轮追问已出题！`);
           }
         } catch (err) {
           showToast(err.message || "生成追问失败");
           followBtn.disabled = false;
-          followBtn.textContent = `🔥 让面试官继续追问（第 ${currentRound + 1} 轮）`;
+          followBtn.textContent = `🔥 继续追问（第 ${currentRound + 1} 轮）`;
         }
       };
     }
@@ -828,35 +939,54 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
     const normBtn = document.getElementById("btnPlayBand7");
     const bindTtsBtn = (el, rate, idleLabel) => {
       if (!el) return;
-      el.onclick = () => playCoachTts(fb.band7_rewrite, {
+      el.onclick = () => playCoachTts(primaryRewrite, {
         rate,
+        mode: "studio",
         onState: (s) => {
           if (s === "loading") el.textContent = "⏳ 合成人声…";
           else if (s === "playing") el.textContent = "🔊 播放中…";
-          else el.textContent = idleLabel;
+          else {
+            el.textContent = idleLabel;
+            markSpeakStep("spStepPlay");
+          }
         }
       });
     };
     bindTtsBtn(slowBtn, 0.85, "🔊 0.85x 慢听");
-    bindTtsBtn(normBtn, 1.0, "▶ 原声示范");
+    bindTtsBtn(normBtn, 1.0, "▶ 真人示范");
     card.querySelectorAll(".add-phrase").forEach((b) => {
       b.onclick = async () => {
         const ph = phrases[Number(b.dataset.idx)];
         if (!ph) return;
-        await addWordToSrs({ term: ph.phrase, meaning: ph.meaning_cn || "", context_en: fb.band7_rewrite || "", source: "manual" });
+        await addWordToSrs({ term: ph.phrase, meaning: ph.meaning_cn || "", context_en: primaryRewrite || "", source: "manual" });
         b.disabled = true;
         b.textContent = "✅ 已收录";
         showToast(`已收入错词复习本：${ph.phrase}`);
       };
     });
+    const peBtn = document.getElementById("btnPushSpeakEudic");
+    if (peBtn) {
+      peBtn.onclick = async () => {
+        peBtn.disabled = true;
+        const r = await pushToEudic(phrases.map((x) => x.phrase));
+        if (r.ok) {
+          peBtn.textContent = `✅ 已推欧路 (${r.pushed})`;
+          showToast(`✅ 已推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
+        } else {
+          peBtn.disabled = false;
+          showToast(r.message || r.error || "推送失败", 3800);
+        }
+      };
+    }
 
     await recordDailyCheckin({
       mode: "quick_3min",
-      activity: "speaking_60s",
+      activity: isCapsuleMode ? "voice_capsule" : "speaking_60s",
       seconds: Math.max(60, recState.seconds || 60),
-      score: Math.round((res.band_est || 5.5) * 10)
+      score: Math.round((res.band_est || 5.0) * 10)
     });
     loadHistory();
+    loadCapsules();
     card.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
     card.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;
@@ -887,20 +1017,90 @@ async function loadHistory() {
   }
 }
 
+async function loadCapsules() {
+  const box = document.getElementById("capsuleList");
+  if (!box) return;
+  const rows = await loadVoiceCapsules(12);
+  if (!rows.length) {
+    box.innerHTML = `<div class="muted">还没有封存过声音胶囊——点右上角「去录本月胶囊」，用 60 秒留下第 1 个月基准录音，30 天后回来 A/B 对比听自己的蜕变！</div>`;
+    return;
+  }
+  box.innerHTML = rows.map((r) => `
+    <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <b>📅 ${esc(r.capsule_date || "")} · Band ${esc(r.band_est ?? "—")}</b>
+        <span class="badge amber">错密 ${esc(r.error_density ?? "—")}/百词 · ${r.seconds || 0}秒</span>
+      </div>
+      ${r.audio_url ? `<audio controls preload="none" src="${escAttr(r.audio_url)}" style="width:100%;height:34px;margin-top:6px"></audio>` : ""}
+      ${r.transcript ? `<div class="muted" style="font-size:.8rem;margin-top:4px">${esc(String(r.transcript).slice(0, 150))}</div>` : ""}
+    </div>`).join("");
+}
+
+document.getElementById("btnSaveAndrea").onclick = async () => {
+  const sents = document.getElementById("andreaSentences").value
+    .split(/\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const words = document.getElementById("andreaWords").value
+    .split(/[,，\n]+/)
+    .map((w) => w.trim())
+    .filter(Boolean);
+  if (!sents.length && !words.length) {
+    showToast("请先粘贴至少 1 句老师纠错句或 1 个新词");
+    return;
+  }
+  const btn = document.getElementById("btnSaveAndrea");
+  btn.disabled = true;
+  btn.textContent = "保存并同步中…";
+  try {
+    await saveHabitLog({
+      italki_done: true,
+      italki_teacher: "Andrea",
+      italki_notes: sents.join(" | ").slice(0, 600)
+    });
+    for (const s of sents.slice(0, 5)) {
+      await addWordToSrs({ term: s.slice(0, 80), meaning: "👩‍🏫 Andrea 外教课纠错句", context_en: s, source: "manual" }).catch(() => {});
+    }
+    for (const w of words.slice(0, 12)) {
+      await addWordToSrs({ term: w, meaning: "👩‍🏫 Andrea 课上新词", context_en: sents[0] || "", source: "manual" }).catch(() => {});
+    }
+    let eudicMsg = "";
+    if (words.length) {
+      const pr = await pushToEudic(words);
+      if (pr.ok && pr.pushed) eudicMsg = ` · 已推 ${pr.pushed} 词到欧路`;
+    }
+    document.getElementById("andreaSentences").value = "";
+    document.getElementById("andreaWords").value = "";
+    showToast(`✅ Andrea 外教课沉淀已入账${eudicMsg}！`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✅ 保存外教沉淀并同步欧路";
+  }
+};
+
 async function init() {
   const sp = new URLSearchParams(location.search);
   const bossId = sp.get("boss");
   const catParam = sp.get("cat");
   const retellRaw = sp.get("retell");
+  const wantCapsule = sp.get("capsule") === "1";
+  const stageParam = sp.get("stage");
   let starter = null;
 
-  if (bossId) {
+  if (wantCapsule) {
+    isCapsuleMode = true;
+    currentCat = "voice_capsule";
+    starter = { ...VOICE_CAPSULE_PROMPT, category: "voice_capsule" };
+  } else if (bossId) {
     const found = REMOTE_INTERVIEW_BOSSES.find((b) => b.id === bossId);
     if (found) {
       currentCat = found.id;
       starter = { ...found };
     }
-  } else if (catParam && ["java_remote", "ielts_part1", "ielts_part2"].includes(catParam)) {
+  } else if (stageParam === "boss") {
+    currentCat = "java_remote";
+    starter = pickLocalStarter("java_remote");
+  } else if (catParam && ["stage1_daily", "stage1_standup", "java_remote", "ielts_part1", "ielts_part2"].includes(catParam)) {
     currentCat = catParam;
     document.querySelectorAll("#catRow [data-cat]").forEach((x) => {
       x.className = `btn sm${x.dataset.cat === catParam ? "" : " secondary"}`;
@@ -912,18 +1112,18 @@ async function init() {
       currentCat = "external_retell";
       starter = {
         category: "external_retell",
-        badge_cn: `🌍 站外复述验收 · ${rt.source || "视频/播客"}`,
-        prompt_en: rt.prompt_en || "Summarize what you just watched in 60 seconds and share one takeaway.",
-        prompt_cn: `复述刚看过的「${rt.title || "外部素材"}」核心内容与收获（不求背诵，讲清逻辑即可）。`,
-        target_words: ["main takeaway", "trade-off", "in practice"],
-        idea_cues_cn: Array.isArray(rt.cues) && rt.cues.length ? rt.cues : ["一句话总结核心主题", "举出 1 个关键例子或对比", "结合你自己的工作/生活说 1 句感受"],
-        starter_en: "I just watched a great video about this topic, and the main takeaway for me was..."
+        badge_cn: `🌍 课前/站外 60 秒复述 · ${rt.source || "素材"}`,
+        prompt_en: rt.prompt_en || "Summarize what you just listened to in 60 seconds and share one personal thought.",
+        prompt_cn: `复述刚听过的「${rt.title || "素材"}」要点（用简单清楚的 3–5 句话讲顺即可，别背稿！）。`,
+        target_words: ["actually", "in general", "for example"],
+        idea_cues_cn: Array.isArray(rt.cues) && rt.cues.length ? rt.cues : ["一句话总结核心主题", "举出 1 个关键例子或对比", "结合自己的真实生活说 1 句感受"],
+        starter_en: "In this lesson, the speakers talked about..."
       };
     } catch {}
   }
 
   if (!starter) {
-    starter = pickLocalStarter("auto");
+    starter = pickLocalStarter("stage1_daily");
     try {
       const deck = await loadReviewDeck();
       const due = deck.filter((c) => c.isDue).slice(0, 2).map((c) => c.term);
@@ -936,6 +1136,7 @@ async function init() {
   renderPrompt(starter);
   refreshMicDevices();
   loadHistory();
+  loadCapsules();
 }
 
 init();

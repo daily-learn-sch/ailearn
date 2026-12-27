@@ -99,6 +99,13 @@
     <div id="staleDrillBanner" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:var(--amber-ink);font-size:.84rem;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"></div>
   </div>
 
+  <!-- v4.0 硬通关 3 格进度条（彻底治“不知道算不算完成”） -->
+  <div class="pass-bar" id="pracPassBar">
+    <div class="pass-step" id="pStepDict"><span class="dot">1</span><span>听写 ≥75 分</span></div>
+    <div class="pass-step" id="pStepAi"><span class="dot">2</span><span>看 1 条 AI 错因</span></div>
+    <div class="pass-step" id="pStepShadow"><span class="dot">3</span><span>跟读拿 Whisper 分</span></div>
+  </div>
+
   <!-- 三步切换器（随时自由跳转，不再死锁） -->
   <div class="stepper" id="stepper">
     <button type="button" class="step-pill active" data-step="listen">1 · 盲听</button>
@@ -228,6 +235,7 @@ import {
 import { sbGet, sbPost, sbPatch, sbUploadStorage } from "../shared/supabase.js";
 import { createAudioDeck } from "../shared/player.js";
 import { recordDailyCheckin, addWordToSrs } from "../shared/srs.js";
+import { pushToEudic, EUDIC_CORE_BOOK_NAME } from "../shared/v4.js";
 import {
   REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
   isIOSDevice, canRecordAudio, canLocalSpeechRecognition,
@@ -615,15 +623,35 @@ async function finishDictationStep() {
 
   const box = document.getElementById("dictSummaryBox");
   box.classList.remove("hidden");
+  const allWrongWords = [...new Set(
+    senResults.flatMap((r) => (r.mistakes || []).map((m) => m.expected)).filter((w) => w && !String(w).startsWith("(") && String(w).length > 2)
+  )].slice(0, 12);
+  const pDict = document.getElementById("pStepDict");
+  if (pDict && avg >= 75) { pDict.classList.add("ok"); pDict.querySelector(".dot").textContent = "✓"; }
   box.innerHTML = `
-    <div style="font-weight:700;font-size:1rem">✅ 听写完成 · 平均 ${avg} 分</div>
-    <p style="margin:4px 0 10px;font-size:.86rem">错词已自动收入你的错词复习本。可以继续 2 分钟跟读，或直接完成打卡。</p>
+    <div style="font-weight:700;font-size:1rem">${avg >= 75 ? "✅ 听写达标" : "⚠️ 听写完成"} · 平均 ${avg} 分${avg < 75 ? "（建议 ≥75 分，可看错因后重刷）" : ""}</div>
+    <p style="margin:4px 0 10px;font-size:.86rem">错词已自动收入站内错词本。${allWrongWords.length ? `本篇暴露 ${allWrongWords.length} 个薄弱词，可一键推入欧路核心本。` : "继续 2 分钟跟读即可点亮全部通关灯！"}</p>
     <div class="btn-row">
       <button type="button" class="btn" id="btnGoShadow">下一步：跟读与 A/B 对比 →</button>
+      ${allWrongWords.length ? `<button type="button" class="btn sm ghost" id="btnPushDictEudic">↗ 推 ${allWrongWords.length} 错词到欧路</button>` : ""}
       <button type="button" class="btn secondary" id="btnQuickFinish">先打卡收工</button>
     </div>`;
   document.getElementById("btnGoShadow").onclick = () => goStep("shadowing");
   document.getElementById("btnQuickFinish").onclick = () => finishAllTraining();
+  const pe = document.getElementById("btnPushDictEudic");
+  if (pe) {
+    pe.onclick = async () => {
+      pe.disabled = true;
+      const r = await pushToEudic(allWrongWords);
+      if (r.ok) {
+        pe.textContent = `✅ 已推入欧路 (${r.pushed} 词)`;
+        showToast(`✅ 已推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
+      } else {
+        pe.disabled = false;
+        showToast(r.message || r.error || "推送失败", 3800);
+      }
+    };
+  }
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
@@ -674,6 +702,8 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes 
         </div>`;
       btn.disabled = false;
       btn.textContent = "🤖 换引擎再析";
+      const pAi = document.getElementById("pStepAi");
+      if (pAi) { pAi.classList.add("ok"); pAi.querySelector(".dot").textContent = "✓"; }
     } catch (e) {
       box.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "解析失败")}</div>`;
       btn.disabled = false;
@@ -912,6 +942,8 @@ function renderShadowScore(i, saidText) {
   const scored = scoreText(s.text, saidText);
   const st = shRec[i] || (shRec[i] = {});
   st.result = scored;
+  const pSh = document.getElementById("pStepShadow");
+  if (pSh) { pSh.classList.add("ok"); pSh.querySelector(".dot").textContent = "✓"; }
   const el = document.getElementById("shScore" + i);
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">

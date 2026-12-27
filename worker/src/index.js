@@ -148,9 +148,128 @@ async function sbAdminUpsert(env, table, body, onConflict = "") {
   return { ok: resp.ok, status: resp.status, text: resp.ok ? "" : await resp.text().catch(() => "") };
 }
 
-// ---------- R2 JSON 读写与统一 Cron 守护 / 失败告警层（v3.8 零单点故障） ----------
+// ---------- R2 JSON 读写与统一 Cron 守护 / 失败告警层（v4.0 零单点故障 + 欧路双向闭环） ----------
 const R2_DRILLS_INDEX_KEY = "drills/index.json";
 const R2_CRON_STATUS_KEY = "ops/cron-status.json";
+const R2_EUDIC_META_KEY = "ops/eudic-meta.json";
+const EUDIC_CORE_BOOK_NAME = "01_核心高频与实战词";
+
+// 来自小海兄 Murphy 蓝皮书 Units 1–43 真实扫描批改提炼的 9 条高频语法错点基线
+const MURPHY_TOP_9_RULES = [
+  "1. 第三人称单数漏 -s / has / does（he phones, the river flows, does it take）",
+  "2. have done（强调结果/数量）与 have been doing（强调持续）分不清",
+  "3. have/has 后接过去分词（have known / written / seen，绝不用 have knew / wrote）",
+  "4. 常用不规则过去式（took, slept, fell, threw, caught, spent, flew, made, felt）",
+  "5. 状态动词不用进行时（know, consist, believe, understand）",
+  "6. It's ... since + 一般过去时；for + 时间段",
+  "7. 过去分词不熟（forgotten, known, worn, woken, stolen, chosen）",
+  "8. 虚拟语气与 wish（if + 过去时 / had done，wish 往后退一个时态）",
+  "9. 基本书写纪律（句首大写、冠词 a/an/the 遗漏、完整主谓结构）"
+].join("\n");
+
+// 植入小海兄《学习路线校验机制》信号闸门，杜绝焦虑制造假信号
+const SIGNAL_GATE_RULE = `【学习路线校验信号闸门（铁律）】：
+1. 感觉不是信号：必须有客观数字 + 跨检查点趋势 + 执行率 >=80% 才允许调方法；
+2. 若近 14 天有效执行率不足 60% 或睡眠/精力亮红灯，问题 100% 是执行过载或杂事劫持，严禁建议推翻路线、换新教材或加量，只给「缩回 15-20 分钟最小原子闭环 + 保睡眠」的指令；
+3. 当前阶段（4.25 -> 5.5）核心战略是「激活 8,490 词存量、打通开口与微日记输出、补齐长难句阅读短板」，绝不提前强推 C1 书面长难句或盲目刷全套雅思模考。`;
+
+// ---------- 欧路词典 OpenAPI 双向闭环引擎（需本机配置 wrangler secret put EUDIC_API_TOKEN） ----------
+async function eudicApiFetch(env, path, { method = "GET", body = null } = {}) {
+  const token = String(env.EUDIC_API_TOKEN || "").trim();
+  if (!token) throw new Error("EUDIC_API_TOKEN not configured");
+  const resp = await fetch(`https://api.frdic.com/api/open/v1${path}`, {
+    method,
+    headers: {
+      Authorization: token,
+      "Content-Type": "application/json",
+      "User-Agent": "ailearn-api-v4"
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await resp.text().catch(() => "");
+  let data = null;
+  try { data = JSON.parse(text); } catch {}
+  if (!resp.ok) {
+    throw new Error(`Eudic API ${resp.status}: ${(data?.message || text || "error").slice(0, 160)}`);
+  }
+  return data || {};
+}
+
+async function resolveEudicCoreCategory(env, preferredName = EUDIC_CORE_BOOK_NAME, { forceRefresh = false } = {}) {
+  if (!env.EUDIC_API_TOKEN) return null;
+  if (!forceRefresh) {
+    const cached = await r2GetJson(env, R2_EUDIC_META_KEY, null);
+    if (cached && cached.categoryId && cached.categoryName === preferredName && cached.updatedAt) {
+      const ageMs = Date.now() - Date.parse(cached.updatedAt);
+      if (ageMs >= 0 && ageMs < 12 * 3600 * 1000) return cached;
+    }
+  }
+  const res = await eudicApiFetch(env, "/studylist/category?language=en");
+  const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+  const hit =
+    list.find((c) => String(c?.name || "").trim() === preferredName) ||
+    list.find((c) => String(c?.name || "").includes("核心高频")) ||
+    list.find((c) => String(c?.id) === "0") ||
+    list[0] ||
+    { id: "0", name: "我的生词本" };
+  const meta = {
+    categoryId: String(hit.id ?? "0"),
+    categoryName: String(hit.name || preferredName),
+    totalCategories: list.length,
+    updatedAt: new Date().toISOString()
+  };
+  await r2PutJson(env, R2_EUDIC_META_KEY, meta, "private, no-cache").catch(() => {});
+  return meta;
+}
+
+async function pushWordsToEudic(env, words, categoryName = EUDIC_CORE_BOOK_NAME) {
+  if (!env.EUDIC_API_TOKEN) {
+    return { ok: false, configured: false, pushed: 0, message: "尚未配置 EUDIC_API_TOKEN（本机终端运行 wrangler secret put EUDIC_API_TOKEN 即可秒通）" };
+  }
+  const cleanList = [...new Set(
+    (Array.isArray(words) ? words : [])
+      .map((w) => String(w || "").trim().replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9'-]+$/g, ""))
+      .filter((w) => w.length >= 2 && w.length <= 60 && /[a-zA-Z]/.test(w))
+  )].slice(0, 30);
+  if (!cleanList.length) {
+    return { ok: true, configured: true, pushed: 0, message: "没有可推送的有效英文词汇" };
+  }
+  const meta = await resolveEudicCoreCategory(env, categoryName);
+  await eudicApiFetch(env, "/studylist/words", {
+    method: "POST",
+    body: {
+      id: meta.categoryId,
+      language: "en",
+      words: cleanList
+    }
+  });
+  return {
+    ok: true,
+    configured: true,
+    pushed: cleanList.length,
+    words: cleanList,
+    categoryId: meta.categoryId,
+    categoryName: meta.categoryName
+  };
+}
+
+async function fetchEudicCoreWords(env, limit = 40) {
+  if (!env.EUDIC_API_TOKEN) {
+    return { ok: false, configured: false, words: [] };
+  }
+  try {
+    const meta = await resolveEudicCoreCategory(env, EUDIC_CORE_BOOK_NAME);
+    const res = await eudicApiFetch(env, `/studylist/words/${encodeURIComponent(meta.categoryId)}?language=en&page=1&page_size=${Math.min(100, Math.max(10, limit))}`);
+    const raw = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+    const words = raw
+      .map((item) => (typeof item === "string" ? item : String(item?.word || "")).trim())
+      .filter(Boolean)
+      .slice(0, limit);
+    return { ok: true, configured: true, categoryId: meta.categoryId, categoryName: meta.categoryName, words };
+  } catch (e) {
+    return { ok: false, configured: true, words: [], error: e.message || String(e) };
+  }
+}
 
 async function r2GetJson(env, key, fallback = null) {
   if (!env.AUDIO_BUCKET) return fallback;
@@ -361,7 +480,10 @@ async function collectLearnerProfile(env) {
     grammarRows,
     speakRows,
     writeRows,
-    ieltsRows
+    ieltsRows,
+    diaryRows,
+    habitRows,
+    currRows
   ] = await Promise.all([
     sbAdminGet(env, "drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=25"),
     sbAdminGet(env, "sentence_dictations", "select=drill_date,expected,actual,score,mistakes&order=drill_date.desc&limit=80"),
@@ -373,7 +495,10 @@ async function collectLearnerProfile(env) {
     sbAdminGet(env, "grammar_progress", "select=id,studied_page,reviewed_page,recent_results&limit=5"),
     sbAdminGet(env, "speaking_sessions", "select=speak_date,category,prompt_en,band_est,seconds&order=created_at.desc&limit=15"),
     sbAdminGet(env, "writing_drills", "select=write_date,target_words,score&order=created_at.desc&limit=15"),
-    sbAdminGet(env, "ielts_attempts", "select=attempt_date,module,task_type,band_est&order=created_at.desc&limit=20")
+    sbAdminGet(env, "ielts_attempts", "select=attempt_date,module,task_type,band_est&order=created_at.desc&limit=20"),
+    sbAdminGet(env, "diary_entries", "select=entry_date,extracted_words,error_density,golden_sentence&order=created_at.desc&limit=15"),
+    sbAdminGet(env, "daily_habit_logs", `log_date=gte.${d14}&order=log_date.desc&limit=20`),
+    sbAdminGet(env, "curriculum_progress", "select=item_key,kind,status,accuracy&limit=120")
   ]);
 
   const dictScores = drills
@@ -423,25 +548,33 @@ async function collectLearnerProfile(env) {
     .slice(0, 10)
     .map(([w]) => w);
   const starReadingWords = readMarks.filter((m) => m.kind !== "sentence").slice(0, 8).map((m) => m.text);
-  const targetVocab = [...new Set([...epBWords.slice(0, 4), ...topMistakeWords.slice(0, 6), ...srsHardWords.slice(0, 4), ...starReadingWords.slice(0, 4)])].slice(0, 12);
+  const diaryWords = (diaryRows || []).flatMap((d) => (Array.isArray(d.extracted_words) ? d.extracted_words : [])).slice(0, 8);
+  const targetVocab = [...new Set([...diaryWords.slice(0, 4), ...epBWords.slice(0, 4), ...topMistakeWords.slice(0, 6), ...srsHardWords.slice(0, 4), ...starReadingWords.slice(0, 4)])].slice(0, 14);
 
-  // 本周实战输出次数（口语 + 微写作 + 雅思专项写作/口语）
+  // 本周实战输出次数（口语 + 微写作 + 微日记 + 雅思专项写作/口语 + 真人外教）
   const speak7d = speakRows.filter((s) => s.speak_date && s.speak_date >= d7);
   const write7d = writeRows.filter((w) => w.write_date && w.write_date >= d7);
+  const diary7d = (diaryRows || []).filter((d) => d.entry_date && d.entry_date >= d7);
+  const italki7d = (habitRows || []).filter((h) => h.log_date && h.log_date >= d7 && h.italki_done);
   const ieltsOut7d = (ieltsRows || []).filter((a) => a.attempt_date && a.attempt_date >= d7 && (a.module === "writing" || a.module === "speaking"));
-  const outputCount7d = speak7d.length + write7d.length + ieltsOut7d.length;
+  const outputCount7d = speak7d.length + write7d.length + diary7d.length + italki7d.length + ieltsOut7d.length;
+  const a2DoneCount = (currRows || []).filter((c) => c.kind === "a2_listening" && c.status === "done").length;
+  const murphyDoneCount = (currRows || []).filter((c) => c.kind === "murphy_grammar" && c.status === "done").length;
+  const lowSleepDays7d = (habitRows || []).filter((h) => h.log_date && h.log_date >= d7 && Number(h.sleep_level) === 1).length;
   const avgSpeakBand = speakRows.filter((s) => s.band_est != null).length
     ? Math.round((speakRows.filter((s) => s.band_est != null).slice(0, 6).reduce((a, b) => a + Number(b.band_est), 0) /
         Math.min(6, speakRows.filter((s) => s.band_est != null).length)) * 10) / 10
     : null;
 
-  // 近 14 天活跃天数
+  // 近 14 天活跃天数（仅统计核心有效学习，保温打卡单独衡量）
   const activeDates14d = new Set();
   for (const c of checkins) if (c.checkin_date) activeDates14d.add(c.checkin_date);
   for (const d of drills) if (d.drill_date && d.drill_date >= d14) activeDates14d.add(d.drill_date);
   for (const r of readSess) if (r.read_date && r.read_date >= d14) activeDates14d.add(r.read_date);
   for (const s of speakRows) if (s.speak_date && s.speak_date >= d14) activeDates14d.add(s.speak_date);
   for (const w of writeRows) if (w.write_date && w.write_date >= d14) activeDates14d.add(w.write_date);
+  for (const d of diaryRows || []) if (d.entry_date && d.entry_date >= d14) activeDates14d.add(d.entry_date);
+  for (const h of habitRows || []) if (h.log_date && h.log_date >= d14 && (h.italki_done || h.murphy_unit)) activeDates14d.add(h.log_date);
   for (const a of ieltsRows || []) if (a.attempt_date && a.attempt_date >= d14) activeDates14d.add(a.attempt_date);
 
   // 动态难度与语速决策引擎（以证据为准！）
@@ -488,6 +621,10 @@ async function collectLearnerProfile(env) {
     speaking_avg_band: avgSpeakBand,
     active_days_14d: activeDates14d.size,
     srs_due_count: srsDueCount,
+    a2_done_count: a2DoneCount,
+    murphy_done_count: murphyDoneCount,
+    diary_7d_count: diary7d.length,
+    low_sleep_days_7d: lowSleepDays7d,
     category_counts: catCounts
   };
 
@@ -742,12 +879,16 @@ async function runCoachDiagnosis(env, { preferredProvider = "" } = {}) {
 
   const sys = `你是小海兄（xiaohai，在职 Java 后端工程师）的专属 AI 英语总教练。
 系统核心使命：${SYSTEM_MISSION}
-你的风格：诚实、直接、数据驱动、反对空洞鸡汤；每次只给最关键的 1 个瓶颈和清晰可执行的小步骤（适配 iPhone 碎片时间）。
+${SIGNAL_GATE_RULE}
+小海兄 Murphy 蓝皮书 Units 1-43 真实高频语法坑：
+${MURPHY_TOP_9_RULES}
+你的风格：诚实、直接、数据驱动、反对空洞鸡汤；每次只给最关键的 1 个瓶颈和清晰可执行的小步骤（适配早间 20 分钟原子闭环与 iPhone 碎片时间）。
 必须只输出严格合法的 JSON（不要 markdown 代码块）。`;
 
   const prompt = `以下是小海兄截至 ${profile.today} 的真实学习数据快照（严禁编造不存在的数字）：
-- 当前阶段：${ev.stage}
+- 当前阶段：${ev.stage}（历史官方基线：2026-07-12 听+读 4.25；真人对话听懂 ~80%；欧路 8,490 词已隔离出 01_核心高频与实战词）
 - 粗估 IELTS：${ev.ielts_est}（目标 7.0 + 海外远程 Java 岗位）
+- 外教 test-english A2 12 课进度：${ev.a2_done_count || 0} / 12；Murphy 蓝皮书 Unit 44+ 推进：${ev.murphy_done_count || 0} 单元；近 7 天微日记：${ev.diary_7d_count || 0} 篇；睡眠不足天数：${ev.low_sleep_days_7d || 0} 天
 - 近 10 次听写均分：${ev.dictation_avg_10 ?? "暂无足够样本"}（样本数 ${ev.dictation_samples}；阶段1出口要求 >=85）
 - 近 7 次 vs 前 7 次均分：${profile.avg7 ?? "N/A"} vs ${profile.avgPrev7 ?? "N/A"}
 - 近 7 天过去式 -ed 错次：${ev.ed_errors_7d}（累计 ${ev.ed_errors_total}；阶段1出口要求清零）
@@ -819,17 +960,18 @@ async function handleCoachAsk(req, env) {
   const ev = profile.evidence;
   const sys = `你是小海兄的专属 AI 英语总教练。
 系统使命：${SYSTEM_MISSION}
+${SIGNAL_GATE_RULE}
 当前真实学习画像（${profile.today}）：
-- 阶段：${ev.stage}，IELTS 粗估 ${ev.ielts_est}，近 10 次听写均分 ${ev.dictation_avg_10 ?? "样本不足"}
+- 阶段：${ev.stage}，IELTS 粗估 ${ev.ielts_est}，外教 A2 进度 ${ev.a2_done_count || 0}/12，微日记近 7 天 ${ev.diary_7d_count || 0} 篇，近 10 次听写均分 ${ev.dictation_avg_10 ?? "样本不足"}
 - 过去式 -ed 近 7 天错 ${ev.ed_errors_7d} 次，总错因分布 ${JSON.stringify(ev.category_counts)}
-- 近 14 天活跃 ${ev.active_days_14d} 天，错词本到期 ${ev.srs_due_count} 词，高频靶向词：${profile.targetVocab.slice(0, 8).join(", ")}
-- 近 7 天口语/微写作实战输出：${ev.output_7d} 次（口语均分 ${ev.speaking_avg_band ?? "未开练"}）
+- 近 14 天核心活跃 ${ev.active_days_14d} 天，睡眠不足 ${ev.low_sleep_days_7d || 0} 天，错词本到期 ${ev.srs_due_count} 词，高频靶向词：${profile.targetVocab.slice(0, 8).join(", ")}
+- 近 7 天口语/微写作/微日记实战输出：${ev.output_7d} 次（口语均分 ${ev.speaking_avg_band ?? "未开练"}）
 
 回答要求：
 1. 用中文简洁实战回答（控制在 220 字以内，条理清晰）；
-2. 必须结合上面的真实数据给出可执行建议，而不是泛泛鸡汤；
+2. 必须结合上面的真实数据与信号闸门给出可执行建议，而不是泛泛鸡汤；
 3. 严禁虚构不存在的成绩；
-4. 只返回严格 JSON：{"answer_cn":"...","next_action":{"label":"站内下一步按钮文案(8-14字)","path":"listening/practice.html 或 speaking/index.html 或 review/index.html 或 reading/reading.html 或 grammar/index.html"}}`;
+4. 只返回严格 JSON：{"answer_cn":"...","next_action":{"label":"站内下一步按钮文案(8-14字)","path":"listening/index.html 或 diary/index.html 或 speaking/index.html 或 reading/reading.html 或 review/index.html 或 grammar/index.html"}}`;
 
   const out = await callLlm(env, {
     tier: deep ? "deep" : "fast",
@@ -898,35 +1040,38 @@ async function handleSpeakingPrompt(req, env) {
   const user = await verifySupabaseJwt(req, env);
   if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
   const body = await req.json().catch(() => ({}));
-  const category = String(body?.category || "auto");
+  const category = String(body?.category || "stage1_daily");
   const profile = await collectLearnerProfile(env);
-  const targetSample = profile.targetVocab.slice(0, 6);
+  const eudicRes = await fetchEudicCoreWords(env, 12).catch(() => ({ words: [] }));
+  const targetSample = [...new Set([...(eudicRes.words || []).slice(0, 4), ...profile.targetVocab.slice(0, 5)])].slice(0, 6);
 
   const catHint =
-    category === "java_remote"
-      ? "Overseas remote Java backend engineering interview / daily standup / incident postmortem / PR communication question"
+    category === "stage1_daily" || category === "auto"
+      ? "Stage 1 (A2->B1) approachable everyday life, family, routine, weekend, or simple daily work standup question that can be answered clearly in 3-5 short sentences (NO intimidating C1 architecture jargon)"
+      : category === "stage1_standup"
+      ? "Simple daily work standup update in clear B1 English (what I did yesterday, what I am doing today, one small blocker)"
+      : category === "java_remote"
+      ? "Overseas remote Java backend engineering interview / incident postmortem / PR communication question"
       : category === "ielts_part1"
       ? "IELTS Speaking Part 1 natural everyday question (work, routine, tech, habits, city)"
-      : category === "ielts_part2"
-      ? "IELTS Speaking Part 2 mini 60-second cue-card story (a challenge solved, a tool you rely on, a teammate who helped you)"
-      : "Pick the highest-value mix of IELTS Speaking (Part 1/2) or overseas remote Java engineer interview";
+      : "IELTS Speaking Part 2 mini 60-second cue-card story (a challenge solved, a habit you built, a person who helped you)";
 
-  const sys = `你是 IELTS 7.0 与海外远程 Java 面试口语教练。
+  const sys = `你是 IELTS 7.0 与海外远程 Java 面试口语教练（当前学员为 Stage 1：听懂 80%、开口易卡词/怕时态错，需要 i+1 脚手架）。
 系统使命：${SYSTEM_MISSION}
 只返回严格 JSON（无 markdown）：
 {
-  "category": "ielts_part1 或 ielts_part2 或 java_remote",
-  "badge_cn": "简短中文场景标签（如：海外 Java 面试 / IELTS Part 1）",
-  "prompt_en": "Clear 1-2 sentence English speaking question (B1-B2 approachable)",
+  "category": "${category}",
+  "badge_cn": "简短中文场景标签（如：🌱 Stage 1 日常开口 / 💼 极简英文站会 / 🎓 IELTS Part 1）",
+  "prompt_en": "Clear 1-2 sentence English speaking question approachable at A2-B1 level",
   "prompt_cn": "简短中文题意与回答重点（1句）",
   "target_words": ["word1", "word2", "word3"],
-  "idea_cues_cn": ["思路1：背景/结论（8-16字）", "思路2：具体细节/例子", "思路3：结果/感受"],
-  "starter_en": "1句开口破冰句型（如：Actually, one case that stands out is...）"
+  "idea_cues_cn": ["第1句：直接说结论或背景（8-16字）", "第2-3句：给 1 个具体细节", "收尾句：感受或下一步"],
+  "starter_en": "1句极好开口的破冰句型（如：Actually, yesterday I spent some time...）"
 }`;
 
   const userMsg = `请出一道适合 30–60 秒开口回答的微口语题。
 方向：${catHint}
-尽量自然融入学员最近 1-2 个真实待巩固词汇：${targetSample.join(", ") || "deadline, figure out, reliable"}
+尽量自然融入学员最近 1-2 个真实待激活核心词：${targetSample.join(", ") || "figure out, rely on, schedule"}
 避免重复最近练过的题目：${profile.recentSpeakingTopics.join(" | ") || "无"}`;
 
   const preferredProvider = String(body?.provider || "").trim();
@@ -955,39 +1100,49 @@ async function handleSpeakingEval(req, env) {
   const promptEn = String(body?.prompt_en || "").trim().slice(0, 600);
   const promptCn = String(body?.prompt_cn || "").trim().slice(0, 300);
   const transcript = String(body?.transcript || "").trim().slice(0, 2500);
-  const category = String(body?.category || "ielts_part1").slice(0, 40);
+  const category = String(body?.category || "stage1_daily").slice(0, 40);
   const targetWords = Array.isArray(body?.target_words) ? body.target_words.slice(0, 6) : [];
   const seconds = Math.max(0, Math.round(Number(body?.seconds) || 0));
   const audioUrl = body?.audio_url ? String(body.audio_url).slice(0, 500) : null;
+  const capsuleMode = !!body?.capsule_mode;
+  const promptId = String(body?.prompt_id || "baseline_intro_v1").slice(0, 60);
 
   if (!promptEn || transcript.length < 6) {
     return jsonResp(req, { ok: false, error: "请先录完口语或输入你的英文回答" }, 400);
   }
 
-  const sys = `你是资深 IELTS 口语考官 + 海外硅谷/欧洲远程工程面试官。
+  const spokenWords = transcript.split(/\s+/).filter(Boolean).length || 1;
+  const sys = `你是资深 IELTS 口语考官 + 最懂中国工程师的实战口语私教。
 系统使命：${SYSTEM_MISSION}
-要求：
-1. 批改必须诚实客观（A2/B1 学员常见 4.5–6.0，不要乱给高分），但语气鼓励、聚焦立刻能提 0.5–1.0 分的改法；
-2. band7_rewrite 必须严格保留学员的真实意思和细节（不要瞎编完全不同的故事），改写成自然、口语化、60 秒内能顺畅读完的 IELTS Band 7.0 示范版（70–115 词）；
-3. 只返回严格 JSON：
+学员真实背景：听懂 80%，当前 IELTS 约 4.25-5.0，核心痛点是 B(想不出词)+C(怕时态/三单错)+D(蹦词不顺)。
+重点检查其 Murphy 蓝皮书 9 大高频语法坑：
+${MURPHY_TOP_9_RULES}
+
+核心要求（极其重要，防 i+5 挫败）：
+1. 批改诚实客观（不要乱给高分），统计实际语法错误条数 grammar_error_count；
+2. 必须输出【主改写】i_plus_1_rewrite（Band 5.5–6.0 清晰自然口语版，50–85 词，全用高频简短好说出口的句子，严格保留学员原意——这是学员现在踮脚就能背下来用出去的版本！）；
+3. 同时输出【折叠进阶参考】band7_rewrite（Band 7.0 地道版，70–110 词，供参考对比）；
+4. 只返回严格 JSON：
 {
-  "band_est": 5.5,
-  "scores": {"fluency": 5.5, "lexical": 5.5, "grammar": 5.0, "coherence": 6.0},
-  "strengths_cn": "1-2句肯定本次做得好的地方",
+  "band_est": 5.0,
+  "grammar_error_count": 3,
+  "scores": {"fluency": 5.0, "lexical": 5.0, "grammar": 4.5, "coherence": 5.5},
+  "strengths_cn": "1-2句具体肯定本次说得清楚的地方",
   "fixes": [
-    {"you_said": "学员原表达", "better": "更地道说法", "why_cn": "一句中文原因（语法/中式直译/搭配）"}
+    {"you_said": "学员原表达", "better": "立刻好用的正确自然说法", "rule_tag": "如：过去式/三单/冠词/搭配", "why_cn": "一句大白话原因"}
   ],
-  "band7_rewrite": "Natural spoken Band 7.0 rewrite keeping the learner's exact idea...",
+  "i_plus_1_rewrite": "Clear, short, natural Band 5.5-6.0 spoken English keeping the learner's exact idea...",
+  "band7_rewrite": "Natural spoken Band 7.0 upgrade for reference...",
   "key_phrases": [
-    {"phrase": "reusable spoken phrase from rewrite", "meaning_cn": "中文意思与使用场景"}
+    {"phrase": "reusable spoken phrase from i_plus_1_rewrite", "meaning_cn": "中文意思与使用场景"}
   ],
-  "next_tip_cn": "下一遍跟读改写版时最该注意的 1 个重点"
+  "next_tip_cn": "下一遍跟读主改写版时最该注意的 1 个重点"
 }`;
 
   const userMsg = `题目类别：${category}
 题目：${promptEn}
 建议尝试词汇：${targetWords.join(", ") || "无"}
-录音时长：${seconds} 秒
+录音时长：${seconds} 秒（约 ${spokenWords} 词）
 学员口语转写：
 ${transcript}`;
 
@@ -998,12 +1153,16 @@ ${transcript}`;
     system: sys,
     user: userMsg,
     jsonMode: true,
-    maxTokens: 1500,
-    temperature: 0.45
+    maxTokens: 1700,
+    temperature: 0.4
   });
 
   const fb = out.json || {};
-  const bandEst = Number.isFinite(Number(fb.band_est)) ? Math.max(3.5, Math.min(9.0, Number(fb.band_est))) : 5.5;
+  const bandEst = Number.isFinite(Number(fb.band_est)) ? Math.max(3.5, Math.min(9.0, Number(fb.band_est))) : 5.0;
+  const errCount = Number.isFinite(Number(fb.grammar_error_count)) ? Math.max(0, Number(fb.grammar_error_count)) : (Array.isArray(fb.fixes) ? fb.fixes.length : 0);
+  const errorDensity = Math.round((errCount / Math.max(10, spokenWords)) * 1000) / 10; // 每百词错误数
+  fb.error_density = errorDensity;
+  if (!fb.i_plus_1_rewrite && fb.band7_rewrite) fb.i_plus_1_rewrite = fb.band7_rewrite;
   const modelUsed = `${out.provider}/${out.model}`;
 
   await sbAdminInsert(env, "speaking_sessions", {
@@ -1020,8 +1179,24 @@ ${transcript}`;
     model_used: modelUsed
   }).catch(() => {});
 
+  let capsuleSaved = false;
+  if (capsuleMode) {
+    const capRes = await sbAdminInsert(env, "voice_capsules", {
+      capsule_date: shanghaiToday(),
+      prompt_id: promptId,
+      prompt_en: promptEn,
+      audio_url: audioUrl,
+      transcript,
+      seconds,
+      band_est: bandEst,
+      error_density: errorDensity,
+      feedback_json: fb
+    }).catch(() => ({ ok: false }));
+    capsuleSaved = !!capRes?.ok;
+  }
+
   await recordServerCheckin(env, {
-    activity: "speaking_60s",
+    activity: capsuleMode ? "voice_capsule" : "speaking_60s",
     seconds: Math.max(60, seconds),
     score: Math.round(bandEst * 10)
   });
@@ -1029,11 +1204,223 @@ ${transcript}`;
   return jsonResp(req, {
     ok: true,
     band_est: bandEst,
+    error_density: errorDensity,
+    capsule_saved: capsuleSaved,
     feedback: fb,
     provider: out.provider,
     model: out.model,
     latencyMs: out.latencyMs
   });
+}
+
+// ---------- v4.0 欧路 OpenAPI 路由处理器 ----------
+async function handleEudicPush(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const words = Array.isArray(body?.words) ? body.words : (body?.word ? [body.word] : []);
+  const categoryName = String(body?.category_name || EUDIC_CORE_BOOK_NAME).slice(0, 60);
+  try {
+    const res = await pushWordsToEudic(env, words, categoryName);
+    return jsonResp(req, res, 200);
+  } catch (e) {
+    return jsonResp(req, { ok: false, configured: !!env.EUDIC_API_TOKEN, error: e.message || String(e) }, 500);
+  }
+}
+
+async function handleEudicCoreWords(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const url = new URL(req.url);
+  const limit = Math.min(80, Math.max(10, Number(url.searchParams.get("limit")) || 40));
+  const res = await fetchEudicCoreWords(env, limit);
+  return jsonResp(req, res, 200);
+}
+
+// ---------- v4.0 5 分钟真实英语微日记 & 今日金句（支持 [中文] 占位 + Murphy 9 坑红笔精批 + 自动推欧路） ----------
+async function handleDiaryReview(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const rawText = String(body?.raw_text || "").trim().slice(0, 2200);
+  const goldenSource = String(body?.golden_source || "#微日记").trim().slice(0, 40) || "#微日记";
+  const syncEudic = body?.sync_eudic !== false;
+  const preferredProvider = String(body?.provider || "").trim();
+
+  if (rawText.length < 6) {
+    return jsonResp(req, { ok: false, error: "请至少写 1–3 句你的真实日记（卡壳词可直接写 [中文]）" }, 400);
+  }
+
+  const wordCount = rawText.replace(/\[[^\]]+\]/g, " word ").split(/\s+/).filter(Boolean).length || 1;
+  const sys = `你是小海兄最信赖的英语私教，专门批改他的「5 分钟真实生活英语微日记」。
+系统使命：${SYSTEM_MISSION}
+学员痛点：写英文日记时经常词太简单、卡词、怕时态/三单语法错。
+重点核查他 Murphy 蓝皮书 Units 1–43 总结的 9 条高频错点：
+${MURPHY_TOP_9_RULES}
+
+要求：
+1. 原文里可能夹杂 [中文] 或中文短语（比如 [产检]、[加班烦躁]），务必先准确译成最自然的高频英文融入句子；
+2. corrected_text：最小改动语法修正版（保留他的句式结构，修掉所有时态/三单/冠词错误并替换中文占位）；
+3. i_plus_1_text（最重要！）：Band 5.5–6.0 自然地道口语版——像母语朋友聊天一样顺畅、短句为主、绝不堆砌装腔作势的 C1 书面大词，让他明天就能直接跟外教 Andrea 脱口而出；
+4. band_7_text：折叠展示的 Band 7.0 进阶版供参考；
+5. golden_sentence：从 i_plus_1_text 里挑出最实用、最值得背下来复用的 1 句作为「今日金句」；
+6. extracted_words：提炼 2–5 个最值得推入欧路「01_核心高频与实战词」的实用单词或短语（优先来自他写 [中文] 卡壳的表达或刚修掉的搭配），严禁抽 a/the/is 等停用词；
+7. 只返回严格合法 JSON：
+{
+  "grammar_error_count": 2,
+  "corrected_text": "最小改动语法修正版...",
+  "i_plus_1_text": "Band 5.5-6.0 自然地道口语升级版...",
+  "band_7_text": "Band 7.0 进阶版...",
+  "grammar_fixes": [
+    {"original": "原文错处或[中文]", "fix": "正确自然改法", "rule_tag": "三单/过去式/中译地道词/冠词/介词", "why_cn": "一句大白话讲透原因"}
+  ],
+  "golden_sentence": "The single most reusable sentence from i_plus_1_text.",
+  "golden_cn": "这句金句的自然中文意译",
+  "extracted_words": [
+    {"word": "prenatal checkup", "meaning_cn": "产检（高频生活表达）"}
+  ],
+  "coach_note_cn": "1-2句温暖、直接的点评：肯定真实表达 + 指出今天最值钱的 1 个语法/表达收获"
+}`;
+
+  const out = await callLlm(env, {
+    tier: "fast",
+    preferredProvider,
+    system: sys,
+    user: `日期：${shanghaiToday()}\n学员今日真实英语微日记：\n${rawText}`,
+    jsonMode: true,
+    maxTokens: 1600,
+    temperature: 0.45
+  });
+
+  const fb = out.json || {};
+  const errCount = Number.isFinite(Number(fb.grammar_error_count)) ? Math.max(0, Number(fb.grammar_error_count)) : (Array.isArray(fb.grammar_fixes) ? fb.grammar_fixes.length : 0);
+  const errorDensity = Math.round((errCount / Math.max(10, wordCount)) * 1000) / 10;
+  const extractedList = Array.isArray(fb.extracted_words) ? fb.extracted_words.slice(0, 6) : [];
+  const wordStrings = extractedList.map((x) => (typeof x === "string" ? x : x?.word)).filter(Boolean);
+
+  let eudicResult = { ok: false, configured: !!env.EUDIC_API_TOKEN, pushed: 0 };
+  if (syncEudic && env.EUDIC_API_TOKEN && wordStrings.length) {
+    try {
+      eudicResult = await pushWordsToEudic(env, wordStrings, EUDIC_CORE_BOOK_NAME);
+    } catch (e) {
+      eudicResult = { ok: false, configured: true, pushed: 0, error: e.message || String(e) };
+    }
+  }
+
+  const rowPayload = {
+    entry_date: shanghaiToday(),
+    raw_text: rawText,
+    corrected_text: fb.corrected_text || "",
+    i_plus_1_text: fb.i_plus_1_text || fb.corrected_text || "",
+    band_7_text: fb.band_7_text || "",
+    grammar_fixes: Array.isArray(fb.grammar_fixes) ? fb.grammar_fixes : [],
+    extracted_words: wordStrings,
+    golden_sentence: fb.golden_sentence || "",
+    golden_source: goldenSource,
+    error_density: errorDensity,
+    synced_eudic: !!(eudicResult.ok && eudicResult.pushed > 0),
+    model_used: `${out.provider}/${out.model}`
+  };
+
+  let savedRow = null;
+  try {
+    const ins = await sbAdminInsert(env, "diary_entries", rowPayload);
+    if (ins.ok && Array.isArray(ins.data) && ins.data[0]) savedRow = ins.data[0];
+  } catch {}
+
+  await recordServerCheckin(env, {
+    activity: "micro_diary",
+    seconds: 180,
+    score: Math.max(60, Math.round(100 - Math.min(40, errorDensity * 2)))
+  });
+
+  return jsonResp(req, {
+    ok: true,
+    entry: savedRow || rowPayload,
+    review: { ...fb, error_density: errorDensity, extracted_words: extractedList },
+    eudic: eudicResult,
+    provider: out.provider,
+    model: out.model,
+    latencyMs: out.latencyMs
+  });
+}
+
+// ---------- v4.0 阅读 B+C 专项：长难句主干染色解剖 + 雅思同义替换理解题 ----------
+async function handleReadingStructure(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const mode = body?.mode === "paraphrase_quiz" ? "paraphrase_quiz" : "skeleton";
+  const preferredProvider = String(body?.provider || "").trim();
+
+  if (mode === "skeleton") {
+    const sentence = String(body?.sentence || "").trim().slice(0, 900);
+    const title = String(body?.article_title || "").trim().slice(0, 200);
+    if (sentence.length < 8) return jsonResp(req, { ok: false, error: "句子太短" }, 400);
+
+    const sys = `你是专治中国工程师「词都认识但长难句看不懂主干」的阅读教练。
+任务：把一句英文长难句拆成一眼看穿的颜色层次，让学习者 3 秒看清【谁(主语) + 做了什么(谓语) + 对谁/结果(宾语/表语)】，其余修饰从句全部剥离降噪。
+只输出严格合法 JSON：
+{
+  "subject": "主语核心短语",
+  "verb": "主句谓语动词",
+  "object_or_comp": "宾语或表语核心（可为空字符串）",
+  "plain_core_en": "剥离全部修饰语后的极简主干英文（5-12词）",
+  "plain_core_cn": "一句话大白话主干中文意思",
+  "segments": [
+    {"text": "按原句顺序切分的连续英文片段", "kind": "core_s 或 core_v 或 core_o 或 modifier 或 connector", "label_cn": "简短标签（如：主语/主句谓语/宾语/定语从句/原因状语/转折）"}
+  ],
+  "translation_cn": "完整流畅的中文意译",
+  "reusable_pattern": {"template": "可复用句型骨架", "example_en": "1句日常/工程实用例句"}
+}`;
+    const out = await callLlm(env, {
+      tier: "fast",
+      preferredProvider,
+      system: sys,
+      user: `${title ? `文章：${title}\n` : ""}长难句：\n${sentence}`,
+      jsonMode: true,
+      maxTokens: 1100,
+      temperature: 0.3
+    });
+    return jsonResp(req, { ok: true, mode, analysis: out.json || {}, provider: out.provider, model: out.model, latencyMs: out.latencyMs });
+  }
+
+  // mode === "paraphrase_quiz"：直击痛点 C（读完不知道抓没抓住重点 + 缺乏雅思同义替换题感）
+  const articleText = String(body?.article_text || "").trim().slice(0, 4500);
+  const title = String(body?.article_title || "").trim().slice(0, 200);
+  if (articleText.length < 120) return jsonResp(req, { ok: false, error: "文章正文不足，无法出题" }, 400);
+
+  const sys = `你是 IELTS 阅读教练，专治「读完文章不知道抓没抓到重点 + 看不出雅思同义替换」的痛点。
+任务：基于给定文章，出 4 道高质量理解题（必须包含：1 道主旨/段落大意题、2 道同义替换细节题、1 道 TRUE/FALSE/NOT GIVEN 判断题）。
+铁律：每道题必须给出原文中一字不差出现的短定位句 evidence_quote_en（6-18词），以及 paraphrase_cn 明确指出「原文怎么说 -> 题干/正确选项怎么同义替换」。
+只输出严格合法 JSON：
+{
+  "questions": [
+    {
+      "type": "main_idea 或 detail 或 tfng",
+      "q": "清晰的英文题干（使用同义替换，不照抄原文词）",
+      "options": ["选项A", "选项B", "选项C", "选项D"],
+      "answer": 0,
+      "evidence_quote_en": "Exact verbatim phrase copied from article",
+      "paraphrase_cn": "同义替换对照（如：原文 'cut latency' -> 题干 'reduce response time'）",
+      "explain_cn": "一句中文讲透为何选它"
+    }
+  ]
+}
+注意：当 type 为 tfng 时，options 固定为 ["TRUE（与原文一致）", "FALSE（与原文直接矛盾）", "NOT GIVEN（原文未提及）"]，answer 为 0/1/2。`;
+
+  const out = await callLlm(env, {
+    tier: "fast",
+    preferredProvider,
+    system: sys,
+    user: `文章标题：${title}\n正文：\n${articleText}`,
+    jsonMode: true,
+    maxTokens: 1900,
+    temperature: 0.45
+  });
+  const questions = Array.isArray(out.json?.questions) ? out.json.questions : [];
+  if (questions.length < 3) return jsonResp(req, { ok: false, error: "同义替换理解题生成不完整，请重试" }, 500);
+  return jsonResp(req, { ok: true, mode, questions, provider: out.provider, model: out.model, latencyMs: out.latencyMs });
 }
 
 async function handleWritingEval(req, env) {
@@ -1163,16 +1550,17 @@ async function handleAnalyzeSentence(req, env) {
 async function runEveningReminder(env, { force = false } = {}) {
   const today = shanghaiToday();
   if (!force) {
-    const [checkins, drills, reads, sds, speaks, writes, ielts] = await Promise.all([
+    const [checkins, drills, reads, sds, speaks, writes, ielts, diaries] = await Promise.all([
       sbAdminGet(env, "daily_checkins", `checkin_date=eq.${today}&select=checkin_date&limit=1`),
       sbAdminGet(env, "drill_sessions", `drill_date=eq.${today}&finished_at=not.is.null&select=id&limit=1`),
       sbAdminGet(env, "reading_sessions", `read_date=eq.${today}&passed=eq.true&select=id&limit=1`),
       sbAdminGet(env, "sentence_dictations", `drill_date=eq.${today}&select=id&limit=1`),
       sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id&limit=1`),
       sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id&limit=1`),
-      sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`)
+      sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`),
+      sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&select=id&limit=1`)
     ]);
-    if (checkins.length || drills.length || reads.length || sds.length || speaks.length || writes.length || ielts.length) {
+    if (checkins.length || drills.length || reads.length || sds.length || speaks.length || writes.length || ielts.length || diaries.length) {
       return { ok: true, skipped: true, reason: "already_checked_in_today", today };
     }
   }
@@ -1303,37 +1691,44 @@ async function runMorningContentPipeline(env, { force = false, preferredProvider
   let githubStatus = "skipped";
   let commitSha = null;
 
-  // 2. 阶段 A：生成今日精听 + 7 路并发 TTS + R2 主通道发布（0 依赖 GitHub PAT，永不断更）
+  // 2. 阶段 A：生成今日「5 分钟错词/语法靶向听写补刀」+ 7 路并发 TTS + R2 主通道发布（0 依赖 GitHub PAT）
+  const eudicFeed = await fetchEudicCoreWords(env, 15).catch(() => ({ words: [] }));
+  const mergedTargets = [...new Set([...(eudicFeed.words || []).slice(0, 5), ...topTargets])].slice(0, 10);
+
   if (force || !hasDrillToday) {
-    const drillPrompt = `You are xiaohai's personal IELTS 7.0 & overseas remote Java engineer listening coach.
+    const drillPrompt = `You are xiaohai's personal English coach crafting a sharp, authentic 5-MINUTE TARGETED DICTATION DRILL (NOT a robotic essay).
 Mission: ${SYSTEM_MISSION}
 Today: ${today}
-Adaptive level calibrated from learner's real scores: Listening ${targetLevel} (recommended speed ${targetSpeed}%), Shadowing ${shadowLevel}.
-Learner stats: recent 10-session dictation avg = ${ev.dictation_avg_10 ?? "early stage"}, recent 7d past-tense -ed mistakes = ${ev.ed_errors_7d}.
+Calibrated level: ${targetLevel} (recommended speed ${targetSpeed}%), Shadowing ${shadowLevel}.
+Learner's real weak points (Murphy Blue Book top errors):
+${MURPHY_TOP_9_RULES}
+Learner's active core words to reinforce (from Eudic '01_核心高频与实战词' + real mistakes): ${mergedTargets.join(", ") || "figure out, rely on, run a risk, deadline, checked"}.
 
-Generate ONE fresh, engaging, natural spoken English listening passage (160-195 words) matching level ${targetLevel}.
-Theme rotation: pick ONE realistic scenario — remote engineering standup/debugging story, overseas Java interview dialogue, IELTS practical life scene (renting, transit, banking, healthcare), or engineering productivity.
-NEVER repeat these recent listening topics: ${recentDrillTopics || "none"}.
-Weave in natural past-tense -ed verbs, phrasal verbs, connected speech patterns, and naturally include 3-5 of these learner target words: ${topTargets.join(", ") || "picked up, checked, handed, worked out, although"}.
+STRICT QUALITY RULES (VIOLATION = FAIL):
+1. Write a cohesive, natural, adult spoken monologue or micro-story (95-125 words, 2 short paragraphs) about ONE concrete everyday or workplace scenario (e.g. rescheduling an appointment, explaining a backend task update, talking to a neighbor, managing family errands, preparing for travel).
+2. NEVER repeat recent topics: ${recentDrillTopics || "none"}.
+3. NEVER invent fake English phrases (e.g. never write "check ahead" or nonsensical weather filler). Every collocation must be 100% idiomatic native English.
+4. shadow_sentences MUST be 3 natural, practical adult spoken sentences DIRECTLY related to the passage (8-14 words each, useful in real conversation — NEVER childish sentences like "I like sunny weather" or "My daughter is very cute").
+5. Every vocab entry MUST appear verbatim in the passage.
 
 Return STRICT valid JSON only (no markdown fence):
 {
-  "topic": "Short English Title",
+  "topic": "Short Natural English Title",
   "topic_cn": "简短中文标题",
-  "theme_tag": "3-5 words describing today's shared theme so companion reading can reinforce it",
-  "passage": "Full spoken passage text (spell out small numbers, natural spoken style, 2-3 short paragraphs separated by \\n\\n)",
+  "theme_tag": "3-5 words describing today's shared theme",
+  "passage": "Cohesive natural spoken English passage (95-125 words, 2 short paragraphs separated by \\n\\n)",
   "sentences": [
-    {"text": "Exact sentence copied verbatim from passage (12-22 words)", "hint_cn": "8-18字中文内容提示，不直译"}
+    {"text": "Exact sentence copied verbatim from passage (11-20 words, targeting past tense / 3rd-person -s / phrasal verb)", "hint_cn": "8-16字中文内容提示，不直译"}
   ],
   "shadow_sentences": [
-    {"text": "Clear ${shadowLevel} spoken sentence (8-15 words)"}
+    {"text": "Natural adult ${shadowLevel} spoken sentence tied to today's topic (8-14 words)"}
   ],
-  "coach_rationale": "2-3句中文说明今天为何按 ${targetLevel}/${targetSpeed}% 出题、瞄准哪些错词与弱项",
+  "coach_rationale": "2句中文说明今天这 5 分钟靶向听写瞄准了哪几个欧路核心词和语法错点",
   "vocab": [
-    {"word": "word or phrase", "phonetic": "/.../", "note": "简短中文释义与连读/语法提示"}
+    {"word": "exact word or phrase verbatim in passage", "phonetic": "/.../", "note": "简短中文释义与连读/语法提示"}
   ]
 }
-Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences, 8-12 items in vocab.`;
+Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences, 6-9 items in vocab.`;
 
     const drillOut = await callLlm(env, {
       tier: "fast",
@@ -1621,6 +2016,18 @@ async function handleOpsSelfCheck(req, env) {
   checks.cronStatus = cronDoc?.jobs || {};
   checks.resend = { configured: !!(env.RESEND_API_KEY && env.REMINDER_TO_EMAIL) };
 
+  // 5) 欧路 OpenAPI 双向闭环检查
+  if (!env.EUDIC_API_TOKEN) {
+    checks.eudicBridge = { ok: false, configured: false, note: "未配置 EUDIC_API_TOKEN（本机终端运行 wrangler secret put EUDIC_API_TOKEN 即可自动打通 01_核心高频与实战词）" };
+  } else {
+    try {
+      const meta = await resolveEudicCoreCategory(env, EUDIC_CORE_BOOK_NAME, { forceRefresh: true });
+      checks.eudicBridge = { ok: true, configured: true, ...meta };
+    } catch (e) {
+      checks.eudicBridge = { ok: false, configured: true, error: e.message || String(e) };
+    }
+  }
+
   return jsonResp(req, { ok: true, today: shanghaiToday(), checks }, 200);
 }
 
@@ -1903,15 +2310,19 @@ async function handleGrammarGen(req, env) {
   const ev = profile.evidence;
 
   const focusMap = {
-    auto: "综合小海兄最痛的薄弱项（过去式 -ed 与时态对比、介词与短语动词、雅思 7.0 复合从句与虚拟/倒装）",
+    auto: "重点靶向小海兄 Murphy 蓝皮书 Units 1–43 的真实 9 大错点（三单漏-s、have+过去分词、have done vs have been doing、不规则过去式、状态动词、since/for、虚拟语气）",
+    murphy_9: "严格围绕小海兄 Murphy 蓝皮书 Units 1–43 真实高频 9 大错点出实战纠错题",
     past_ed: "过去式 -ed / 不规则动词 / 一般过去 vs 现在完成 vs 过去完成",
-    phrasal: "短语动词、介词搭配与海外技术团队高频书面/口头表达",
-    ielts_complex: "雅思 7.0 高分复合句（定语从句、让步状语、非谓语、被动语态、比较级修饰）",
-    remote_work: "海外远程 Java 工程师真实工作场景（PR Review、排障复盘、异步沟通、英文邮件语法坑）"
+    phrasal: "短语动词、介词搭配与日常/远程技术团队高频表达",
+    ielts_complex: "Murphy 蓝皮书 Unit 44–120 雅思高价值核心：被动语态、定语从句、-ing/to 不定式、冠词与连接词（although/unless/in case）",
+    remote_work: "海外远程 Java 工程师真实工作场景（站会汇报、PR Review、排障复盘、异步沟通）"
   };
 
+  const unitHint = body?.unit ? `\n指定聚焦 Murphy 蓝皮书 Unit ${Number(body.unit)} (${String(body?.unit_title || "").slice(0, 80)}) 的核心规则与易混点！` : "";
   const sys = `你是 IELTS 7.0 与海外软件工程英语语法教练。
-请根据学习者的真实错因，每次生成 8 道高质量、不落俗套、场景真实的四选一语法题（附精准中文解析，避免机械枯燥教科书例句）。
+学员 Murphy 蓝皮书真实错点基线：
+${MURPHY_TOP_9_RULES}
+请每次生成 8 道高质量、不落俗套、场景真实的四选一语法题（附精准中文解析，避免机械枯燥教科书例句）。
 只输出严格合法 JSON：
 {
   "trackName": "AI 靶向语法特训（简短标题）",
@@ -1930,7 +2341,7 @@ async function handleGrammarGen(req, env) {
     tier: "fast",
     preferredProvider,
     system: sys,
-    user: `学习者真实薄弱分布：${JSON.stringify(ev.category_counts)}；近7天-ed错次：${ev.ed_errors_7d}；靶向词：${profile.targetVocab.slice(0, 8).join(", ") || "常规"}。\n指定主题：${focusMap[focus] || focusMap.auto}\n随机种子：${Date.now()}`,
+    user: `学习者真实薄弱分布：${JSON.stringify(ev.category_counts)}；近7天-ed错次：${ev.ed_errors_7d}；靶向词：${profile.targetVocab.slice(0, 8).join(", ") || "常规"}。\n指定主题：${focusMap[focus] || focusMap.auto}${unitHint}\n随机种子：${Date.now()}`,
     jsonMode: true,
     maxTokens: 2400,
     temperature: 0.72
@@ -2213,7 +2624,7 @@ export default {
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v3.8",
+        version: "v4.0",
         defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
         focus: SYSTEM_MISSION,
         today: shanghaiToday(),
@@ -2221,6 +2632,7 @@ export default {
           authCheck: !!env.SUPABASE_ANON_KEY,
           supabaseAdmin: !!env.SUPABASE_SERVICE_ROLE_KEY,
           r2Drills: !!env.AUDIO_BUCKET,
+          eudicBridge: !!env.EUDIC_API_TOKEN,
           resend: !!(env.RESEND_API_KEY && env.REMINDER_TO_EMAIL),
           telegram: !!(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),
           githubPush: !!env.GITHUB_PAT,
@@ -2313,6 +2725,18 @@ export default {
     }
     if (url.pathname === "/api/coach/analyze-sentence" && req.method === "POST") {
       try { return await handleAnalyzeSentence(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/coach/reading-structure" && req.method === "POST") {
+      try { return await handleReadingStructure(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/diary/review" && req.method === "POST") {
+      try { return await handleDiaryReview(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/eudic/push" && req.method === "POST") {
+      try { return await handleEudicPush(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+    }
+    if (url.pathname === "/api/eudic/core-words" && req.method === "GET") {
+      try { return await handleEudicCoreWords(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
     }
     if (url.pathname === "/api/coach/grammar-gen" && req.method === "POST") {
       try { return await handleGrammarGen(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }

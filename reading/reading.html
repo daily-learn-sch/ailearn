@@ -106,8 +106,15 @@
 <body>
 <main class="al-main">
   <div class="al-page-head">
-    <h1>📖 阅读训练</h1>
-    <p class="sub">离线点词发音 · 词组高亮 · 句尾 🔍 一键 AI 拆长难句 · 重点词直通错词本</p>
+    <h1>📖 主动阅读训练（专治长难句主干 + 同义替换）</h1>
+    <p class="sub">句尾 🔍 主谓宾主干染色解剖 · 雅思同义替换理解题与原文定位 · 标星词一键推欧路核心本</p>
+  </div>
+
+  <!-- v4.0 硬通关 3 格进度条 -->
+  <div class="pass-bar" id="readPassBar">
+    <div class="pass-step ok" id="rStepRead"><span class="dot">1</span><span>通读本篇短文</span></div>
+    <div class="pass-step" id="rStepSkel"><span class="dot">2</span><span>拆解 1 句长难句主干</span></div>
+    <div class="pass-step" id="rStepQuiz"><span class="dot">3</span><span>理解测验 ≥70 分</span></div>
   </div>
 
   <!-- 正向沉浸计时卡 -->
@@ -150,8 +157,11 @@
         <h2 style="margin-top:5px" id="quizGateTitle">读完了？4 题检验打卡</h2>
       </div>
     </div>
-    <p class="muted" style="margin:0 0 12px" id="gateHint">≥60 分即完成今日阅读打卡，生词自动归档复习。</p>
-    <button type="button" class="btn full" id="startQuizBtn">开始理解测试 →</button>
+    <p class="muted" style="margin:0 0 12px" id="gateHint">≥70 分即完成今日阅读硬通关；想专练雅思同义替换与 TFNG 定位，可直接点下方蓝色按钮实时出题。</p>
+    <div class="grid-2">
+      <button type="button" class="btn full" id="startQuizBtn">开始随文理解测试 →</button>
+      <button type="button" class="btn ghost full" id="btnParaphraseQuiz">🎯 AI 雅思同义替换 4 题（专治痛点 C）</button>
+    </div>
   </section>
 
   <!-- 测试区 -->
@@ -215,6 +225,7 @@
   <div id="lkMean" style="margin-top:8px;font-size:.94rem;line-height:1.6;color:#e5e7eb">查词中…</div>
   <div class="btn-row" style="margin-top:10px">
     <button type="button" class="btn sm amber" id="lkMark">⭐ 标重点并进错词本</button>
+    <button type="button" class="btn sm ghost" id="lkEudicPush" style="color:#6ee7b7;border-color:rgba(110,231,183,.45)">↗ 推欧路核心本</button>
   </div>
 </div>
 
@@ -222,6 +233,7 @@
 import { esc, escAttr, shanghaiToday } from "../shared/config.js";
 import { sbGet, sbPost, sbUpsert } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
+import { pushToEudic, EUDIC_CORE_BOOK_NAME } from "../shared/v4.js";
 import { mountShell, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect } from "../shared/coach.js";
 
@@ -607,8 +619,22 @@ document.getElementById("lkSpeak").onclick = () => {
 document.getElementById("lkMark").onclick = () => {
   if (lkCtx) toggleMark(lkCtx.kind, lkCtx.text);
 };
+document.getElementById("lkEudicPush").onclick = async () => {
+  if (!lkCtx || !lkCtx.text) return;
+  const btn = document.getElementById("lkEudicPush");
+  btn.disabled = true;
+  const r = await pushToEudic([lkCtx.text]);
+  btn.disabled = false;
+  if (r.ok) showToast(`✅ 「${lkCtx.text}」已推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
+  else showToast(r.message || r.error || "欧路推送失败", 3800);
+};
 document.getElementById("lookupClose").onclick = () => document.getElementById("lookup").classList.add("hidden");
 document.getElementById("sentModalClose").onclick = () => document.getElementById("sentModal").classList.add("hidden");
+
+function markReadStep(id) {
+  const el = document.getElementById(id);
+  if (el) { el.classList.add("ok"); el.querySelector(".dot").textContent = "✓"; }
+}
 
 async function analyzeSentenceWithAi(sentenceText) {
   const clean = normText(sentenceText);
@@ -620,37 +646,45 @@ async function analyzeSentenceWithAi(sentenceText) {
   const tag = document.getElementById("sentAiTag");
   modal.classList.remove("hidden");
   tag.classList.add("hidden");
-  body.innerHTML = `<div style="margin-bottom:8px;font-weight:600;color:var(--ink)">${esc(clean)}</div><div class="muted">🤖 AI 正在拆解主谓宾主干、从句结构与可复用句型…</div>`;
+  body.innerHTML = `<div style="margin-bottom:8px;font-weight:600;color:var(--ink)">${esc(clean)}</div><div class="muted">🤖 正在剥离修饰从句、染色标注「主语 / 谓语 / 宾语」主干…</div>`;
   try {
-    const res = await callCoachApi("/api/coach/analyze-sentence", {
+    const res = await callCoachApi("/api/coach/reading-structure", {
+      mode: "skeleton",
       sentence: clean,
       article_title: article ? article.title : ""
     });
     const a = res.analysis || {};
-    const clauses = Array.isArray(a.clauses) ? a.clauses : [];
+    const segs = Array.isArray(a.segments) ? a.segments : [];
     const rp = a.reusable_pattern || {};
     tag.textContent = formatModelBadge(res.provider, res.model, res.latencyMs);
     tag.classList.remove("hidden");
+    markReadStep("rStepSkel");
+
     body.innerHTML = `
-      <div style="padding:9px 11px;border-radius:10px;background:var(--brand-soft);color:var(--brand-ink);margin-bottom:10px">
-        <div style="font-size:.76rem;font-weight:700">🎯 核心主干（先看这一句就懂）</div>
-        <div style="font-weight:700;margin-top:2px">${esc(a.core_structure || clean)}</div>
+      <div style="padding:10px 12px;border-radius:11px;background:var(--brand-soft);color:var(--brand-ink);margin-bottom:10px">
+        <div style="font-size:.75rem;font-weight:700">✂️ 极简主干（先看这几个词就懂全句！）</div>
+        <div style="font-weight:800;font-size:1rem;margin-top:3px">${esc(a.plain_core_en || [a.subject, a.verb, a.object_or_comp].filter(Boolean).join(" ") || clean)}</div>
+        ${a.plain_core_cn ? `<div style="font-size:.86rem;margin-top:2px;opacity:.9">${esc(a.plain_core_cn)}</div>` : ""}
       </div>
-      ${clauses.length ? `
+      ${segs.length ? `
         <div style="margin-bottom:10px">
-          <div style="font-size:.82rem;font-weight:700;margin-bottom:4px">🧩 意群切分</div>
-          ${clauses.map((c) => `<div style="padding:5px 0;border-bottom:1px dashed var(--line);font-size:.86rem"><b>${esc(c.text)}</b> <span class="badge gray" style="margin-left:4px">${esc(c.role_cn || "")}</span></div>`).join("")}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:.78rem">
+            <b>🎨 主干分层染色</b>
+            <span class="muted">绿=主语 · 黄=谓语 · 蓝=宾语 · 灰虚线=修饰可后看</span>
+          </div>
+          <div class="skel-wrap">
+            ${segs.map((s) => `<span class="skel-seg skel-${escAttr(s.kind || "modifier")}"><span>${esc(s.text)}</span><small>${esc(s.label_cn || "")}</small></span>`).join("")}
+          </div>
         </div>` : ""}
-      ${a.translation_cn ? `<div style="margin-bottom:10px;font-size:.9rem"><b>💬 自然意译：</b>${esc(a.translation_cn)}</div>` : ""}
+      ${a.translation_cn ? `<div style="margin-bottom:10px;font-size:.9rem"><b>💬 完整中文意译：</b>${esc(a.translation_cn)}</div>` : ""}
       ${rp.template ? `
         <div class="fix-item" style="border-left-color:var(--brand);margin-bottom:0">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-            <b>✍️ 可复用写作句型</b>
+            <b>✍️ 可复用句型骨架</b>
             <button type="button" class="btn sm secondary" id="btnSpeakTpl">🔊 听例句</button>
           </div>
           <div style="font-weight:700;color:var(--brand-ink);margin-top:4px">${esc(rp.template)}</div>
           ${rp.example_en ? `<div style="margin-top:4px;font-size:.86rem">${esc(rp.example_en)}</div>` : ""}
-          ${rp.note_cn ? `<div class="muted" style="font-size:.8rem;margin-top:2px">${esc(rp.note_cn)}</div>` : ""}
         </div>` : ""}`;
     const sp = document.getElementById("btnSpeakTpl");
     if (sp && rp.example_en) sp.onclick = () => playCoachTts(rp.example_en, { rate: 0.95 });
@@ -658,6 +692,33 @@ async function analyzeSentenceWithAi(sentenceText) {
     body.innerHTML = `<div style="color:var(--danger)">${esc(e.message || "长难句拆解失败")}</div>`;
   }
 }
+
+document.getElementById("btnParaphraseQuiz").onclick = async () => {
+  if (!article) return;
+  const text = (article.sections || []).flatMap((s) => s.paragraphs || []).join("\n\n");
+  if (text.length < 120) { showToast("外链文章暂不支持站内同义替换出题"); return; }
+  const btn = document.getElementById("btnParaphraseQuiz");
+  btn.disabled = true;
+  btn.textContent = "🤖 AI 出同义替换 4 题中…";
+  try {
+    const res = await callCoachApi("/api/coach/reading-structure", {
+      mode: "paraphrase_quiz",
+      article_title: article.title,
+      article_text: text
+    }, { timeoutMs: 65000 });
+    if (Array.isArray(res.questions) && res.questions.length) {
+      article._paraphraseQuiz = res.questions;
+      article.quiz = res.questions;
+      showToast(`🎯 已生成 ${res.questions.length} 道雅思同义替换 + TFNG 定位题！`);
+      startQuiz();
+    }
+  } catch (e) {
+    showToast(e.message || "出题失败，请先登录", 3800);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🎯 AI 雅思同义替换 4 题（专治痛点 C）";
+  }
+};
 
 document.addEventListener("click", (e) => {
   const sai = e.target.closest?.(".sent-ai");
@@ -836,14 +897,17 @@ function finishQuiz() {
       const ok = answers[i] === q.answer;
       if (ok) right++;
       return `<div style="border-top:1px solid var(--line);padding:10px 0;font-size:.9rem">
-        <div style="font-weight:700">${ok ? "✅" : "❌"} ${esc(q.q)}</div>
+        <div style="font-weight:700">${ok ? "✅" : "❌"} ${q.type === "tfng" ? `<span class="badge blue" style="margin-right:4px">TFNG</span>` : ""}${esc(q.q)}</div>
         <div class="muted">你的答案：${["A", "B", "C", "D"][answers[i]]} · 正确：${["A", "B", "C", "D"][q.answer]}</div>
-        <div style="margin-top:4px">${esc(q.explain || "")}</div>
+        ${q.paraphrase_cn ? `<div style="margin-top:4px;color:var(--brand-ink);font-size:.85rem">🔄 <b>同义替换：</b>${esc(q.paraphrase_cn)}</div>` : ""}
+        ${q.evidence_quote_en ? `<div style="margin-top:4px;padding:6px 9px;border-radius:8px;background:#fefce8;border:1px solid #fde047;font-size:.83rem">📍 <b>原文定位：</b>"${esc(q.evidence_quote_en)}"</div>` : ""}
+        <div style="margin-top:4px">${esc(q.explain || q.explain_cn || "")}</div>
       </div>`;
     })
     .join("");
   const score = Math.round((right / quiz.length) * 100);
-  const passed = score >= 60;
+  const passed = score >= 70;
+  if (passed) markReadStep("rStepQuiz");
   saveSession(score, passed);
   document.getElementById("quizWrap").classList.add("hidden");
   document.getElementById("articleWrap").classList.add("hidden");

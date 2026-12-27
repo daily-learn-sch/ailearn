@@ -62,12 +62,13 @@ export function openAuthModal(reason = "") {
             <button class="btn sm secondary full" id="alTestRemindBtn" type="button">📧 测试保底邮件</button>
           </div>
           <div class="grid-2" style="margin-top:8px">
-            <button class="btn sm secondary full" id="alTestMorningBtn" type="button">⚡ 手动补跑今日出题</button>
-            <button class="btn sm ghost full" id="alSelfCheckBtn" type="button">🩺 一键系统体检</button>
+            <button class="btn sm secondary full" id="alTestMorningBtn" type="button">⚡ 手动补跑今日靶向听写</button>
+            <button class="btn sm ghost full" id="alSelfCheckBtn" type="button">🩺 系统与欧路体检</button>
           </div>
           <div id="alToolResult" class="muted" style="margin-top:8px;font-size:.8rem;line-height:1.55;word-break:break-word"></div>
           <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:.78rem;color:var(--ink-2);line-height:1.55">
-            📱 <b>装成 iPhone 桌面 App</b>：用 iPhone Safari 打开本站 → 点底部 <b>分享</b> → <b>添加到主屏幕</b>，即可全屏独立运行、图标常驻桌面且自动秒更。
+            🔗 <b>欧路 OpenAPI 双向打通</b>：如体检提示未配 Token，在自己 Mac 终端跑 <code>wrangler secret put EUDIC_API_TOKEN</code> 贴入个人授权即可。<br>
+            📱 <b>装成 iPhone 桌面 App</b>：Safari 打开本站 → 点 <b>分享</b> → <b>添加到主屏幕</b>，全屏独立运行且自动秒更。
           </div>
         </div>
         <div class="btn-row">
@@ -222,9 +223,9 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   const navItems = [
     { key: "today", icon: "🎯", label: "今日", href: resolveRoot("") },
     { key: "listening", icon: "🎧", label: "听力", href: resolveRoot("listening/index.html") },
+    { key: "diary", icon: "📝", label: "日记", href: resolveRoot("diary/index.html") },
     { key: "speaking", icon: "🎙️", label: "口语", href: resolveRoot("speaking/index.html") },
-    { key: "reading", icon: "📖", label: "阅读", href: resolveRoot("reading/reading.html") },
-    { key: "review", icon: "🧠", label: "错词", href: resolveRoot("review/index.html") }
+    { key: "reading", icon: "📖", label: "阅读", href: resolveRoot("reading/reading.html") }
   ];
 
   const topbar = document.createElement("header");
@@ -232,14 +233,13 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   topbar.innerHTML = `
     <div class="al-topbar-inner">
       <a class="al-brand" href="${resolveRoot("")}">
-        <span class="al-brand-dot">🎧</span>
+        <span class="al-brand-dot">✦</span>
         <span>AI Learn${subtitle ? ` · <span style="font-weight:500;color:var(--muted)">${esc(subtitle)}</span>` : ""}</span>
       </a>
       <div class="al-top-right">
-        <a class="al-top-link" href="${resolveRoot("ielts/index.html")}">雅思</a>
-        <a class="al-top-link" href="${resolveRoot("english/index.html")}">数据</a>
-        <a class="al-top-link" href="${resolveRoot("grammar/index.html")}">语法</a>
-        <a class="al-top-link hide-xs" href="${resolveRoot("ai/index.html")}">AI 笔记</a>
+        <a class="al-top-link${active === "review" ? " active" : ""}" href="${resolveRoot("review/index.html")}">错词</a>
+        <a class="al-top-link${active === "grammar" ? " active" : ""}" href="${resolveRoot("grammar/index.html")}">语法</a>
+        <a class="al-top-link${active === "stats" ? " active" : ""}" href="${resolveRoot("english/index.html")}">战报</a>
         <button class="al-auth-pill" id="alAuthPill" type="button">🔒 登录</button>
       </div>
     </div>`;

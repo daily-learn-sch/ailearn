@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16654e">
+<title>5 分钟微日记 & 今日金句 · AI Learn</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../shared/design.css">
+<script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
+<style>
+.golden-hero {
+  background: linear-gradient(145deg, #134e3e 0%, #16654e 60%, #0f766e 100%);
+  color: #fff;
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+.i1-box {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: 14px;
+  padding: 14px 15px;
+  margin-top: 12px;
+}
+.golden-box {
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  border-radius: 14px;
+  padding: 13px 15px;
+  margin-top: 12px;
+}
+.diary-hist-item {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 14px;
+  margin-bottom: 10px;
+  background: #fcfdf9;
+}
+.word-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #b7e2ce;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.word-chip:hover { background: #d1fae5; }
+</style>
+</head>
+<body>
+<main class="al-main">
+  <!-- 顶部金句无缝续接横幅（从语雀第 417 天接着算！） -->
+  <section class="golden-hero">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="mission-tag" id="goldenStreakTag">⭐ 今日金句 · 累计第 417 天（接棒语雀）</span>
+      <span style="font-size:.78rem;opacity:.85" id="diaryDateText"></span>
+    </div>
+    <h1 style="margin:8px 0 4px;font-size:1.3rem">📝 5 分钟真实英语微日记</h1>
+    <p style="margin:0;font-size:.86rem;opacity:.86;line-height:1.55">把你原本写纸质日记和语雀《每日两句》的强习惯融合成活输出：卡词直接写 <code>[中文]</code> → AI 3 秒红笔治时态错 → 跟读自己的真故事 → 错词自动推欧路。</p>
+  </section>
+
+  <!-- 3 步硬通关进度条（彻底治“不知道算不算完成”） -->
+  <div class="pass-bar" id="diaryPassBar">
+    <div class="pass-step" id="stepWrite"><span class="dot">1</span><span>写 3–5 句真实日记</span></div>
+    <div class="pass-step" id="stepReview"><span class="dot">2</span><span>拿红笔纠错 &amp; i+1 版</span></div>
+    <div class="pass-step" id="stepShadow"><span class="dot">3</span><span>跟读 1 遍真人示范</span></div>
+  </div>
+
+  <!-- 写微日记主卡 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <h2>✍️ 写下今天 3–6 句真实生活或工作</h2>
+          <span id="diaryEngineSlot"></span>
+        </div>
+        <div class="muted" style="font-size:.8rem;margin-top:2px">别追求完美语法！想不起英文的词直接用 <b>[中文]</b> 占位，提交后 AI 自动帮你补成地道高频表达。</div>
+      </div>
+    </div>
+
+    <!-- 灵感快启胶囊 -->
+    <div class="btn-row" style="gap:6px;margin-bottom:10px" id="promptStarters">
+      <button type="button" class="ai-q-chip" data-tpl="Today I felt [有点累] because I worked on [一个线上问题] until evening. However, ">💼 工作小记</button>
+      <button type="button" class="ai-q-chip" data-tpl="Today my family and I prepared for [宝宝出生]. I realized that ">👶 家庭与宝宝</button>
+      <button type="button" class="ai-q-chip" data-tpl="This morning I finished my English listening first thing after waking up. The hardest part was ">🎯 英语感悟</button>
+    </div>
+
+    <!-- 反向激活：来自欧路 01_核心高频与实战词 的建议激活词 -->
+    <div id="eudicPromptBox" class="hidden" style="margin-bottom:10px;padding:9px 11px;border-radius:11px;background:var(--surface-soft)">
+      <div style="font-size:.76rem;color:var(--muted);margin-bottom:6px">🔗 <b>欧路核心词反向激活</b>（点任意词插入正文，强迫自己用出来）：</div>
+      <div id="eudicPromptChips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    </div>
+
+    <textarea class="input" id="diaryInput" rows="5" placeholder="例如：Today I went to the hospital with my wife for [产检]. The doctor told us everything is fine, so I feel much more relaxed now..."></textarea>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:.84rem">
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink-2)">
+        <input type="checkbox" id="chkSyncEudic" checked>
+        <span>🔗 自动推提炼词至欧路「01_核心高频与实战词」</span>
+      </label>
+      <select class="input" id="sourceSelect" style="width:auto;padding:4px 10px;font-size:.8rem">
+        <option value="#微日记">#微日记</option>
+        <option value="#外教Andrea">#外教Andrea</option>
+        <option value="#A2听力">#A2听力</option>
+        <option value="#日常好句">#日常好句</option>
+      </select>
+    </div>
+
+    <div class="btn-row" style="margin-top:12px">
+      <button type="button" class="btn full" id="btnSubmitDiary">✨ 3 秒红笔语法精批 &amp; 生成 i+1 自然口语版</button>
+    </div>
+  </section>
+
+  <!-- 实时批改结果区 -->
+  <section class="card hidden" id="reviewResultCard"></section>
+
+  <!-- 抽烟/通勤随身连播区 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>🎧 随身连播 · 抽烟/通勤专享</h2>
+        <div class="muted" style="font-size:.8rem;margin-top:2px">循环播放你最近 7 天的专属 i+1 日记与金句（真人人声），句间停顿方便默念跟读</div>
+      </div>
+      <select class="input" id="loopRate" style="width:auto;padding:4px 8px;font-size:.8rem">
+        <option value="0.85">0.85x 慢速</option>
+        <option value="0.95" selected>0.95x 自然</option>
+        <option value="1.05">1.05x 稍快</option>
+      </select>
+    </div>
+    <div class="portable-bar">
+      <div style="min-width:0;flex:1">
+        <div style="font-size:.76rem;color:#6ee7b7;font-weight:700" id="loopStatus">待播放</div>
+        <div id="loopCurrentText" style="font-size:.88rem;margin-top:2px;line-height:1.45">写完第 1 篇微日记即可连播自己的真实英语</div>
+      </div>
+      <button type="button" class="btn sm" id="btnLoopToggle" style="background:#10b981;color:#052e16">▶ 循环连播</button>
+    </div>
+  </section>
+
+  <!-- 历史微日记与金句档案 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>📚 微日记 &amp; 金句时间线</h2>
+      <span class="muted tabular" id="histCount">0 篇</span>
+    </div>
+    <div id="diaryHistory"><div class="muted">加载中…</div></div>
+  </section>
+</main>
+
+<script type="module">
+import { esc, escAttr, shanghaiToday } from "../shared/config.js";
+import {
+  EUDIC_CORE_BOOK_NAME, loadDiaryEntries, cacheLocalDiaryEntry,
+  computeGoldenSentenceDay, pushToEudic, fetchEudicCoreWords
+} from "../shared/v4.js";
+import { addWordToSrs, loadReviewDeck } from "../shared/srs.js";
+import { callCoachApi, formatModelBadge, playCoachTts, prefetchCoachTts, mountEngineSelect } from "../shared/coach.js";
+import { mountShell, showToast } from "../shared/shell.js";
+
+mountShell({ active: "diary", subtitle: "微日记" });
+mountEngineSelect(document.getElementById("diaryEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换微日记批改引擎")
+});
+
+const today = shanghaiToday();
+document.getElementById("diaryDateText").textContent = today;
+
+let entries = [];
+let loopPlaying = false;
+let loopIdx = 0;
+let loopItems = [];
+let stepState = { write: false, review: false, shadow: false };
+
+function paintPassBar() {
+  const set = (id, ok) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle("ok", !!ok);
+    el.querySelector(".dot").textContent = ok ? "✓" : el.dataset.num || el.querySelector(".dot").textContent;
+  };
+  document.getElementById("stepWrite").dataset.num = "1";
+  document.getElementById("stepReview").dataset.num = "2";
+  document.getElementById("stepShadow").dataset.num = "3";
+  set("stepWrite", stepState.write);
+  set("stepReview", stepState.review);
+  set("stepShadow", stepState.shadow);
+}
+paintPassBar();
+
+document.getElementById("diaryInput").addEventListener("input", (e) => {
+  const len = e.target.value.trim().length;
+  stepState.write = len >= 18;
+  paintPassBar();
+});
+
+document.querySelectorAll("#promptStarters [data-tpl]").forEach((btn) => {
+  btn.onclick = () => {
+    const ta = document.getElementById("diaryInput");
+    ta.value = (ta.value ? ta.value + "\n" : "") + btn.dataset.tpl;
+    ta.focus();
+    stepState.write = ta.value.trim().length >= 18;
+    paintPassBar();
+  };
+});
+
+function formatYuqueBlock(entry) {
+  const ymd = String(entry.entry_date || today).replace(/-/g, "");
+  const g = entry.golden_sentence || entry.i_plus_1_text || "";
+  const src = entry.golden_source || "#微日记";
+  return `### ${ymd}\n${g}  ${src}`;
+}
+
+async function copyText(txt, okMsg = "✅ 已复制到剪贴板") {
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast(okMsg);
+  } catch {
+    showToast("请手动长按复制");
+  }
+}
+
+function renderReviewCard(res) {
+  const card = document.getElementById("reviewResultCard");
+  const r = res.review || {};
+  const entry = res.entry || {};
+  const fixes = Array.isArray(r.grammar_fixes) ? r.grammar_fixes : [];
+  const words = Array.isArray(r.extracted_words) ? r.extracted_words : [];
+  const i1 = r.i_plus_1_text || r.corrected_text || "";
+  const b7 = r.band_7_text || "";
+  const golden = r.golden_sentence || "";
+  const eudic = res.eudic || {};
+
+  // 后台静默预加载 i+1 真人人声，实现零等待点击即播
+  if (i1) prefetchCoachTts(i1, { mode: "studio" });
+  if (golden) prefetchCoachTts(golden, { mode: "fast" });
+
+  card.classList.remove("hidden");
+  card.innerHTML = `
+    <div class="card-head">
+      <div>
+        <span class="badge ok">✅ 实时批改完成 · 错误密度 ${r.error_density ?? 0} 次/百词</span>
+        <span class="ai-model-tag" style="margin-left:6px">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
+      </div>
+    </div>
+
+    ${r.coach_note_cn ? `<p style="margin:0 0 10px;font-size:.92rem;color:var(--brand-ink);font-weight:600">${esc(r.coach_note_cn)}</p>` : ""}
+
+    ${fixes.length ? `
+      <div style="margin-bottom:10px">
+        <div style="font-weight:750;font-size:.88rem;margin-bottom:6px">🔴 红笔语法与地道词修正（对照 Murphy 9 坑）</div>
+        ${fixes.map((f) => `
+          <div class="fix-item">
+            <div><span class="badge amber" style="margin-right:6px">${esc(f.rule_tag || "纠错")}</span><span style="text-decoration:line-through;color:#b91c1c">${esc(f.original)}</span> → <b style="color:#15803d">${esc(f.fix)}</b></div>
+            <div class="muted" style="margin-top:3px;font-size:.83rem">${esc(f.why_cn || "")}</div>
+          </div>`).join("")}
+      </div>` : `<div class="badge ok" style="margin-bottom:10px">👏 这篇没有发现明显基础语法硬伤！</div>`}
+
+    <!-- 主推：i+1 自然口语版 -->
+    <div class="i1-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <b style="color:#14532d">🌱 i+1 自然口语版（Band 5.5–6.0 · 踮脚就能脱口而出）</b>
+        <div class="btn-row" style="gap:6px">
+          <button type="button" class="btn sm" id="btnPlayI1">🔊 真人朗读并跟读</button>
+          <button type="button" class="btn sm secondary" id="btnMarkShadowDone">✓ 我已跟读 1 遍</button>
+        </div>
+      </div>
+      <p style="margin:10px 0 0;font-size:1rem;line-height:1.75;color:#14532d">${esc(i1)}</p>
+    </div>
+
+    <!-- 今日金句接棒卡 -->
+    ${golden ? `
+      <div class="golden-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="color:var(--amber-ink)">⭐ 今日金句（无缝续接语雀 417 天）</b>
+          <div class="btn-row" style="gap:6px">
+            <button type="button" class="btn sm secondary" id="btnPlayGolden">🔊 听这句</button>
+            <button type="button" class="btn sm ghost" id="btnCopyYuque">📋 复制语雀格式</button>
+          </div>
+        </div>
+        <div style="font-size:1.02rem;font-weight:700;margin-top:8px;color:var(--ink)">${esc(golden)}</div>
+        ${r.golden_cn ? `<div class="muted" style="margin-top:3px;font-size:.84rem">${esc(r.golden_cn)}</div>` : ""}
+      </div>` : ""}
+
+    <!-- 提炼词 & 欧路 OpenAPI 同步态 -->
+    ${words.length ? `
+      <div style="margin-top:12px;padding:11px 13px;border-radius:12px;background:var(--surface-soft)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <b style="font-size:.86rem">🔗 本篇提炼的核心实用词（已入站内错词本）</b>
+          <span class="badge ${eudic.ok ? "ok" : "gray"}">${
+            eudic.ok && eudic.pushed > 0
+              ? `✅ 已同步欧路「${esc(eudic.categoryName || EUDIC_CORE_BOOK_NAME)}」(${eudic.pushed}词)`
+              : (eudic.configured === false ? "⚙️ 欧路 API 待配 Token" : "可手动推送欧路")
+          }</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+          ${words.map((w) => {
+            const word = typeof w === "string" ? w : w.word;
+            const mean = typeof w === "string" ? "" : (w.meaning_cn || "");
+            return `<span class="word-chip" data-speak="${escAttr(word)}">🔊 ${esc(word)}${mean ? ` · <span style="font-weight:400">${esc(mean)}</span>` : ""}</span>`;
+          }).join("")}
+        </div>
+        ${!(eudic.ok && eudic.pushed > 0) ? `<button type="button" class="btn sm ghost" id="btnPushDiaryEudic">↗ 推送这 ${words.length} 词到欧路「${EUDIC_CORE_BOOK_NAME}」</button>` : ""}
+      </div>` : ""}
+
+    <!-- 折叠进阶参考：最小修正版 + Band 7.0 版 -->
+    <details style="margin-top:12px">
+      <summary style="cursor:pointer;font-size:.85rem;font-weight:650;color:var(--muted)">🎓 展开参考：最小语法修正版 &amp; Band 7.0 进阶版 ▾</summary>
+      <div style="margin-top:8px;padding:11px 13px;border-radius:11px;background:var(--surface-soft);font-size:.88rem;line-height:1.7">
+        <div><b>最小改动修正版：</b><br>${esc(r.corrected_text || "")}</div>
+        ${b7 ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><b>Band 7.0 进阶参考：</b><br>${esc(b7)}</div>` : ""}
+      </div>
+    </details>
+  `;
+
+  card.querySelector("#btnPlayI1").onclick = async () => {
+    const btn = card.querySelector("#btnPlayI1");
+    btn.textContent = "🔊 朗读中…";
+    await playCoachTts(i1, {
+      rate: 0.94,
+      mode: "studio",
+      onState: (st) => {
+        if (st === "idle") {
+          btn.textContent = "🔊 再听一遍";
+          stepState.shadow = true;
+          paintPassBar();
+          showToast("🎉 今日 5 分钟微日记 3 步硬通关完成！");
+        }
+      }
+    });
+  };
+  card.querySelector("#btnMarkShadowDone").onclick = () => {
+    stepState.shadow = true;
+    paintPassBar();
+    showToast("🎉 已点亮今日微日记通关绿灯！");
+  };
+  const gBtn = card.querySelector("#btnPlayGolden");
+  if (gBtn) gBtn.onclick = () => playCoachTts(golden, { rate: 0.92, mode: "fast" });
+  const cBtn = card.querySelector("#btnCopyYuque");
+  if (cBtn) cBtn.onclick = () => copyText(formatYuqueBlock(entry), "✅ 已复制语雀同款 YYYYMMDD 格式，3 秒可粘贴过渡");
+
+  card.querySelectorAll("[data-speak]").forEach((el) => {
+    el.onclick = () => playCoachTts(el.dataset.speak, { mode: "fast" });
+  });
+
+  const pushBtn = card.querySelector("#btnPushDiaryEudic");
+  if (pushBtn) {
+    pushBtn.onclick = async () => {
+      pushBtn.disabled = true;
+      const list = words.map((w) => (typeof w === "string" ? w : w.word)).filter(Boolean);
+      const pr = await pushToEudic(list);
+      if (pr.ok) {
+        pushBtn.textContent = `✅ 已推入欧路 (${pr.pushed} 词)`;
+        showToast(`✅ 已推送 ${pr.pushed} 词到欧路「${pr.categoryName || EUDIC_CORE_BOOK_NAME}」`);
+      } else {
+        pushBtn.disabled = false;
+        showToast(pr.message || pr.error || "推送失败", 4000);
+      }
+    };
+  }
+
+  // 把提炼词顺手写入站内 SRS 错词本
+  for (const w of words) {
+    const word = typeof w === "string" ? w : w.word;
+    const mean = typeof w === "string" ? "" : (w.meaning_cn || "");
+    if (word) addWordToSrs({ term: word, meaning: mean, context_en: golden || i1, source: "manual" }).catch(() => {});
+  }
+}
+
+document.getElementById("btnSubmitDiary").onclick = async () => {
+  const raw = document.getElementById("diaryInput").value.trim();
+  if (raw.length < 6) {
+    showToast("请先写 1–3 句你的真实日记（卡词可写 [中文]）");
+    return;
+  }
+  const btn = document.getElementById("btnSubmitDiary");
+  btn.disabled = true;
+  btn.textContent = "🤖 AI 正在红笔批改 & 提炼金句…";
+  try {
+    const res = await callCoachApi("/api/diary/review", {
+      raw_text: raw,
+      golden_source: document.getElementById("sourceSelect").value,
+      sync_eudic: document.getElementById("chkSyncEudic").checked
+    }, { timeoutMs: 95000 });
+    stepState.write = true;
+    stepState.review = true;
+    paintPassBar();
+    if (res.entry) {
+      cacheLocalDiaryEntry(res.entry);
+      entries = [res.entry, ...entries.filter((x) => !(res.entry.id && x.id === res.entry.id))];
+      renderHistory();
+      refreshGoldenBanner();
+    }
+    renderReviewCard(res);
+    showToast("✅ 批改完成！听 1 遍 i+1 真人示范并跟读即亮绿灯");
+  } catch (e) {
+    showToast(e.message || "提交失败，请先登录", 3800);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✨ 3 秒红笔语法精批 & 生成 i+1 自然口语版";
+  }
+};
+
+function refreshGoldenBanner() {
+  const g = computeGoldenSentenceDay(entries);
+  document.getElementById("goldenStreakTag").textContent = g.doneToday
+    ? `✅ 今日金句已达成 · 累计第 ${g.totalDays} 天`
+    : `⭐ 今日金句 · 累计 ${g.totalDays} 天（待续接第 ${g.nextDayNum} 天）`;
+}
+
+function renderHistory() {
+  document.getElementById("histCount").textContent = `${entries.length} 篇`;
+  loopItems = entries.slice(0, 7).map((e) => ({
+    date: e.entry_date,
+    text: e.golden_sentence || e.i_plus_1_text || e.corrected_text || ""
+  })).filter((x) => x.text);
+
+  if (loopItems.length && !loopPlaying) {
+    document.getElementById("loopStatus").textContent = `已就绪 · 共 ${loopItems.length} 句（近 7 篇）`;
+    document.getElementById("loopCurrentText").textContent = loopItems[0].text;
+  }
+
+  const box = document.getElementById("diaryHistory");
+  if (!entries.length) {
+    box.innerHTML = `<div class="muted" style="padding:10px 0">还没有微日记记录——现在就写下你的第 1 篇（3 句话就行），无缝接棒你的 417 天金句连胜！</div>`;
+    return;
+  }
+  box.innerHTML = entries.slice(0, 20).map((e, idx) => `
+    <div class="diary-hist-item">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <span class="badge">${esc(e.entry_date || "")} · ${esc(e.golden_source || "#微日记")}</span>
+        <div class="btn-row" style="gap:6px">
+          ${e.error_density != null ? `<span class="badge gray">错密 ${e.error_density}/百词</span>` : ""}
+          <button type="button" class="btn sm secondary" data-hplay="${idx}">🔊 听</button>
+          <button type="button" class="btn sm ghost" data-hcopy="${idx}">📋 语雀格式</button>
+        </div>
+      </div>
+      ${e.golden_sentence ? `<div style="font-weight:700;color:var(--brand-ink);margin-bottom:5px">⭐ ${esc(e.golden_sentence)}</div>` : ""}
+      <div style="font-size:.9rem;line-height:1.65;color:var(--ink)">${esc(e.i_plus_1_text || e.corrected_text || e.raw_text)}</div>
+      <div class="muted" style="font-size:.78rem;margin-top:5px">原稿：${esc(String(e.raw_text || "").slice(0, 140))}</div>
+    </div>`).join("");
+
+  box.querySelectorAll("[data-hplay]").forEach((b) => {
+    b.onclick = () => {
+      const e = entries[Number(b.dataset.hplay)];
+      if (e) playCoachTts(e.i_plus_1_text || e.golden_sentence || e.corrected_text, { mode: "fast", rate: Number(document.getElementById("loopRate").value) || 0.95 });
+    };
+  });
+  box.querySelectorAll("[data-hcopy]").forEach((b) => {
+    b.onclick = () => {
+      const e = entries[Number(b.dataset.hcopy)];
+      if (e) copyText(formatYuqueBlock(e), "✅ 已复制语雀格式");
+    };
+  });
+}
+
+async function runLoopStep() {
+  if (!loopPlaying || !loopItems.length) return;
+  const item = loopItems[loopIdx % loopItems.length];
+  document.getElementById("loopStatus").textContent = `🔊 连播中 [${loopIdx % loopItems.length + 1}/${loopItems.length}] · ${item.date}`;
+  document.getElementById("loopCurrentText").textContent = item.text;
+  await playCoachTts(item.text, {
+    mode: "fast",
+    rate: Number(document.getElementById("loopRate").value) || 0.95,
+    onState: (st) => {
+      if (st === "idle" && loopPlaying) {
+        loopIdx = (loopIdx + 1) % loopItems.length;
+        setTimeout(() => { if (loopPlaying) runLoopStep(); }, 1800);
+      }
+    }
+  });
+}
+
+document.getElementById("btnLoopToggle").onclick = () => {
+  const btn = document.getElementById("btnLoopToggle");
+  if (!loopItems.length) {
+    showToast("先写 1 篇微日记，即可循环连播你的真实英语");
+    return;
+  }
+  loopPlaying = !loopPlaying;
+  if (loopPlaying) {
+    btn.textContent = "⏹ 停止";
+    runLoopStep();
+  } else {
+    btn.textContent = "▶ 循环连播";
+    document.getElementById("loopStatus").textContent = `已暂停 · 共 ${loopItems.length} 句`;
+  }
+};
+
+async function init() {
+  entries = await loadDiaryEntries(30);
+  if (entries.some((e) => e.entry_date === today)) {
+    stepState.write = true;
+    stepState.review = true;
+    paintPassBar();
+  }
+  refreshGoldenBanner();
+  renderHistory();
+
+  // 拉取欧路 01_核心高频与实战词（若未配 Token 则平滑回落到站内到期错词）
+  let seedWords = [];
+  const eudic = await fetchEudicCoreWords(16);
+  if (eudic.ok && Array.isArray(eudic.words) && eudic.words.length) {
+    seedWords = eudic.words.slice(0, 6);
+  } else {
+    const deck = await loadReviewDeck().catch(() => []);
+    seedWords = deck.slice(0, 6).map((c) => c.term);
+  }
+  if (seedWords.length) {
+    document.getElementById("eudicPromptBox").classList.remove("hidden");
+    document.getElementById("eudicPromptChips").innerHTML = seedWords
+      .map((w) => `<button type="button" class="word-chip" data-insert="${escAttr(w)}">+ ${esc(w)}</button>`)
+      .join("");
+    document.querySelectorAll("#eudicPromptChips [data-insert]").forEach((b) => {
+      b.onclick = () => {
+        const ta = document.getElementById("diaryInput");
+        const sep = ta.value && !/\s$/.test(ta.value) ? " " : "";
+        ta.value += sep + b.dataset.insert + " ";
+        ta.focus();
+      };
+    });
+  }
+}
+
+init();
+</script>
+</body>
+</html>

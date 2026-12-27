@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AI Learn">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>今日英语教练 · AI Learn</title>
+<title>今日铁面主控台 · AI Learn</title>
 <meta name="description" content="根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -15,19 +15,20 @@
 <link rel="stylesheet" href="shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
-.hero-top {
+.hero-meta-row {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.streak-pill {
+.stage-pill {
   background: rgba(255, 255, 255, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.24);
   color: #fff;
   border-radius: 999px;
-  padding: 5px 12px;
-  font-size: 0.84rem;
+  padding: 4px 11px;
+  font-size: 0.76rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -41,8 +42,8 @@
   text-align: center;
   padding: 6px 2px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  font-size: 0.75rem;
+  background: rgba(255, 255, 255, 0.09);
+  font-size: 0.74rem;
   color: rgba(255, 255, 255, 0.78);
 }
 .week-dot.done {
@@ -51,330 +52,267 @@
   font-weight: 700;
 }
 .week-dot.today { outline: 1.5px solid #fbbf24; }
-.focus-strip {
-  margin-top: 12px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.18);
+.first-thing-banner {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  flex-wrap: wrap;
-  font-size: 0.82rem;
-}
-.track-bar {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  overflow: hidden;
-  margin: 8px 0 6px;
-}
-.track-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.4s ease;
-}
-.lv-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 8px;
-}
-.lv-pill {
-  font-size: 0.72rem;
-  font-weight: 650;
-  padding: 3px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface-soft);
-  color: var(--muted);
-}
-.lv-pill.pass {
-  background: var(--ok-soft);
-  border-color: #86efac;
-  color: #15803d;
-}
-.lv-pill.cur {
-  background: var(--amber-soft);
-  border-color: #fbbf24;
-  color: var(--amber-ink);
-}
-.task-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
+  padding: 10px 12px;
   border-radius: 12px;
-  background: var(--surface-soft);
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: var(--amber-ink);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  margin-bottom: 12px;
 }
-.task-row + .task-row { margin-top: 8px; }
-.task-title { font-weight: 700; font-size: 0.95rem; }
-.task-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
-.word-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
-.word-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
+.slot-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--brand);
+  letter-spacing: 0.01em;
+}
+.mission-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mission-title {
+  font-size: 1rem;
+  font-weight: 750;
+  margin: 3px 0 4px;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.mission-desc {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  line-height: 1.58;
+  margin: 0;
+}
+.evening-box {
+  padding: 12px 14px;
+  border-radius: 13px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--ink);
+  margin-top: 12px;
+  font-size: 0.86rem;
+  line-height: 1.6;
 }
-.quick-links {
+.evening-box.all-green {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+}
+.drawer-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
+  margin-top: 12px;
 }
-.qlink {
+.drawer-link {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px;
-  border-radius: 14px;
-  background: var(--surface);
+  padding: 13px 14px;
+  border-radius: 13px;
+  background: var(--surface-soft);
   border: 1px solid var(--line);
   color: var(--ink);
 }
-.qlink:hover { border-color: #b7e2ce; }
-.qlink b { display: block; font-size: 0.94rem; }
-.qlink span { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-.rx-box {
-  background: var(--surface-soft);
-  border-radius: 12px;
-  padding: 12px;
-  margin-top: 10px;
-  font-size: 0.88rem;
-  line-height: 1.65;
-}
-.ask-row { display: flex; gap: 8px; margin-top: 10px; }
-.watch-q {
-  margin: 8px 0;
-  padding: 8px 10px 8px 24px;
-  border-radius: 10px;
-  background: #fff;
-  border: 1px dashed #93c5fd;
-  font-size: 0.82rem;
-  color: var(--ink-2);
-  line-height: 1.6;
+.drawer-link:hover { border-color: #b7e2ce; background: #fff; }
+.drawer-link b { display: block; font-size: 0.9rem; }
+.drawer-link span { display: block; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+@media (max-width: 560px) {
+  .drawer-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 <body>
 <main class="al-main">
-  <!-- 顶部教练驾驶舱 Hero（当前主攻 + 连胜 + 专注率 + 5m 急救启动阀） -->
+  <!-- 1. 顶部静谧主控 Hero：3 档生活状态 + 诚实双账本（核心提分 vs 保温连胜） -->
   <section class="card hero" id="heroCard">
-    <div class="mission-banner" id="missionBanner">
-      <span class="mission-tag">🎯 当前主攻</span>
-      <span id="missionText">根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。</span>
+    <div class="hero-meta-row">
+      <span class="muted" id="heroDate" style="font-size:.82rem">正在同步你的节奏…</span>
+      <span class="stage-pill" id="stagePill">🌱 Stage 1 · 4.25 → 5.5 激活输出</span>
+    </div>
+    <h1 style="margin:6px 0 12px;font-size:1.34rem;line-height:1.3" id="heroHeadline">早安，先点亮今日绿灯</h1>
+
+    <!-- 3 档真实生活状态切换（保底 15m / 工作日铁面 / 陪产假周末充裕深潜） -->
+    <div class="v4-segmented" id="modeSegment" role="tablist" aria-label="今日生活档位">
+      <button type="button" class="v4-seg-btn" data-mode="fallback">🛡️ 15m 保底</button>
+      <button type="button" class="v4-seg-btn active" data-mode="iron">🎯 工作日铁面</button>
+      <button type="button" class="v4-seg-btn" data-mode="deep">🚀 充裕深潜</button>
     </div>
 
-    <div class="hero-top">
-      <div>
-        <div class="muted" id="heroDate" style="font-size:.82rem">正在同步你的学习状态…</div>
-        <h1 style="margin:4px 0 0;font-size:1.34rem;line-height:1.28" id="heroHeadline">今日英语教练台</h1>
+    <!-- 诚实双账本：绝不把保温打卡混算进核心提分！ -->
+    <div class="v4-dual-ledger">
+      <div class="v4-ledger-box core">
+        <div style="font-size:.73rem;opacity:.85">🔥 本周核心提分（自动计）</div>
+        <div style="font-size:1.18rem;font-weight:800;margin-top:2px" class="tabular" id="coreScoreText">0 / 7 天达标</div>
+        <div style="font-size:.73rem;opacity:.82;margin-top:2px" id="coreSubText">A2 0/12 · 蓝皮书 0 · 微日记 0</div>
       </div>
-      <div class="streak-pill tabular" id="streakPill">🔥 加载中</div>
+      <div class="v4-ledger-box">
+        <div style="font-size:.73rem;opacity:.85">🛡️ 保温连胜（心理锚点不断链）</div>
+        <div style="font-size:1.02rem;font-weight:800;margin-top:3px" class="tabular" id="warmScoreText">欧路 379天 · 金句 417天</div>
+        <div style="font-size:.73rem;opacity:.82;margin-top:2px" id="warmSubText">每日听力 884天 · 仅保温≠提分</div>
+      </div>
     </div>
 
     <div class="week-dots" id="weekDots"></div>
-
-    <!-- 反分心状态条 + 5 分钟心理急救启动阀 -->
-    <div class="focus-strip">
-      <div id="focusStatsText" class="tabular">🎯 今日专注 <b>0 分钟</b> · 专注率 <b>100%</b></div>
-      <button type="button" class="btn sm amber" id="btnRescue5m" style="min-height:32px;padding:4px 11px;font-size:.78rem">🛟 状态很差？切 5 分钟启动</button>
-    </div>
-
-    <!-- Stage 1 证据卡 -->
-    <div class="evidence-grid" id="evidenceGrid"></div>
   </section>
 
-  <!-- 🏆 双轨严格闯关进度（IELTS 7.0 四维木桶 + 海外远程 Java 面试 6 大 Boss） -->
-  <section class="card" id="dualTrackCard">
+  <!-- 2. 起床第一件事 · 今日铁面硬任务（零选择困难，写死通关线） -->
+  <section class="card" id="missionSection">
     <div class="card-head">
       <div>
-        <span class="badge">🏆 严格闯关 · 全真实证据解锁（不可手勾作弊）</span>
-        <h2 style="margin-top:5px">离 IELTS 7.0 与海外远程面试还差多远？</h2>
+        <span class="badge" id="modeBadge">🎯 工作日铁面档</span>
+        <h2 style="margin-top:5px" id="missionHeading">🌅 起床第一件事（亮灯即通关）</h2>
       </div>
+      <span class="badge gray tabular" id="lampCounter">0 / 2 盏灯</span>
     </div>
 
-    <!-- 轨道 A：IELTS 7.0 四维木桶进度 -->
-    <div style="padding:12px;border-radius:14px;background:var(--surface-soft);margin-bottom:12px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <b>🎓 轨道 A · IELTS 7.0 四维木桶进度</b>
-        <span class="badge amber tabular" id="ieltsStrictBadge">计算中…</span>
-      </div>
-      <div class="track-bar"><span id="ieltsStrictFill" style="width:0%;background:linear-gradient(90deg,#10b981,#f59e0b)"></span></div>
-      <div class="muted" id="ieltsStrictHint" style="font-size:.8rem"></div>
-      <div class="skill-barrel-grid" id="skillBarrelGrid"></div>
-      <div class="lv-pills" id="ieltsLevelPills"></div>
-      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="muted" style="font-size:.76rem">不熟悉雅思题型？扫盲指南 + 听力 S1–S4 / 写作 250 词精批 / 阅读 TFNG 冲刺都在这里</span>
-        <a class="btn sm" href="ielts/index.html">🎓 进入雅思 7.0 冲刺作战室 →</a>
-      </div>
+    <div class="first-thing-banner" id="protocolBanner">
+      <span>⚡</span>
+      <span id="protocolText">起床后碰任何杂事（Claude / 海外卡 / 投资系统 / 简历 / 工作群）前，先点亮下面 2 盏绿灯。</span>
     </div>
 
-    <!-- 轨道 B：海外远程 Java 面试 6 大 Boss 图鉴 -->
-    <div style="padding:12px;border-radius:14px;background:#fafbf8;border:1px solid var(--line)">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <b>💼 轨道 B · 海外远程 Java 面试 6 大 Boss</b>
-        <span class="badge blue tabular" id="bossProgressBadge">0 / 6 通关</span>
+    <div id="coreTasksBox"><div class="muted">正在加载今日铁面任务…</div></div>
+
+    <!-- 陪产假 / 周末充裕深潜块（切到 🚀 充裕深潜 才展开） -->
+    <div id="deepSection" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <b style="font-size:.94rem;color:#1d4ed8">🚀 充裕深潜加餐块（陪产假 / 周末 · 每块 25m 务必休息 5m）</b>
+        <span class="badge blue">防透支分块</span>
       </div>
-      <div class="track-bar"><span id="bossProgressFill" style="width:0%;background:linear-gradient(90deg,#2563eb,#10b981)"></span></div>
-      <div class="muted" style="font-size:.79rem">点任意 Boss 直接实战打怪：AI 考官评 <b>Band ≥ 6.0 亮银章、≥ 6.5 通关金章</b>。</div>
-      <div class="boss-grid" id="bossGrid"></div>
+      <div id="deepTasksBox"></div>
     </div>
   </section>
 
-  <!-- ⏱️ 弹性时长防疲劳排课器（3m / 15m / 1h / 4h / 8h + 站外视频复述闭环） -->
-  <section class="card" id="elasticCard">
+  <!-- 3. 午间抽烟碎片 & 晚间 15 分钟收口（欧路 + 随身连播 + 每日听力 + 外教轻记） -->
+  <section class="card" id="routineSection">
     <div class="card-head">
       <div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <h2>⏱️ 今日弹性排课（反分心分块）</h2>
-          <span id="planEngineSlot"></span>
-        </div>
-        <div class="muted" style="font-size:.79rem;margin-top:2px">选你今天实际能抽出的时长——高时长自动混搭「站内刻意练 + 站外视频复述验收」</div>
+        <h2>☀️ 午间碎片 & 🌙 晚间 15 分钟收口</h2>
+        <div class="muted" style="font-size:.8rem;margin-top:2px">1 秒同步站外习惯（替代 Obsidian 手工表），绝不打断你 1 年连胜</div>
       </div>
-      <span class="badge gray tabular" id="planProgressBadge">0 / 0 块</span>
+      <a class="btn sm ghost" href="english/index.html#weekly-matrix">周矩阵 →</a>
     </div>
 
-    <div class="time-pills" id="timePills">
-      <button type="button" class="btn sm secondary" data-min="3">⚡ 3分钟</button>
-      <button type="button" class="btn sm" data-min="15">🎯 15分钟</button>
-      <button type="button" class="btn sm secondary" data-min="60">🔥 1小时</button>
-      <button type="button" class="btn sm secondary" data-min="240">🚀 4小时</button>
-      <button type="button" class="btn sm secondary" data-min="480">🏆 8小时</button>
-      <button type="button" class="btn sm ghost" id="btnAiDayPlan">✨ AI 按短板重排</button>
+    <!-- 1 秒站外习惯轻记 -->
+    <div class="btn-row" id="habitChips" style="gap:8px">
+      <button type="button" class="v4-habit-chip" id="chipEudic">🗂 欧路 40 词听音</button>
+      <button type="button" class="v4-habit-chip" id="chipExtListen">🎧 每日听力 15–20m</button>
+      <button type="button" class="v4-habit-chip" id="chipItalki">👩‍🏫 Andrea 1v1 课</button>
     </div>
 
-    <div class="muted" id="planSummary" style="font-size:.85rem;margin-bottom:10px"></div>
-    <div id="planBlocks"></div>
+    <!-- 精力/睡眠快速标定（驱动信号闸门与合法降档） -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:.82rem">
+      <span class="muted">昨夜睡眠状态（连续不足自动触发减负信号）：</span>
+      <div class="btn-row" id="sleepBtns" style="gap:6px">
+        <button type="button" class="btn sm secondary" data-sleep="3">充沛</button>
+        <button type="button" class="btn sm" data-sleep="2">正常</button>
+        <button type="button" class="btn sm secondary" data-sleep="1">⚠️ 不足&lt;6h</button>
+      </div>
+    </div>
+
+    <!-- 抽烟后 15 分钟随身连播微条（播放你本周微日记升级句 & 金句） -->
+    <div class="portable-bar" style="margin-top:12px">
+      <div style="min-width:0;flex:1">
+        <div style="font-size:.76rem;color:#6ee7b7;font-weight:700">🎧 抽烟后 15m 随身连播（真人人声）</div>
+        <div id="portableTitle" style="font-size:.86rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">加载你最近的微日记与金句…</div>
+      </div>
+      <div class="btn-row" style="gap:6px;flex:none">
+        <button type="button" class="btn sm" id="btnPortablePlay" style="background:#10b981;color:#052e16">▶ 连播</button>
+        <a class="btn sm secondary" href="diary/index.html" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.18)">去写日记</a>
+      </div>
+    </div>
+
+    <!-- 晚间智能分流提示（防加班累刷短视频） -->
+    <div class="evening-box" id="eveningBox">正在判断今日通关状态…</div>
   </section>
 
-  <!-- 🤖 AI 私人教练处方与「问教练」 -->
+  <!-- 4. AI 私人教练（内置《学习路线校验机制》信号闸门，精简不喧宾夺主） -->
   <section class="card" id="coachCard">
     <div class="card-head">
       <div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <h2>🤖 AI 私人教练处方</h2>
+          <h2>🤖 AI 数据教练（带信号闸门）</h2>
           <span id="coachEngineSlot"></span>
-          <span class="ai-model-tag hidden" id="coachModelTag"></span>
         </div>
-        <div class="muted" id="coachMeta" style="font-size:.78rem;margin-top:2px">基于你的真实听写、错词、阅读与口语记录生成</div>
+        <div class="muted" id="coachMeta" style="font-size:.78rem;margin-top:2px">只信真实趋势，不因焦虑乱换路线</div>
       </div>
       <button type="button" class="btn sm ghost" id="btnRunDiagnose">✨ 刷新诊断</button>
     </div>
 
-    <div id="coachBody">
-      <div class="muted">正在加载最近一份 AI 教练处方…</div>
-    </div>
+    <div id="coachBody" style="font-size:.89rem;line-height:1.68;color:var(--ink-2)">加载最近诊断…</div>
 
-    <!-- 随时「问教练」（就地切模型） -->
-    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <span style="font-weight:700;font-size:.88rem">💬 不知道怎么学？直接问你的数据教练</span>
-        <span id="askEngineSlot"></span>
-      </div>
-      <div class="btn-row" style="gap:6px" id="askChips">
-        <button type="button" class="ai-q-chip" data-q="今天只有 1 小时，按我目前四维木桶短板最该怎么分配？">1小时怎么补短板？</button>
-        <button type="button" class="ai-q-chip" data-q="我学习遇到难点容易分心走神，结合我的数据给我具体防走神策略">遇难易分心怎么办？</button>
-        <button type="button" class="ai-q-chip" data-q="我想先打通海外 Java 面试前 2 个 Boss，给我本周训练重点">怎么先过面试前2关？</button>
-      </div>
-      <form id="askForm" class="ask-row">
-        <input class="input" id="askInput" placeholder="输入你的学习困惑（会自动带上你的历史成绩与错题）" autocomplete="off">
-        <button type="submit" class="btn sm" id="askSubmit">问教练</button>
-      </form>
-      <div id="askResult"></div>
-    </div>
+    <form id="askForm" style="display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+      <input class="input" id="askInput" placeholder="有困惑直接问教练（自动带上你的 A2/微日记/听写数据）" autocomplete="off">
+      <button type="submit" class="btn sm" id="askSubmit">问教练</button>
+    </form>
+    <div id="askResult"></div>
   </section>
 
-  <!-- 🌍 精选站外沉浸素材库（可折叠，每个配 60 秒口语复述验收闭环） -->
-  <section class="card">
-    <details id="extLibDetails">
-      <summary style="cursor:pointer;font-weight:750;font-size:1rem;list-style:none;display:flex;justify-content:space-between;align-items:center">
-        <span>🌍 精选站外沉浸素材库（视频 / 播客 + 60 秒复述闭环）</span>
-        <span class="badge blue">6 大频道 ▾</span>
+  <!-- 5. 静谧折叠抽屉：Stage 2/3 雅思冲刺与 6 大海外 Java Boss（当前阶段默认收纳防分心，证据达 5.5 自动提醒解锁） -->
+  <section class="card soft" style="padding:14px 16px">
+    <details id="advancedDrawer">
+      <summary style="cursor:pointer;font-weight:700;font-size:.92rem;list-style:none;display:flex;justify-content:space-between;align-items:center">
+        <span>📦 进阶模块 & 工具箱（雅思 7.0 作战室 / 6 大 Java Boss / 声音胶囊）</span>
+        <span class="badge gray" id="stage2Badge">Stage 1 蓄力中 ▾</span>
       </summary>
-      <p class="muted" style="margin:8px 0 10px;font-size:.84rem">长时间学习（1h–8h）别把自己关在单一页面！选 1 个匹配你水平的真实英文视频，带着 3 个问题看完后，回来点「🎙️ 60 秒复述验收」让 AI 检验吸收度。</p>
-      <div id="extLibBody"></div>
-    </details>
-  </section>
-
-  <!-- 今日精听 + 阅读 + 错词速览 -->
-  <section class="card">
-    <div class="card-head">
-      <h2>📚 今日站内弹药库</h2>
-      <div class="btn-row" style="gap:6px">
-        <a class="btn sm secondary" href="review/index.html?tab=write">✍️ 错词造句</a>
-        <a class="btn sm ghost" href="review/index.html">错词本 →</a>
+      <p class="muted" style="margin:8px 0 0;font-size:.81rem;line-height:1.55" id="stage2Hint">
+        当前处于 Stage 1（4.25 → 5.5 激活输出期），过早刷雅思全真题和 C1 面试题只会制造挫败。A2 12 课通关 + 盲测 ≥5.5 后将自动点亮 Stage 2，随时也可手动进入：
+      </p>
+      <div class="drawer-grid">
+        <a class="drawer-link" href="speaking/index.html?capsule=1">
+          <div><b>⏳ 30 天声音时间胶囊</b><span>同题月度录音 A/B 对比</span></div>
+          <span>→</span>
+        </a>
+        <a class="drawer-link" href="english/index.html#benchmarks">
+          <div><b>📏 三大外部防发虚标尺</b><span>盲测 4.25 基线 · Andrea 月评</span></div>
+          <span>→</span>
+        </a>
+        <a class="drawer-link" href="ielts/index.html">
+          <div><b>🎓 雅思 7.0 冲刺作战室</b><span>Stage 2/3 解锁 · 听读写专项</span></div>
+          <span>→</span>
+        </a>
+        <a class="drawer-link" href="speaking/index.html?stage=boss">
+          <div><b>💼 海外 Java 面试 6 Boss</b><span>Stage 2 解锁 · STAR/架构追问</span></div>
+          <span>→</span>
+        </a>
+        <a class="drawer-link" href="listening/practice.html">
+          <div><b>⚡ 5 分钟靶向听写补刀</b><span>欧路核心词 + 9 大语法错点</span></div>
+          <span>→</span>
+        </a>
+        <a class="drawer-link" href="ai/index.html">
+          <div><b>🤖 AI 学习笔记</b><span>Python / LLM 路线归档</span></div>
+          <span>→</span>
+        </a>
       </div>
-    </div>
-    <div id="stdTasks"><div class="task-row"><div class="muted">正在加载今日任务…</div></div></div>
-    <div id="weakSummary" class="muted" style="margin-top:12px"></div>
-    <div id="duePills" class="word-pills"></div>
-  </section>
-
-  <!-- 今日晨间出题思路（可折叠） -->
-  <section class="card" id="rationaleCard" style="display:none">
-    <div class="card-head" style="margin-bottom:0">
-      <h3>📋 今日晨间出题思路</h3>
-      <button type="button" class="btn sm secondary" id="rationaleBtn">展开 ▾</button>
-    </div>
-    <div id="rationaleBody" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.9rem;line-height:1.75;color:var(--ink-2)"></div>
-  </section>
-
-  <!-- 支线模块 -->
-  <section style="margin-top:4px">
-    <div class="quick-links">
-      <a class="qlink" href="listening/englishpod.html">
-        <div><b>📻 EnglishPod365</b><span>对话盲听与 B 类弱词</span></div>
-        <span aria-hidden="true">→</span>
-      </a>
-      <a class="qlink" href="grammar/index.html">
-        <div><b>📐 分级语法训练</b><span>云端同步 + 句型测验</span></div>
-        <span aria-hidden="true">→</span>
-      </a>
-      <a class="qlink" href="ielts/index.html">
-        <div><b>🎓 雅思 7.0 冲刺作战室</b><span>零基础扫盲 + 听/读/写真题冲刺</span></div>
-        <span aria-hidden="true">→</span>
-      </a>
-      <a class="qlink" href="english/index.html">
-        <div><b>📊 全站数据驾驶舱</b><span>趋势折线与错因分布</span></div>
-        <span aria-hidden="true">→</span>
-      </a>
-      <a class="qlink" href="ai/index.html">
-        <div><b>🤖 AI 学习笔记</b><span>Python / LLM 路线</span></div>
-        <span aria-hidden="true">→</span>
-      </a>
-    </div>
+    </details>
   </section>
 </main>
 
 <script type="module">
 import {
-  SYSTEM_MISSION, shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, escAttr, fmtTime,
-  currentStreak, bestStreak, WK_CATS, wkAggregate,
-  computeStrictDualTracks, buildDefaultElasticPlan, EXTERNAL_IMMERSION_LIBRARY
+  shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, escAttr
 } from "./shared/config.js";
+import {
+  BASELINE_STREAKS, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
+  loadDiaryEntries, computeGoldenSentenceDay, loadExternalBenchmarks,
+  buildTodayIronSchedule
+} from "./shared/v4.js";
 import { sbGet } from "./shared/supabase.js";
-import { loadReviewDeck, loadDailyCheckins } from "./shared/srs.js";
-import { loadDrillsCatalog } from "./shared/drills.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect } from "./shared/coach.js";
-import { startFocusBlock, shrinkToFiveMin, getTodayFocusStats, toggleBlockDone, hydrateFocusFromCloud } from "./shared/focus.js";
-import { pushCloudStudyState, loadIeltsAttempts } from "./shared/sync.js";
+import { loadDailyCheckins } from "./shared/srs.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect, playCoachTts } from "./shared/coach.js";
+import { startFocusBlock } from "./shared/focus.js";
 import { mountShell, showToast } from "./shared/shell.js";
 
 mountShell({ active: "today" });
-document.getElementById("missionText").textContent = SYSTEM_MISSION;
-
-["planEngineSlot", "coachEngineSlot", "askEngineSlot"].forEach((id) => {
-  mountEngineSelect(document.getElementById(id), {
-    compact: id !== "coachEngineSlot",
-    onChange: () => showToast("已切换全局 AI 引擎")
-  });
+mountEngineSelect(document.getElementById("coachEngineSlot"), {
+  compact: true,
+  onChange: () => showToast("已切换全局 AI 引擎")
 });
 
 const today = shanghaiToday();
@@ -384,46 +322,28 @@ if (params.get("quick") === "1") {
 }
 
 const COACH_CACHE_KEY = "ailearn_coach_report_v1";
-const PLAN_CACHE_KEY = `ailearn_day_plan_${today}_v1`;
-let selectedMinutes = Number(localStorage.getItem("ailearn_pref_minutes") || 15);
-let currentPlan = null;
-let latestDrillDate = "";
-let dueWordCount = 0;
+let currentMode = "iron";
+let todayHabit = null;
+let currMap = {};
+let todayStatus = {};
+let portableQueue = [];
+let portablePlaying = false;
+let portableIdx = 0;
 
-function greetingText() {
+function greetingHeadline() {
   const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date()));
-  if (h < 11) return "早安，选好今日时长，先攻克第一关";
-  if (h < 18) return "午安，开启一个专注舱稳步推进";
-  return "晚上好，哪怕 3 分钟也要保住连胜";
+  if (h < 11) return "早安，先点亮今日绿灯再碰其它事";
+  if (h < 14) return "午安，抽烟 10m 欧路 + 15m 随身听句";
+  if (h < 18) return "下午好，稳步推进今日节奏";
+  return "晚上好，15 分钟轻松收口，不透支休息";
 }
 
-function renderFocusStats() {
-  const st = getTodayFocusStats();
-  const mins = Math.round((st.focusedSec || 0) / 60);
-  document.getElementById("focusStatsText").innerHTML =
-    `🎯 今日有效专注 <b>${mins} 分钟</b> · 专注率 <b>${st.focusRate}%</b>${st.distractions ? ` · 分心 ${st.distractions} 次` : ""}`;
-}
-renderFocusStats();
-window.addEventListener("ailearn:focus-updated", () => {
-  renderFocusStats();
-  if (currentPlan) renderPlan(currentPlan);
-});
-window.addEventListener("ailearn:focus-completed", () => {
-  renderFocusStats();
-  if (currentPlan) renderPlan(currentPlan);
-  showToast("🎉 专注块已完成并计入今日战绩！");
-});
-document.getElementById("btnRescue5m").onclick = () => {
-  shrinkToFiveMin();
-  showToast("🛟 已切 5 分钟极简启动阀，先做完这 5 分钟就算赢！");
-};
-
-function renderWeekDots(activeDates) {
+function renderWeekDots(coreDateSet) {
   const mon = mondayOf(today);
   const labels = ["一", "二", "三", "四", "五", "六", "日"];
   document.getElementById("weekDots").innerHTML = labels.map((lbl, idx) => {
     const d = addDays(mon, idx);
-    const done = activeDates.has(d);
+    const done = coreDateSet.has(d);
     const isToday = d === today;
     return `<div class="week-dot${done ? " done" : ""}${isToday ? " today" : ""}">
       <div>${lbl}</div>
@@ -432,281 +352,198 @@ function renderWeekDots(activeDates) {
   }).join("");
 }
 
-function renderEvidence(ev) {
-  const dictVal = ev.dictAvg != null ? `${ev.dictAvg} / 85` : `待积累 (${ev.dictSamples})`;
-  const dictSub = ev.dictPassed ? "✅ 听写均分已达标" : `自适应档位 ${ev.level} · ${ev.speed}%`;
-  const edVal = ev.sd7dCount > 0 ? `${ev.ed7d} 次` : "暂无样本";
-  const edSub = ev.edPassed ? "✅ 近 7 天 -ed 清零" : (ev.sd7dCount > 0 ? "目标：近 7 天清零" : "近 7 天尚无听写记录");
-  const outSub = ev.outputPassed ? "✅ 本周输出达标" : "目标：每周 ≥3 次口语/微写";
-
-  document.getElementById("evidenceGrid").innerHTML = `
-    <div class="evidence-item${ev.dictPassed ? " pass" : ""}">
-      <div class="evidence-k">Stage 1 证据① · 近10次听写</div>
-      <div class="evidence-v tabular">${esc(dictVal)}</div>
-      <div class="evidence-s">${esc(dictSub)}</div>
-    </div>
-    <div class="evidence-item${ev.edPassed ? " pass" : ""}">
-      <div class="evidence-k">Stage 1 证据② · 近7天 -ed错次</div>
-      <div class="evidence-v tabular">${esc(edVal)}</div>
-      <div class="evidence-s">${esc(edSub)}</div>
-    </div>
-    <div class="evidence-item${ev.outputPassed ? " pass" : ""}">
-      <div class="evidence-k">7.0 关键证据③ · 本周实战输出</div>
-      <div class="evidence-v tabular">${ev.output7d} / 3 次</div>
-      <div class="evidence-s">${esc(outSub)}</div>
-    </div>`;
+function renderModeButtons() {
+  document.querySelectorAll("#modeSegment .v4-seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === currentMode);
+  });
 }
 
-function renderDualTracks(tracks) {
-  const gap = Math.max(0, 7.0 - tracks.strictBand).toFixed(1);
-  document.getElementById("ieltsStrictBadge").textContent =
-    `严评 Band ${tracks.strictBand.toFixed(1)} / 7.0（差 ${gap}）`;
-  document.getElementById("ieltsStrictFill").style.width = `${tracks.ieltsPct}%`;
-  const bn = tracks.bottleneckSkill;
-  document.getElementById("ieltsStrictHint").innerHTML =
-    bn && bn.band === 0
-      ? `⚠️ <b>木桶短板锁死总分</b>：<b>${esc(bn.name)}</b> 尚未开练（0 分），四维全开练后立即解封冲 5.5→7.0！`
-      : `当前最弱短板：<b>${esc(bn.name)} (${bn.band.toFixed(1)})</b> · 下一关：<b>${esc(tracks.nextLevel.name)}</b>。`;
-
-  document.getElementById("skillBarrelGrid").innerHTML = tracks.skills.map((s) => {
-    const cls = s.band === 0 || s.key === bn.key ? " bottleneck" : (s.band >= 6.0 ? " good" : "");
-    return `<div class="skill-cell${cls}">
-      <div style="font-size:.76rem;color:var(--muted)">${s.icon} ${esc(s.name)}</div>
-      <div class="skill-band tabular">${s.band > 0 ? s.band.toFixed(1) : "未开"}</div>
-      <div style="font-size:.7rem;color:var(--muted)">${esc(s.note)}</div>
-    </div>`;
-  }).join("");
-
-  document.getElementById("ieltsLevelPills").innerHTML = tracks.levels.map((l) => {
-    const cls = l.pass ? " pass" : (l.lv === tracks.nextLevel.lv ? " cur" : "");
-    return `<span class="lv-pill${cls}">${l.pass ? "✅ " : (l.lv === tracks.nextLevel.lv ? "🎯 " : "🔒 ")}${esc(l.name)}</span>`;
-  }).join("");
-
-  // 轨道 B：海外远程 Java 面试 6 大 Boss
-  document.getElementById("bossProgressBadge").textContent =
-    `${tracks.bossClearedCount} / ${tracks.bosses.length} 过关 · 准备度 ${tracks.interviewPct}%`;
-  document.getElementById("bossProgressFill").style.width = `${tracks.interviewPct}%`;
-  document.getElementById("bossGrid").innerHTML = tracks.bosses.map((b) => {
-    const statusText =
-      b.status === "gold"
-        ? `🏆 金章 ${b.bestBand.toFixed(1)}`
-        : b.status === "silver"
-        ? `🥈 银章 ${b.bestBand.toFixed(1)}`
-        : b.status === "trying"
-        ? `⚔️ 最高 ${b.bestBand.toFixed(1)}`
-        : "🔒 去挑战";
-    return `<a class="boss-tile ${b.status}" href="speaking/index.html?boss=${escAttr(b.id)}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px">
-        <span style="font-size:.72rem;font-weight:700;color:var(--muted)">Boss ${b.num}</span>
-        <span style="font-size:.7rem;font-weight:750">${statusText}</span>
+function renderTaskCard(task, isExtra = false) {
+  return `
+    <div class="v4-mission-card${task.passed ? " passed" : ""}${isExtra ? " extra" : ""}">
+      <div class="mission-head">
+        <div style="min-width:0;flex:1">
+          <div class="slot-kicker">${esc(task.slot)}</div>
+          <div class="mission-title">${esc(task.title)}</div>
+          <p class="mission-desc">${esc(task.desc)}</p>
+        </div>
+        <span class="v4-lamp${task.passed ? " on" : ""}" title="${task.passed ? "今日已通关" : "待点亮"}">${task.passed ? "✓" : "○"}</span>
       </div>
-      <div style="font-weight:750;font-size:.88rem;line-height:1.3">${esc(b.short)}</div>
-      <div style="font-size:.72rem;color:var(--muted);line-height:1.35">${esc(b.desc.slice(0, 22))}…</div>
-    </a>`;
-  }).join("");
+      <div class="v4-pass-rule">${task.passed ? "✅ 今日已达标通关！" : esc(task.passRule)}</div>
+      <div class="btn-row" style="margin-top:11px">
+        <a class="btn sm${task.passed ? " secondary" : ""}" href="${escAttr(task.href)}" data-focus-min="${task.minutes}" data-focus-title="${escAttr(task.title)}" data-focus-id="${escAttr(task.id)}">${task.passed ? "再练一遍" : esc(task.cta)}</a>
+        ${task.altHref ? `<a class="btn sm ghost" href="${escAttr(task.altHref)}">${esc(task.altLabel || "备选入口")}</a>` : ""}
+      </div>
+    </div>`;
 }
 
-// ---------- 弹性排课渲染 + 站外视频 60 秒复述闭环 ----------
-function buildRetellHref(block) {
-  const payload = {
-    source: block.source_name || block.source || "站外视频",
-    title: block.title_cn || block.title || "视频沉浸复述",
-    prompt_en: block.retell_prompt_en || "Summarize what you just watched in 60 seconds and share one takeaway.",
-    cues: Array.isArray(block.watch_questions_cn) ? block.watch_questions_cn : []
-  };
-  return `speaking/index.html?retell=${encodeURIComponent(JSON.stringify(payload))}`;
-}
+function renderSchedule() {
+  renderModeButtons();
+  const plan = buildTodayIronSchedule({ today, mode: currentMode, currMap, status: todayStatus });
+  document.getElementById("modeBadge").textContent = plan.modeLabel;
+  document.getElementById("protocolText").textContent = plan.headline;
 
-function renderPlan(plan) {
-  currentPlan = plan;
-  const stats = getTodayFocusStats();
-  const doneSet = new Set(stats.completedIds || []);
-  const blocks = Array.isArray(plan?.blocks) ? plan.blocks : [];
-  const doneCount = blocks.filter((b) => doneSet.has(b.id)).length;
+  const passedCnt = plan.coreTasks.filter((t) => t.passed).length;
+  const totalCnt = plan.coreTasks.length;
+  const lampEl = document.getElementById("lampCounter");
+  lampEl.textContent = `${passedCnt} / ${totalCnt} 盏灯`;
+  lampEl.className = `badge ${passedCnt >= totalCnt ? "ok" : "amber"} tabular`;
 
-  document.getElementById("planProgressBadge").textContent = `${doneCount} / ${blocks.length} 块`;
-  document.getElementById("planSummary").innerHTML =
-    `${esc(plan.summary_cn || "")}${plan.modelLabel ? ` <span class="ai-model-tag">${esc(plan.modelLabel)}</span>` : ""}`;
+  document.getElementById("coreTasksBox").innerHTML = plan.coreTasks.map((t) => renderTaskCard(t, false)).join("");
 
-  document.getElementById("planBlocks").innerHTML = blocks.map((b, idx) => {
-    const isDone = doneSet.has(b.id);
-    const isExt = b.type === "external_video" || !!b.external_url;
-    const qs = Array.isArray(b.watch_questions_cn) ? b.watch_questions_cn.filter(Boolean) : [];
-    const extUrl = b.external_url || b.action_href || "";
-    const retellHref = isExt ? buildRetellHref(b) : "";
-    return `
-      <div class="plan-block${isDone ? " done" : ""}${isExt ? " ext" : ""}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-          <div style="min-width:0;flex:1">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span class="badge ${isDone ? "ok" : (isExt ? "blue" : "amber")}">${isDone ? "✅ 已完成" : `⏱️ ${b.minutes || 15} 分钟`}</span>
-              ${isExt && b.source_name ? `<span class="muted" style="font-size:.76rem">${esc(b.source_name)}</span>` : ""}
-            </div>
-            <div style="font-weight:750;font-size:.95rem;margin-top:5px">${esc(b.title_cn)}</div>
-            <div class="muted" style="font-size:.83rem;margin-top:3px;line-height:1.55">${esc(b.detail_cn || "")}</div>
-          </div>
-          <button type="button" class="btn sm secondary toggle-done" data-idx="${idx}" title="标记完成">${isDone ? "已勾" : "打勾"}</button>
-        </div>
-        ${qs.length ? `<ol class="watch-q">${qs.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}
-        <div class="btn-row" style="margin-top:10px">
-          ${isExt
-            ? `<a class="btn sm secondary" href="${escAttr(extUrl)}" target="_blank" rel="noopener">↗ 打开外部资源</a>
-               <button type="button" class="btn sm start-focus" data-idx="${idx}" data-href="${escAttr(retellHref)}">🎙️ 看完 60 秒复述验收</button>`
-            : `<button type="button" class="btn sm start-focus" data-idx="${idx}" data-href="${escAttr(b.action_href || "listening/practice.html")}">🎯 开启专注舱 · ${esc(b.action_label || "开练")}</button>`
-          }
-        </div>
-      </div>`;
-  }).join("");
+  const deepSec = document.getElementById("deepSection");
+  if (plan.deepTasks.length) {
+    deepSec.classList.remove("hidden");
+    document.getElementById("deepTasksBox").innerHTML = plan.deepTasks.map((t) => renderTaskCard(t, true)).join("");
+  } else {
+    deepSec.classList.add("hidden");
+  }
 
-  document.querySelectorAll("#planBlocks .toggle-done").forEach((btn) => {
-    btn.onclick = () => {
-      const b = blocks[Number(btn.dataset.idx)];
-      if (!b) return;
-      toggleBlockDone(b.id, b.minutes || 15);
-      renderPlan(currentPlan);
-      renderFocusStats();
-    };
-  });
-
-  document.querySelectorAll("#planBlocks .start-focus").forEach((btn) => {
-    btn.onclick = () => {
-      const b = blocks[Number(btn.dataset.idx)];
-      if (!b) return;
+  // 点击主任务时顺手启动静默专注计时（不强行遮挡页面，可随时切禅模式）
+  document.querySelectorAll("#missionSection [data-focus-id]").forEach((a) => {
+    a.addEventListener("click", () => {
       startFocusBlock({
-        id: b.id,
-        title: b.title_cn,
-        minutes: Math.min(45, Math.max(3, Number(b.minutes) || 15)),
-        zen: true
+        id: a.dataset.focusId,
+        title: a.dataset.focusTitle,
+        minutes: Number(a.dataset.focusMin) || 20,
+        zen: false
       });
-      location.href = btn.dataset.href;
-    };
+    });
+  });
+
+  // 晚间智能分流盒
+  const evBox = document.getElementById("eveningBox");
+  if (passedCnt >= totalCnt) {
+    evBox.className = "evening-box all-green";
+    evBox.innerHTML = todayStatus.diaryDoneToday
+      ? `🎉 <b>今日核心任务 + 微日记已全部收官！</b> 剩下的时间彻底休息、陪家人或准备休息，严禁内疚。`
+      : `🎉 <b>早间核心绿灯已全亮！</b> 晚间 18:30 只需花 5 分钟写 3 句真实英语微日记（续接第 418 天金句），写完立刻关机休息：<div style="margin-top:8px"><a class="btn sm" href="diary/index.html">📝 写 3 句微日记收口 →</a></div>`;
+  } else {
+    const firstPending = plan.coreTasks.find((t) => !t.passed) || plan.coreTasks[0];
+    evBox.className = "evening-box";
+    evBox.innerHTML = `🌙 <b>晚间 18:30 手机 15 分钟补灯通道</b>：今天还有 <b>${totalCnt - passedCnt}</b> 盏主灯未亮。加班前别硬扛 1 小时，点下面任一轻闭环快速把绿灯补齐后立刻吃饭休息：<div class="btn-row" style="margin-top:8px"><a class="btn sm" href="${escAttr(firstPending.href)}">补亮主灯 →</a><a class="btn sm secondary" href="diary/index.html">📝 5m 微日记</a><a class="btn sm secondary" href="listening/practice.html?mode=quick">⚡ 5m 靶向听写</a></div>`;
+  }
+}
+
+function renderHabitChips() {
+  const h = todayHabit || {};
+  const setChip = (id, on, onTxt, offTxt) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle("on", !!on);
+    el.textContent = on ? onTxt : offTxt;
+  };
+  setChip("chipEudic", h.eudic_done, "✅ 欧路 40 词听音已刷", "🗂 欧路 40 词听音");
+  setChip("chipExtListen", h.listening_done, "✅ 每日听力 15–20m 已听", "🎧 每日听力 15–20m");
+  setChip("chipItalki", h.italki_done, "✅ 今日已上 Andrea 课", "👩‍🏫 Andrea 1v1 课");
+
+  const sl = Number(h.sleep_level || 2);
+  document.querySelectorAll("#sleepBtns [data-sleep]").forEach((b) => {
+    const v = Number(b.dataset.sleep);
+    b.className = `btn sm${v === sl ? (v === 1 ? " amber" : "") : " secondary"}`;
   });
 }
 
-function selectMinutes(mins, { syncCloud = true } = {}) {
-  selectedMinutes = mins;
-  try { localStorage.setItem("ailearn_pref_minutes", String(mins)); } catch {}
-  if (syncCloud) pushCloudStudyState({ preferred_minutes: mins }, today);
-  document.querySelectorAll("#timePills [data-min]").forEach((b) => {
-    b.className = `btn sm${Number(b.dataset.min) === mins ? "" : " secondary"}`;
-  });
-  // 检查今天该时长是否有 AI 定制缓存
-  try {
-    const cached = JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || "{}");
-    if (cached && cached[mins] && Array.isArray(cached[mins].blocks)) {
-      renderPlan(cached[mins]);
-      return;
+async function toggleHabitField(field, extra = {}) {
+  const cur = !!(todayHabit && todayHabit[field]);
+  const nextVal = !cur;
+  todayHabit = await saveHabitLog({ [field]: nextVal, ...extra }, today);
+  if (field === "italki_done") {
+    todayStatus.italkiDoneToday = nextVal;
+    renderSchedule();
+  }
+  renderHabitChips();
+  showToast(nextVal ? "✅ 已 1 秒同步至云端总账" : "已取消勾选");
+}
+
+document.getElementById("chipEudic").onclick = () => toggleHabitField("eudic_done", { eudic_words: todayHabit?.eudic_done ? 0 : 40 });
+document.getElementById("chipExtListen").onclick = () => toggleHabitField("listening_done", { listening_min: todayHabit?.listening_done ? 0 : 20 });
+document.getElementById("chipItalki").onclick = () => toggleHabitField("italki_done", { italki_teacher: "Andrea" });
+
+document.querySelectorAll("#sleepBtns [data-sleep]").forEach((b) => {
+  b.onclick = async () => {
+    const lv = Number(b.dataset.sleep);
+    const patch = { sleep_level: lv };
+    if (lv === 1 && currentMode !== "fallback") {
+      currentMode = "fallback";
+      patch.day_mode = "fallback";
+      showToast("🛡️ 检测到睡眠不足 <6h，已自动为你切换「15m 保底红线」，保睡眠第一！");
+    } else {
+      showToast("已记录今日睡眠状态");
     }
-  } catch {}
-  renderPlan(buildDefaultElasticPlan(mins, { latestDrillDate, dueCount: dueWordCount }));
-}
-
-document.querySelectorAll("#timePills [data-min]").forEach((b) => {
-  b.onclick = () => selectMinutes(Number(b.dataset.min));
+    todayHabit = await saveHabitLog(patch, today);
+    renderHabitChips();
+    renderSchedule();
+  };
 });
 
-document.getElementById("btnAiDayPlan").onclick = async () => {
-  const btn = document.getElementById("btnAiDayPlan");
-  btn.disabled = true;
-  btn.textContent = "AI 排课中…";
-  try {
-    const res = await callCoachApi("/api/coach/day-plan", { minutes: selectedMinutes }, { timeoutMs: 95000 });
-    const plan = res.plan || {};
-    if (Array.isArray(plan.blocks) && plan.blocks.length) {
-      plan.modelLabel = formatModelBadge(res.provider, res.model, res.latencyMs);
-      try {
-        const all = JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || "{}");
-        all[selectedMinutes] = plan;
-        localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(all));
-        pushCloudStudyState({ preferred_minutes: selectedMinutes, day_plan: all }, today);
-      } catch {}
-      renderPlan(plan);
-      showToast(`✅ 已按你真实短板定制 ${selectedMinutes} 分钟课表`);
+document.querySelectorAll("#modeSegment .v4-seg-btn").forEach((b) => {
+  b.onclick = async () => {
+    currentMode = b.dataset.mode;
+    todayHabit = await saveHabitLog({ day_mode: currentMode }, today);
+    renderSchedule();
+    const tips = {
+      fallback: "🛡️ 已切换 15m 保底红线（香港出行 / 宝宝突发 / 缺觉专用）",
+      iron: "🎯 已切换工作日铁面档（起床第一件事 2 盏灯）",
+      deep: "🚀 已切换充裕深潜档（陪产假 / 周末整块时间专属）"
+    };
+    showToast(tips[currentMode] || "已切换档位");
+  };
+});
+
+// 随身连播（依次自然人声朗读本周微日记升级句 & 金句）
+async function playNextPortable() {
+  if (!portablePlaying || !portableQueue.length) return;
+  const item = portableQueue[portableIdx % portableQueue.length];
+  document.getElementById("portableTitle").textContent = `🔊 [${portableIdx % portableQueue.length + 1}/${portableQueue.length}] ${item.text}`;
+  await playCoachTts(item.text, {
+    rate: 0.94,
+    mode: "fast",
+    onState: (st) => {
+      if (st === "idle" && portablePlaying) {
+        portableIdx = (portableIdx + 1) % portableQueue.length;
+        setTimeout(() => { if (portablePlaying) playNextPortable(); }, 1600);
+      }
     }
-  } catch (e) {
-    showToast(e.message || "AI 排课失败，请先登录");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "✨ AI 按短板重排";
+  });
+}
+
+document.getElementById("btnPortablePlay").onclick = () => {
+  const btn = document.getElementById("btnPortablePlay");
+  if (!portableQueue.length) {
+    showToast("先去写 1 篇微日记或收藏金句，即可开启随身连播");
+    location.href = "diary/index.html";
+    return;
+  }
+  portablePlaying = !portablePlaying;
+  if (portablePlaying) {
+    btn.textContent = "⏹ 停止";
+    playNextPortable();
+  } else {
+    btn.textContent = "▶ 连播";
+    document.getElementById("portableTitle").textContent = `已备好 ${portableQueue.length} 句你的专属微日记/金句音频`;
   }
 };
 
-function renderExternalLibrary() {
-  document.getElementById("extLibBody").innerHTML = EXTERNAL_IMMERSION_LIBRARY.map((item) => {
-    const retellHref = buildRetellHref(item);
-    return `
-      <div class="plan-block ext">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-          <span class="badge blue">${esc(item.tag)} · ${esc(item.level)}</span>
-          <span class="muted" style="font-size:.76rem">约 ${item.minutes} 分钟 · ${esc(item.source)}</span>
-        </div>
-        <div style="font-weight:750;margin-top:5px">${esc(item.title)}</div>
-        <div class="muted" style="font-size:.82rem;margin-top:3px">${esc(item.why_cn)}</div>
-        <ol class="watch-q">${item.watch_questions_cn.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>
-        <div class="btn-row">
-          <a class="btn sm secondary" href="${escAttr(item.url)}" target="_blank" rel="noopener">↗ 打开外链学习</a>
-          <a class="btn sm" href="${escAttr(retellHref)}">🎙️ 看完 60 秒复述验收</a>
-        </div>
-      </div>`;
-  }).join("");
-}
-renderExternalLibrary();
-
-// ---------- AI 私人教练处方 & 问教练 ----------
+// AI 教练渲染
 function renderCoachReport(report, provider = "", model = "") {
   const body = document.getElementById("coachBody");
-  const tag = document.getElementById("coachModelTag");
   const meta = document.getElementById("coachMeta");
   if (!report || !report.prescription) {
-    body.innerHTML = `<div class="rx-box">尚未生成 AI 私人教练处方。点右上角 <b>「✨ 刷新诊断」</b>，AI 会读取你的全部历史听写、错词、阅读与口语记录，替你定出破局处方。</div>`;
+    body.innerHTML = `暂未生成最新周诊断，点右上角 <b>「✨ 刷新诊断」</b> 读取全站真实数据生成处方。`;
     return;
   }
-
   const rx = report.prescription || {};
   const bn = rx.bottleneck || {};
-  const tp = rx.today_prescription || {};
-  const plan = Array.isArray(rx.weekly_plan) ? rx.weekly_plan : [];
-
-  const modelLabel = provider || model ? formatModelBadge(provider, model) : (report.model_used || "");
-  if (modelLabel) {
-    tag.textContent = `✨ ${modelLabel}`;
-    tag.classList.remove("hidden");
-  }
-  meta.textContent = `诊断日期 ${report.report_date || today} · ${report.stage || "Stage 1"} · 推荐 ${report.target_level || "B1"} / ${report.target_speed || 85}%`;
-
-  const actionMap = {
-    listening: { label: "去练今日精听 →", href: "listening/practice.html" },
-    speaking: { label: "去练 60 秒微口语 →", href: "speaking/index.html" },
-    review: { label: "去攻克错词与造句 →", href: "review/index.html" },
-    reading: { label: "去读今日联动文章 →", href: "reading/reading.html" }
-  };
-  const act = actionMap[tp.priority_module] || actionMap.speaking;
-
+  const label = provider || model ? formatModelBadge(provider, model) : (report.model_used || "");
+  meta.textContent = `诊断 ${report.report_date || today}${label ? ` · ${label}` : ""}`;
   body.innerHTML = `
-    <div style="font-size:1rem;font-weight:750;color:var(--brand-ink);margin-bottom:6px">${esc(rx.headline_cn || "本周 AI 教练诊断")}</div>
-    <p style="margin:0 0 10px;font-size:.9rem;line-height:1.7;color:var(--ink-2)">${esc(rx.summary_cn || report.summary_cn || "")}</p>
-    ${bn.title ? `
-      <div class="fix-item">
-        <div><b>🎯 当前头号瓶颈：${esc(bn.title)}</b></div>
-        <div class="muted" style="margin-top:3px">${esc(bn.why_cn || "")}</div>
-        <div style="margin-top:4px;color:var(--brand-ink);font-weight:600">👉 破局动作：${esc(bn.fix_cn || "")}</div>
-      </div>` : ""}
-    ${tp.minutes_3 || tp.minutes_15 ? `
-      <div class="rx-box">
-        <div><b>⚡ 今日 3 分钟保底：</b>${esc(tp.minutes_3 || "")}</div>
-        <div style="margin-top:6px"><b>🎯 今日 15 分钟标准：</b>${esc(tp.minutes_15 || "")}</div>
-        <div style="margin-top:10px"><a class="btn sm" href="${act.href}">${act.label}</a></div>
-      </div>` : ""}
-    ${plan.length ? `
-      <details style="margin-top:10px">
-        <summary style="cursor:pointer;font-size:.86rem;font-weight:650;color:var(--brand)">📅 展开本周排课节奏（${plan.length} 块）</summary>
-        <div style="margin-top:8px;display:grid;gap:6px">
-          ${plan.map((p) => `<div style="padding:8px 10px;border-radius:10px;background:var(--surface-soft);font-size:.85rem"><b>${esc(p.day_hint)}</b> · ${esc(p.focus)}<div class="muted" style="font-size:.78rem">${esc(p.why || "")}</div></div>`).join("")}
-        </div>
-      </details>` : ""}`;
+    <div style="font-weight:750;color:var(--brand-ink);margin-bottom:4px">${esc(rx.headline_cn || "AI 私人教练诊断")}</div>
+    <div>${esc(rx.summary_cn || report.summary_cn || "")}</div>
+    ${bn.title ? `<div class="fix-item" style="margin-top:8px;margin-bottom:0"><b>🎯 头号瓶颈：${esc(bn.title)}</b><div class="muted" style="margin-top:2px">${esc(bn.fix_cn || "")}</div></div>` : ""}`;
 }
 
-async function runDiagnose() {
+document.getElementById("btnRunDiagnose").onclick = async () => {
   const btn = document.getElementById("btnRunDiagnose");
   btn.disabled = true;
   btn.textContent = "诊断中…";
@@ -715,7 +552,7 @@ async function runDiagnose() {
     if (res.report) {
       try { localStorage.setItem(COACH_CACHE_KEY, JSON.stringify(res.report)); } catch {}
       renderCoachReport(res.report, res.provider, res.model);
-      showToast(`✅ 教练诊断已更新 (${formatModelBadge(res.provider, res.model, res.latencyMs)})`);
+      showToast("✅ 教练诊断已刷新");
     }
   } catch (e) {
     showToast(e.message || "诊断失败，请先登录");
@@ -723,52 +560,44 @@ async function runDiagnose() {
     btn.disabled = false;
     btn.textContent = "✨ 刷新诊断";
   }
-}
-document.getElementById("btnRunDiagnose").onclick = runDiagnose;
+};
 
-async function askCoach(question) {
-  const q = String(question || "").trim();
+document.getElementById("askForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = document.getElementById("askInput").value.trim();
   if (!q) return;
   const btn = document.getElementById("askSubmit");
   const out = document.getElementById("askResult");
   btn.disabled = true;
   btn.textContent = "思考中…";
-  out.innerHTML = `<div class="ai-panel muted">🤖 教练正在结合你的历史成绩和错题记录思考…</div>`;
+  out.innerHTML = `<div class="ai-panel muted">🤖 正在结合你的真实数据与信号闸门思考…</div>`;
   try {
     const res = await callCoachApi("/api/coach/ask", { question: q }, { timeoutMs: 95000 });
     const act = res.next_action && res.next_action.path
-      ? `<div style="margin-top:8px"><a class="btn sm ghost" href="${esc(res.next_action.path)}">${esc(res.next_action.label || "立即去练 →")}</a></div>`
+      ? `<div style="margin-top:8px"><a class="btn sm ghost" href="${escAttr(res.next_action.path)}">${esc(res.next_action.label || "去执行 →")}</a></div>`
       : "";
     out.innerHTML = `
       <div class="ai-panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
           <b>🤖 教练回复</b>
           <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
         </div>
         <div style="white-space:pre-line">${esc(res.answer_cn || "")}</div>
         ${act}
       </div>`;
-  } catch (e) {
-    out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "请求失败")}</div>`;
+  } catch (err) {
+    out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(err.message || "请求失败")}</div>`;
   } finally {
     btn.disabled = false;
     btn.textContent = "问教练";
   }
-}
-document.getElementById("askForm").onsubmit = (e) => {
-  e.preventDefault();
-  askCoach(document.getElementById("askInput").value);
 };
-document.querySelectorAll("#askChips .ai-q-chip").forEach((b) => {
-  b.onclick = () => {
-    document.getElementById("askInput").value = b.dataset.q;
-    askCoach(b.dataset.q);
-  };
-});
 
 async function init() {
-  document.getElementById("heroDate").textContent = `${today} · 目标 IELTS 7.0 & 海外远程面试`;
-  document.getElementById("heroHeadline").textContent = greetingText();
+  const wdNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+  const wdIdx = (new Date(`${today}T12:00:00+08:00`).getDay() + 6) % 7;
+  document.getElementById("heroDate").textContent = `${today} ${wdNames[wdIdx]} · 目标 IELTS 7.0 & 海外远程面试`;
+  document.getElementById("heroHeadline").textContent = greetingHeadline();
 
   try {
     const cached = JSON.parse(localStorage.getItem(COACH_CACHE_KEY) || "null");
@@ -776,168 +605,117 @@ async function init() {
   } catch {}
 
   const [
-    idxRes, drillsRes, sdRes, readArtRes, readSessRes,
-    epDoneRes, checkinsRes, deckRes, coachRes, speakRes, writeRes, cloudSyncRes, ieltsRes
+    habitsRes, currRes, diaryRes, drillsRes, readRes, epRes, speakRes, writeRes, checkinsRes, coachRes, benchRes
   ] = await Promise.allSettled([
-    loadDrillsCatalog(),
-    sbGet("drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=100"),
-    sbGet("sentence_dictations", "select=drill_date,mistakes&order=drill_date.desc&limit=300"),
-    sbGet("reading_articles", "select=id,title,read_date,level,est_minutes,reason_cn&order=read_date.desc&limit=5"),
-    sbGet("reading_sessions", "select=article_id,read_date,quiz_score,passed&order=created_at.desc&limit=50"),
-    sbGet("englishpod_completions", "select=chapter,completed_at&limit=50"),
+    loadHabitLogs(14),
+    loadCurriculumProgress(),
+    loadDiaryEntries(20),
+    sbGet("drill_sessions", "select=drill_date,finished_at,modules&finished_at=not.is.null&order=finished_at.desc&limit=30"),
+    sbGet("reading_sessions", "select=read_date,quiz_score,passed&order=created_at.desc&limit=30"),
+    sbGet("englishpod_completions", "select=chapter,completed_at&limit=30"),
+    sbGet("speaking_sessions", "select=speak_date,band_est,category&order=created_at.desc&limit=30"),
+    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=20"),
     loadDailyCheckins(),
-    loadReviewDeck(),
     sbGet("coach_reports", "select=*&order=created_at.desc&limit=1"),
-    sbGet("speaking_sessions", "select=speak_date,band_est,category,prompt_en&order=created_at.desc&limit=40"),
-    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=30"),
-    hydrateFocusFromCloud(today),
-    loadIeltsAttempts(60)
+    loadExternalBenchmarks(10)
   ]);
 
-  const activeDates = new Set();
+  const habitsMap = habitsRes.status === "fulfilled" ? habitsRes.value : {};
+  currMap = currRes.status === "fulfilled" ? currRes.value : {};
+  const diaries = diaryRes.status === "fulfilled" ? diaryRes.value : [];
   const drillsDone = drillsRes.status === "fulfilled" && Array.isArray(drillsRes.value) ? drillsRes.value : [];
-  const sdRows = sdRes.status === "fulfilled" && Array.isArray(sdRes.value) ? sdRes.value : [];
-  const readSess = readSessRes.status === "fulfilled" && Array.isArray(readSessRes.value) ? readSessRes.value : [];
-  const epDone = epDoneRes.status === "fulfilled" && Array.isArray(epDoneRes.value) ? epDoneRes.value : [];
-  const checkins = checkinsRes.status === "fulfilled" ? checkinsRes.value : {};
+  const readSess = readRes.status === "fulfilled" && Array.isArray(readRes.value) ? readRes.value : [];
+  const epDone = epRes.status === "fulfilled" && Array.isArray(epRes.value) ? epRes.value : [];
   const speakRows = speakRes.status === "fulfilled" && Array.isArray(speakRes.value) ? speakRes.value : [];
   const writeRows = writeRes.status === "fulfilled" && Array.isArray(writeRes.value) ? writeRes.value : [];
-  const ieltsRows = ieltsRes.status === "fulfilled" && Array.isArray(ieltsRes.value) ? ieltsRes.value : [];
-  const cloudSync = cloudSyncRes.status === "fulfilled" ? cloudSyncRes.value : null;
-  if (cloudSync) {
-    if (cloudSync.preferred_minutes && Number(cloudSync.preferred_minutes) >= 3) {
-      selectedMinutes = Number(cloudSync.preferred_minutes);
-      try { localStorage.setItem("ailearn_pref_minutes", String(selectedMinutes)); } catch {}
-    }
-    if (cloudSync.day_plan && typeof cloudSync.day_plan === "object" && Object.keys(cloudSync.day_plan).length) {
-      try {
-        const localAll = JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || "{}");
-        const mergedPlan = { ...localAll, ...cloudSync.day_plan };
-        localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(mergedPlan));
-      } catch {}
-    }
-    renderFocusStats();
+  const checkins = checkinsRes.status === "fulfilled" ? checkinsRes.value : {};
+  const benchmarks = benchRes.status === "fulfilled" ? benchRes.value : [];
+
+  todayHabit = habitsMap[today] || { log_date: today, day_mode: "iron", sleep_level: 2 };
+  // 周末默认推荐充裕深潜档，但尊重用户当日显式切换
+  currentMode = todayHabit.day_mode || ((wdIdx >= 5) ? "deep" : "iron");
+
+  // 聚合本周核心提分达标日期（严格排除纯保温打卡！）
+  const coreDates = new Set();
+  drillsDone.forEach((r) => r.drill_date && coreDates.add(r.drill_date));
+  readSess.forEach((r) => r.passed && r.read_date && coreDates.add(r.read_date));
+  epDone.forEach((r) => { const d = shanghaiYMD(r.completed_at); if (d) coreDates.add(d); });
+  speakRows.forEach((r) => r.speak_date && coreDates.add(r.speak_date));
+  writeRows.forEach((r) => r.write_date && coreDates.add(r.write_date));
+  diaries.forEach((r) => r.entry_date && coreDates.add(r.entry_date));
+  Object.values(currMap).forEach((c) => {
+    const d = shanghaiYMD(c.completed_at || c.updated_at);
+    if (d && (c.status === "done" || c.status === "in_progress")) coreDates.add(d);
+  });
+  Object.values(habitsMap).forEach((h) => {
+    if (h.log_date && (h.italki_done || h.murphy_unit)) coreDates.add(h.log_date);
+  });
+  Object.entries(checkins || {}).forEach(([d, c]) => {
+    if (c && Array.isArray(c.activities) && c.activities.length) coreDates.add(d);
+  });
+
+  // 今日各项真实完成态
+  const a2Today = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.updated_at) === today && (c.status === "done" || (c.steps_json && c.steps_json.quiz)));
+  const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => c.kind === "murphy_grammar" && shanghaiYMD(c.updated_at) === today && c.status === "done");
+  todayStatus = {
+    a2DoneToday: a2Today,
+    epDoneToday: epDone.some((r) => shanghaiYMD(r.completed_at) === today),
+    drillDoneToday: drillsDone.some((r) => r.drill_date === today),
+    readDoneToday: readSess.some((r) => r.read_date === today && r.passed),
+    speakDoneToday: speakRows.some((r) => r.speak_date === today),
+    diaryDoneToday: diaries.some((r) => r.entry_date === today),
+    murphyDoneToday: murphyToday,
+    italkiDoneToday: !!todayHabit.italki_done,
+    reviewDoneToday: !!(checkins[today]?.activities || []).includes("srs_review")
+  };
+
+  // 本周统计渲染
+  const mon = mondayOf(today);
+  let weekCoreDays = 0;
+  for (let i = 0; i < 7; i++) {
+    if (coreDates.has(addDays(mon, i))) weekCoreDays++;
+  }
+  const a2Done = Object.values(currMap).filter((c) => c.kind === "a2_listening" && c.status === "done").length;
+  const murphyDone = Object.values(currMap).filter((c) => c.kind === "murphy_grammar" && c.status === "done").length;
+  const diaryWeek = diaries.filter((d) => d.entry_date && d.entry_date >= mon).length;
+
+  document.getElementById("coreScoreText").textContent = `${weekCoreDays} / 7 天达标`;
+  document.getElementById("coreSubText").textContent = `外教 A2 ${a2Done}/12 · 蓝皮书 +${murphyDone} · 本周微日记 ${diaryWeek} 篇`;
+
+  // 保温连胜（无缝承接 379天欧路 / 417天金句 / 884天听力）
+  const extraEudic = Object.values(habitsMap).filter((h) => h.eudic_done && h.log_date > BASELINE_STREAKS.baseDate).length;
+  const extraListen = Object.values(habitsMap).filter((h) => h.listening_done && h.log_date > BASELINE_STREAKS.baseDate).length;
+  const goldenInfo = computeGoldenSentenceDay(diaries);
+  document.getElementById("warmScoreText").textContent = `欧路 ${BASELINE_STREAKS.eudicDays + extraEudic}天 · 金句 ${goldenInfo.totalDays}天`;
+  document.getElementById("warmSubText").textContent = `每日听力累计 ${BASELINE_STREAKS.listeningTotalDays + extraListen}天 · 保温≠核心提分`;
+
+  // Stage 2 自动解锁检测（A2 12 课全通 + 外部盲测 >= 5.5）
+  const latestBlind = benchmarks.find((b) => b.kind === "ielts_blind");
+  if (a2Done >= 12 && latestBlind && Number(latestBlind.overall_band) >= 5.5) {
+    document.getElementById("stagePill").textContent = "🚀 Stage 2 已解锁 · 5.5 → 6.5 雅思+面试双轨";
+    document.getElementById("stage2Badge").textContent = "✅ 已解锁 Stage 2 ▾";
+    document.getElementById("stage2Badge").className = "badge ok";
+    document.getElementById("advancedDrawer").open = true;
   }
 
-  drillsDone.forEach((r) => r.drill_date && activeDates.add(r.drill_date));
-  sdRows.forEach((r) => r.drill_date && activeDates.add(r.drill_date));
-  readSess.forEach((r) => r.read_date && activeDates.add(r.read_date));
-  epDone.forEach((r) => { const d = shanghaiYMD(r.completed_at); if (d) activeDates.add(d); });
-  speakRows.forEach((r) => r.speak_date && activeDates.add(r.speak_date));
-  writeRows.forEach((r) => r.write_date && activeDates.add(r.write_date));
-  ieltsRows.forEach((r) => r.attempt_date && activeDates.add(r.attempt_date));
-  Object.keys(checkins || {}).forEach((d) => activeDates.add(d));
+  // 随身连播队列（最近 7 篇微日记的 i+1 句 & 金句）
+  portableQueue = [];
+  for (const d of diaries.slice(0, 7)) {
+    if (d.golden_sentence) portableQueue.push({ text: d.golden_sentence, date: d.entry_date });
+    else if (d.i_plus_1_text) portableQueue.push({ text: d.i_plus_1_text.slice(0, 260), date: d.entry_date });
+  }
+  document.getElementById("portableTitle").textContent = portableQueue.length
+    ? `已备好 ${portableQueue.length} 句你的专属微日记/金句音频（点击循环跟读）`
+    : "写完第 1 篇 5 分钟微日记，这里自动生成你的抽烟随身跟读播单";
 
-  const streak = currentStreak(activeDates, today);
-  const best = bestStreak(activeDates);
-  document.getElementById("streakPill").textContent = streak > 0
-    ? `🔥 连续 ${streak} 天`
-    : `✨ 最长 ${best} 天 · 今日重启`;
-  renderWeekDots(activeDates);
+  renderWeekDots(coreDates);
+  renderHabitChips();
+  renderSchedule();
 
-  const tracks = computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows, writeRows, today, ieltsRows);
-  renderEvidence(tracks.ev);
-  renderDualTracks(tracks);
-
-  const cloudReport = coachRes.status === "fulfilled" && Array.isArray(coachRes.value) && coachRes.value[0]
-    ? coachRes.value[0]
-    : null;
+  const cloudReport = coachRes.status === "fulfilled" && Array.isArray(coachRes.value) && coachRes.value[0] ? coachRes.value[0] : null;
   if (cloudReport && cloudReport.prescription) {
     try { localStorage.setItem(COACH_CACHE_KEY, JSON.stringify(cloudReport)); } catch {}
     renderCoachReport(cloudReport);
-  } else {
-    let hasCached = false;
-    try { hasCached = !!JSON.parse(localStorage.getItem(COACH_CACHE_KEY) || "null")?.prescription; } catch {}
-    if (!hasCached) renderCoachReport(null);
-  }
-
-  const drillsList = idxRes.status === "fulfilled" && Array.isArray(idxRes.value)
-    ? idxRes.value
-    : [];
-  const latestDrill = drillsList[0] || null;
-  latestDrillDate = latestDrill ? latestDrill.date : "";
-  const latestDone = latestDrill ? drillsDone.find((r) => r.drill_date === latestDrill.date) : null;
-  const todaySpeak = speakRows.find((s) => s.speak_date === today) || null;
-  const articles = readArtRes.status === "fulfilled" && Array.isArray(readArtRes.value) ? readArtRes.value : [];
-  const latestArticle = articles[0] || null;
-  const articlePassed = latestArticle ? readSess.find((r) => r.article_id === latestArticle.id && r.passed) : null;
-
-  const deck = deckRes.status === "fulfilled" && Array.isArray(deckRes.value) ? deckRes.value : [];
-  const dueCards = deck.filter((c) => c.isDue);
-  dueWordCount = dueCards.length;
-
-  selectMinutes(selectedMinutes, { syncCloud: false });
-
-  const stdRows = [];
-  if (latestDrill) {
-    const score = latestDone?.modules?.dictation?.score;
-    stdRows.push(`
-      <div class="task-row">
-        <div>
-          <div class="task-title">🎧 今日精听：${esc(latestDrill.topic_cn || latestDrill.topic)}</div>
-          <div class="task-sub">${esc(latestDrill.date)} · ${esc(latestDrill.level || "B1")} / ${latestDrill.speed || 85}% · ${
-            latestDone ? `✅ 已完成${score != null ? ` (${score}分)` : ""} · ${fmtTime(latestDone.total_seconds)}` : "支持页面内按需「➕ 加餐生成新精听」"
-          }</div>
-        </div>
-        <a class="btn sm${latestDone ? " secondary" : ""}" href="listening/practice.html?date=${esc(latestDrill.date)}">${latestDone ? "重练" : "去练"}</a>
-      </div>`);
-  }
-  stdRows.push(`
-    <div class="task-row">
-      <div>
-        <div class="task-title">🎙️ 60 秒微口语 & 6 大海外面试 Boss</div>
-        <div class="task-sub">${
-          todaySpeak ? `✅ 今日已练 · Band ${todaySpeak.band_est ?? "—"} · 可继续打下一关 Boss` : "支持无限换题 + 面试官多轮追问 + Gemini 真人原声示范"
-        }</div>
-      </div>
-      <a class="btn sm${todaySpeak ? " secondary" : ""}" href="speaking/index.html">${todaySpeak ? "再打一关" : "开口练"}</a>
-    </div>`);
-  if (latestArticle) {
-    stdRows.push(`
-      <div class="task-row">
-        <div>
-          <div class="task-title">📖 联动阅读：${esc(latestArticle.title)}</div>
-          <div class="task-sub">${esc(latestArticle.read_date || "")} · ${esc(latestArticle.level || "B1")} · 约 ${latestArticle.est_minutes || 6} 分钟 · ${
-            articlePassed ? `✅ 已通过 (${articlePassed.quiz_score}分)` : "支持「➕ 加餐生成新文章」与 AI 拆长难句"
-          }</div>
-        </div>
-        <a class="btn sm${articlePassed ? " secondary" : ""}" href="reading/reading.html">${articlePassed ? "重读" : "去读"}</a>
-      </div>`);
-  }
-  document.getElementById("stdTasks").innerHTML = stdRows.join("");
-
-  const agg = wkAggregate(sdRows);
-  let topCat = null;
-  for (const c of WK_CATS) {
-    if (!topCat || agg.cats[c.key].count > agg.cats[topCat.key].count) topCat = c;
-  }
-  document.getElementById("weakSummary").innerHTML = agg.total > 0 && topCat
-    ? `当前第一听辨弱项：<b>${esc(topCat.name)}</b>（累计错 ${agg.cats[topCat.key].count} 次）· 错词本待复习 <b>${dueCards.length}</b> 词。`
-    : `错词本共收录 <b>${deck.length}</b> 词，当前到期 <b>${dueCards.length}</b> 词。`;
-  document.getElementById("duePills").innerHTML = dueCards.slice(0, 8)
-    .map((c) => `<span class="word-pill">${esc(c.term)}</span>`)
-    .join("");
-
-  const rationaleParts = [];
-  if (latestDrill && latestDrill.data) {
-    try {
-      const dj = await fetch(`listening/${latestDrill.data}`).then((r) => r.json());
-      if (dj.coach_rationale) rationaleParts.push(`<div><b>🎧 精听出题思路${dj.ai_model ? `（${esc(dj.ai_model)}）` : ""}</b><br>${esc(dj.coach_rationale)}</div>`);
-    } catch {}
-  }
-  if (latestArticle && latestArticle.reason_cn) {
-    rationaleParts.push(`<div style="margin-top:10px"><b>📖 联动阅读理由</b><br>${esc(latestArticle.title)}：${esc(latestArticle.reason_cn)}</div>`);
-  }
-  if (rationaleParts.length) {
-    const rCard = document.getElementById("rationaleCard");
-    const rBody = document.getElementById("rationaleBody");
-    const rBtn = document.getElementById("rationaleBtn");
-    rBody.innerHTML = rationaleParts.join("");
-    rCard.style.display = "block";
-    rBtn.onclick = () => {
-      const hidden = rBody.classList.toggle("hidden");
-      rBtn.textContent = hidden ? "展开 ▾" : "收起 ▴";
-    };
   }
 }
 

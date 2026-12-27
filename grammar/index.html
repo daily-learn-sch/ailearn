@@ -4,171 +4,240 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16654e">
-<title>分级语法训练 · AI Learn</title>
+<title>Murphy 蓝皮书语法 · AI Learn</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
 .q-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; background: #fcfdf9; }
 .opt-lbl { display: flex; gap: 9px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
 .opt-lbl:hover { background: var(--surface-soft); }
+.unit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  background: #fff;
+}
+.unit-row.done { background: #f0fdf4; border-color: #86efac; }
+.unit-row.next { border-color: var(--brand); }
+.rule-pill {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
 </style>
 </head>
 <body>
 <main class="al-main">
   <div class="al-page-head">
-    <h1>📐 分级语法训练</h1>
-    <p class="sub">云端同步教材进度 + 贴合 IELTS 4.5→6.5 的四大高频语法专项测验（做完即记 3 分钟保底打卡）</p>
+    <h1>📐 Murphy 蓝皮书语法推进 &amp; 9 大错点特训</h1>
+    <p class="sub">彻底淘汰手工 +1/+3/+7 复习表格：Units 1–43 错点交由 AI 循环靶向出题，纸书专攻 Unit 44+ 雅思高价值单元</p>
   </div>
 
-  <!-- 教材进度卡 -->
+  <!-- 1. Murphy 蓝皮书高价值推进卡 -->
   <section class="card">
     <div class="card-head">
-      <h2>📘 English Through Pictures, Book 2</h2>
-      <span class="badge" id="syncBadge">本地+云端同步</span>
-    </div>
-    <div style="display:grid;gap:12px;margin:10px 0 14px">
       <div>
-        <div style="display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:5px"><span id="studiedText">已学到第 42 页</span><span class="muted tabular" id="studiedRatio">42 / 160</span></div>
-        <div class="progress-bar"><span id="studiedBar" style="width:26%"></span></div>
+        <span class="badge ok">✅ Units 1–43 已打底完成</span>
+        <h2 style="margin-top:5px">📘 English Grammar in Use（Unit 44–120 雅思高价值顺序）</h2>
       </div>
-      <div>
-        <div style="display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:5px"><span id="reviewedText">复习到第 12 页</span><span class="muted tabular" id="reviewedRatio">12 / 160</span></div>
-        <div class="progress-bar"><span id="reviewedBar" style="width:7.5%"></span></div>
-      </div>
+      <span class="badge tabular" id="murphyBadge">0 / 28 单元</span>
     </div>
-    <form id="progressForm" class="btn-row">
-      <label style="font-size:.82rem;color:var(--muted)">已学页 <input class="input" id="studiedInput" type="number" min="2" max="160" style="width:82px;padding:6px 8px"></label>
-      <label style="font-size:.82rem;color:var(--muted)">复习页 <input class="input" id="reviewedInput" type="number" min="2" max="160" style="width:82px;padding:6px 8px"></label>
-      <button type="submit" class="btn sm">保存进度</button>
-    </form>
+    <div class="progress-bar" style="margin-bottom:10px"><span id="murphyBar" style="width:0%"></span></div>
+    <p class="muted" style="margin:0 0 12px;font-size:.83rem">每周二、周四早上书桌 15 分钟做 1 个新单元，做完点一下「✅ 勾选完成」自动云同步并点亮首页绿灯；旧错点直接点下方「AI 9 大错点特训」循环消化。</p>
+
+    <div id="murphyList"></div>
+
+    <!-- 折叠：你 Units 1-43 真实提炼的 9 条高频错点基线 -->
+    <details style="margin-top:12px">
+      <summary style="cursor:pointer;font-size:.86rem;font-weight:700;color:var(--brand)">⚠️ 查看你 Units 1–43 真实提炼的 9 条高频错点基线（已注入 AI 出题引擎） ▾</summary>
+      <div id="rulesBox" style="margin-top:8px"></div>
+    </details>
   </section>
 
-  <!-- 四大语法专项测验 + AI 无限靶向出题 -->
+  <!-- 2. AI 无限靶向语法特训 + 4 大内置题库 -->
   <section class="card">
     <div class="card-head">
-      <h2>🧪 随时抽测（每次 8 题，错题带中文解析）</h2>
+      <h2>🧪 随时抽测（每次 8 题，带中文解析）</h2>
       <span id="grammarEngineSlot"></span>
     </div>
     <div style="padding:11px 12px;border-radius:12px;background:var(--brand-soft);border:1px solid #b7e2ce;margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div style="font-size:.86rem;color:var(--brand-ink)"><b>✨ AI 无限靶向特训</b> · 按你真实听写/口语错因动态出新题（极速 3 秒）</div>
+        <div style="font-size:.86rem;color:var(--brand-ink)"><b>✨ AI 无限靶向特训</b> · 按你的 9 大错点或指定单元 3 秒出全新 8 题</div>
         <div class="btn-row">
           <select class="input" id="aiGrammarFocus" style="width:auto;padding:5px 8px;font-size:.8rem">
-            <option value="auto">🎯 按我的真实薄弱项自动出题</option>
+            <option value="murphy_9">🎯 专治我的 Murphy 9 大高频错点（推荐）</option>
             <option value="past_ed">⏱️ 过去式 -ed 与时态对比</option>
-            <option value="ielts_complex">🎓 雅思 7.0 复合从句与高分句式</option>
-            <option value="remote_work">💼 海外远程 Java 工作英语坑</option>
+            <option value="ielts_complex">📘 Unit 44–120 被动/从句/冠词/连接词</option>
             <option value="phrasal">🔗 短语动词与介词搭配</option>
+            <option value="remote_work">💼 海外远程 Java 工作英语坑</option>
           </select>
           <button type="button" class="btn sm" id="btnAiGrammar">✨ AI 出全新 8 题</button>
         </div>
       </div>
       <div id="aiGrammarMeta" class="muted hidden" style="margin-top:6px;font-size:.78rem"></div>
     </div>
-    <div class="grid-2" style="margin-bottom:14px" id="trackBtns">
-      <button type="button" class="btn full" data-track="past_ed">🎯 过去式与时态对比（高频弱项）</button>
-      <button type="button" class="btn secondary full" data-track="phrasal">🔗 短语动词与介词搭配</button>
-      <button type="button" class="btn secondary full" data-track="ielts_b1">🚀 B1/B2 复合句与雅思高频</button>
-      <button type="button" class="btn secondary full" data-track="book2">📘 Book 2 基础句型复习</button>
+    <div class="grid-3" style="margin-bottom:14px" id="trackBtns">
+      <button type="button" class="btn full sm" data-track="past_ed">🎯 过去式与时态对比</button>
+      <button type="button" class="btn secondary full sm" data-track="phrasal">🔗 短语动词与介词</button>
+      <button type="button" class="btn secondary full sm" data-track="ielts_b1">🚀 B1/B2 复合句高频</button>
     </div>
     <div id="quizBox"></div>
   </section>
 
   <!-- 最近成绩 -->
   <section class="card">
-    <h2>🕒 最近测验记录</h2>
+    <h2>🕒 最近语法测验记录</h2>
     <div id="historyBox" class="muted" style="margin-top:8px">暂无记录。</div>
   </section>
 </main>
 
 <script type="module">
 import { esc, shanghaiStamp } from "../shared/config.js";
-import { sbGet, sbUpsert } from "../shared/supabase.js";
+import {
+  MURPHY_HIGH_VALUE_UNITS, MURPHY_TOP_9_RULES,
+  loadCurriculumProgress, saveCurriculumItem, saveHabitLog
+} from "../shared/v4.js";
 import { recordDailyCheckin } from "../shared/srs.js";
 import { mountShell, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect } from "../shared/coach.js";
 
-mountShell({ active: "today", subtitle: "语法" });
+mountShell({ active: "grammar", subtitle: "蓝皮书语法" });
 mountEngineSelect(document.getElementById("grammarEngineSlot"), {
   compact: true,
   onChange: () => showToast("已切换语法出题 AI 引擎")
 });
 
-const PROGRESS_KEY = "ailearn_grammar_progress_v1";
 const RESULT_KEY = "ailearn_grammar_results_v1";
 
 const BANKS = {
   past_ed: {
     name: "过去式与时态对比",
     items: [
-      { prompt: "昨天我花了两小时修一个线上 Bug。哪句对？", choices: ["I spend two hours fixing a bug yesterday.", "I spent two hours fixing a bug yesterday.", "I was spend two hours fixing a bug yesterday.", "I have spent two hours fixing a bug yesterday."], answer: 1, explain: "有明确过去时间 yesterday，必须用一般过去式 spent，不能用现在完成时 have spent。" },
-      { prompt: "上周五会议开始前，我已经发完邮件了。空格填什么？I ___ the email before the meeting started.", choices: ["sent", "had sent", "have sent", "was sending"], answer: 1, explain: "“过去的过去”用过去完成时 had + 过去分词（had sent）。" },
-      { prompt: "她昨晚感觉有点累，所以早早睡了。哪句对？", choices: ["She feeled tired last night and went to bed early.", "She felt tired last night and went to bed early.", "She fell tired last night and go to bed early.", "She was feel tired last night and went to bed early."], answer: 1, explain: "feel 的不规则过去式是 felt（不是 feeled，也不是 fall 的过去式 fell）。" },
+      { prompt: "昨天我花了两小时修一个线上 Bug。哪句对？", choices: ["I spend two hours fixing a bug yesterday.", "I spent two hours fixing a bug yesterday.", "I was spend two hours fixing a bug yesterday.", "I have spent two hours fixing a bug yesterday."], answer: 1, explain: "有明确过去时间 yesterday，必须用一般过去式 spent。" },
+      { prompt: "上周五会议开始前，我已经发完邮件了。I ___ the email before the meeting started.", choices: ["sent", "had sent", "have sent", "was sending"], answer: 1, explain: "“过去的过去”用过去完成时 had + 过去分词（had sent）。" },
+      { prompt: "她昨晚感觉有点累，所以早早睡了。哪句对？", choices: ["She feeled tired last night and went to bed early.", "She felt tired last night and went to bed early.", "She fell tired last night and go to bed early.", "She was feel tired last night and went to bed early."], answer: 1, explain: "feel 的不规则过去式是 felt（区别于 fall 的过去式 fell）。" },
       { prompt: "他以前常加班，但现在按时下班。哪句对？", choices: ["He used to working late, but now he leaves on time.", "He used to work late, but now he leaves on time.", "He use to work late, but now he leaves on time.", "He is used to work late, but now he leaves on time."], answer: 1, explain: "used to + 动词原形表示“过去常常”；be used to + doing 才表示“习惯于”。" },
       { prompt: "我上周没去健身房。哪句对？", choices: ["I didn't went to the gym last week.", "I didn't go to the gym last week.", "I wasn't go to the gym last week.", "I not went to the gym last week."], answer: 1, explain: "助动词 didn't 后面动词必须还原为原形 go。" },
       { prompt: "电话响的时候，我正在写代码。哪句对？", choices: ["When the phone rang, I wrote code.", "When the phone rang, I was writing code.", "When the phone was ringing, I was write code.", "When the phone rings, I was writing code."], answer: 1, explain: "过去某一瞬间正在进行的背景动作，用过去进行时 was/were + doing。" },
-      { prompt: "我从 2024 年起一直用 Java 做后端开发。哪句对？", choices: ["I worked with Java since 2024.", "I have worked with Java since 2024.", "I am working with Java since 2024.", "I had worked with Java since 2024."], answer: 1, explain: "since + 过去时间点延续到现在，典型标志是现在完成时 have/has + 过去分词。" },
-      { prompt: "他递给我两张票并朝我笑了笑。哪句对？", choices: ["He hand me two tickets and smile at me.", "He handed me two tickets and smiled at me.", "He handed me two tickets and smiling at me.", "He was handed me two tickets and smiled at me."], answer: 1, explain: "并列动作时态一致，均用过去式 handed ... and smiled。" },
-      { prompt: "昨天商店没开门。哪句对？", choices: ["The shop didn't open yesterday.", "The shop wasn't open yesterday.", "两句都对（前者强调动作，后者强调状态）", "The shop isn't open yesterday."], answer: 2, explain: "didn't open 表示“没营业开门”，wasn't open 表示“处于关门状态”，两者皆自然正确。" },
-      { prompt: "他把屏幕共享给了整个团队。哪句对？", choices: ["He shared his screen with the whole team.", "He share his screen with the whole team.", "He was share his screen with the whole team.", "He shared his screen to the whole team."], answer: 0, explain: "share sth. with sb. 是固定搭配，且过去式为 shared。" }
+      { prompt: "我从 2024 年起一直用 Java 做后端开发。哪句对？", choices: ["I worked with Java since 2024.", "I have worked with Java since 2024.", "I am working with Java since 2024.", "I had worked with Java since 2024."], answer: 1, explain: "since + 过去时间点延续到现在，用现在完成时 have/has + 过去分词。" },
+      { prompt: "她已经写完三封邮件了（强调结果）。哪句对？", choices: ["She has wrote three emails.", "She has written three emails.", "She have written three emails.", "She has been writing three emails."], answer: 1, explain: "第三人称单数用 has + 过去分词 written（不是 wrote），强调数量/结果用 have done。" }
     ]
   },
   phrasal: {
     name: "短语动词与介词搭配",
     items: [
-      { prompt: "会议结束后，我顺路去咖啡店买了一杯咖啡。空格填什么？I stopped ___ the coffee shop.", choices: ["by", "on", "to", "into"], answer: 0, explain: "stop by + 地点 = 顺路去某地。" },
-      { prompt: "她弯腰捡起了地上的球。空格填什么？She picked ___ the ball.", choices: ["on", "up", "in", "over"], answer: 1, explain: "pick up = 捡起、拿起、接人（连读 /pɪkt ʌp/ 是高频听辨靶子）。" },
-      { prompt: "我们在周一下午三点开代码评审。空格填哪组？We have a code review ___ Monday ___ 3 p.m.", choices: ["in / at", "on / at", "at / on", "on / in"], answer: 1, explain: "具体某一天用 on（on Monday），具体时刻用 at（at 3 p.m.）。" },
-      { prompt: "请把关键数字写下来。空格填什么？Please write ___ the key numbers.", choices: ["off", "down", "through", "by"], answer: 1, explain: "write down = 记下来、写下来。" },
-      { prompt: "我在调试时偶然发现了一个隐藏配置。空格填什么？I came ___ a hidden setting while debugging.", choices: ["across", "into", "over", "after"], answer: 0, explain: "come across = 偶然遇到/发现。" },
-      { prompt: "因为服务器故障，发布被推迟到了下周。空格填什么？The release was put ___ until next week.", choices: ["away", "off", "down", "out"], answer: 1, explain: "put off = 推迟、延期（= postpone）。" },
-      { prompt: "我期待尽快收到你的回复（远程求职邮件高频）。哪句对？", choices: ["I look forward to hear from you soon.", "I look forward to hearing from you soon.", "I look forward hearing from you soon.", "I am look forward to hearing from you."], answer: 1, explain: "look forward to 里的 to 是介词，后面必须接动词 -ing（hearing）。" },
-      { prompt: "我们要先排查一下连接池的问题。空格填什么？Let's look ___ the connection pool issue first.", choices: ["into", "at", "after", "up"], answer: 0, explain: "look into = 深入调查、排查问题。" },
-      { prompt: "他下班后顺路回家了。空格填什么？He headed ___ after work.", choices: ["to home", "home", "at home", "in home"], answer: 1, explain: "home 作副词时前面不加 to（head home / go home）。" }
+      { prompt: "会议结束后，我顺路去咖啡店买了一杯咖啡。I stopped ___ the coffee shop.", choices: ["by", "on", "to", "into"], answer: 0, explain: "stop by + 地点 = 顺路去某地。" },
+      { prompt: "我们在周一下午三点开代码评审。We have a code review ___ Monday ___ 3 p.m.", choices: ["in / at", "on / at", "at / on", "on / in"], answer: 1, explain: "具体某一天用 on，具体时刻用 at。" },
+      { prompt: "我在调试时偶然发现了一个隐藏配置。I came ___ a hidden setting while debugging.", choices: ["across", "into", "over", "after"], answer: 0, explain: "come across = 偶然遇到/发现。" },
+      { prompt: "因为服务器故障，发布被推迟到了下周。The release was put ___ until next week.", choices: ["away", "off", "down", "out"], answer: 1, explain: "put off = 推迟、延期。" },
+      { prompt: "我期待尽快收到你的回复。哪句对？", choices: ["I look forward to hear from you soon.", "I look forward to hearing from you soon.", "I look forward hearing from you soon.", "I am look forward to hearing from you."], answer: 1, explain: "look forward to 的 to 是介词，后接动词 -ing。" },
+      { prompt: "我们先排查一下连接池的问题。Let's look ___ the connection pool issue first.", choices: ["into", "at", "after", "up"], answer: 0, explain: "look into = 深入调查、排查问题。" },
+      { prompt: "他们结婚已经一年了（Murphy U12 高频错点）。哪句对？", choices: ["It's a year since they get married.", "It's a year since they got married.", "It's a year for they got married.", "It's a year since they have married."], answer: 1, explain: "It's + 时间段 + since + 一般过去时（got married）。" },
+      { prompt: "他下班后顺路回家了。He headed ___ after work.", choices: ["to home", "home", "at home", "in home"], answer: 1, explain: "home 作副词时前面不加 to。" }
     ]
   },
   ielts_b1: {
     name: "B1/B2 复合句与雅思高频",
     items: [
-      { prompt: "尽管工作很忙，他每天仍坚持练 5 分钟英语。哪句对？", choices: ["Although he is busy, but he practices English every day.", "Although he is busy, he practices English every day.", "Despite he is busy, he practices English every day.", "Because he is busy, so he practices English every day."], answer: 1, explain: "英语中 although 与 but 不能同时连用；despite 后只能接名词/短语，不能直接接句子。" },
-      { prompt: "如果你每天听 3 句，三个月后听力会明显提升。哪句对？", choices: ["If you will listen daily, your listening improves.", "If you listen daily, your listening will improve.", "If you listened daily, your listening will improve.", "If you listen daily, your listening would improve."], answer: 1, explain: "第一条件句遵循“主将从现”：if 从句用一般现在时，主句用 will + 动词原形。" },
-      { prompt: "这是我用过最稳定的系统。空格填什么？This is the most stable system ___ I have ever used.", choices: ["which", "that", "what", "who"], answer: 1, explain: "先行词被最高级 the most stable 修饰时，定语从句关系代词优先用 that。" },
-      { prompt: "远程办公让我每天省下两小时通勤时间。哪句地道且语法正确？", choices: ["Work remotely saves me two hours a day.", "Working remotely saves me two hours a day.", "Working remotely save me two hours a day.", "To working remotely saves me two hours a day."], answer: 1, explain: "动名词短语 Working remotely 作主语，谓语动词用第三人称单数 saves。" },
-      { prompt: "相比大段背词，结合原句听音复习有效得多。空格填什么？Reviewing in context is ___ more effective than memorizing lists.", choices: ["very", "much", "many", "more"], answer: 1, explain: "修饰比较级 more effective 要用 much / far / a lot，不能用 very。" },
-      { prompt: "这套服务由三台节点共同支撑。哪句被动语态对？", choices: ["The service supports by three nodes.", "The service is supported by three nodes.", "The service supported by three nodes.", "The service is supporting by three nodes."], answer: 1, explain: "一般现在时被动语态结构为 be (is/are) + 过去分词（supported）。" },
-      { prompt: "我建议你先写个最小可用版本。空格填什么？I suggest that you ___ an MVP first.", choices: ["builds", "built", "build", "to build"], answer: 2, explain: "suggest that sb. (should) do sth. 虚拟语气，从句用动词原形 build。" },
-      { prompt: "不仅延迟降低了，吞吐量也翻倍了。哪句倒装对？", choices: ["Not only latency dropped, but throughput also doubled.", "Not only did latency drop, but throughput also doubled.", "Not only did latency dropped, but throughput doubled.", "Not only was latency drop, but throughput doubled."], answer: 1, explain: "Not only 放句首引发部分倒装：Not only + 助动词 did + 主语 + 动词原形 drop。" }
-    ]
-  },
-  book2: {
-    name: "Book 2 基础句型复习",
-    items: [
-      { prompt: "杯子里没有牛奶了。哪句对？", choices: ["There aren't a milk in the cup.", "There isn't any milk in the cup.", "There isn't milks in the cup.", "There are no milk in the cup."], answer: 1, explain: "milk 是不可数名词，否定句用 There isn't any milk。" },
-      { prompt: "这根绳子比那根长。哪句对？", choices: ["This rope is more long than that one.", "This rope is longer than that one.", "This rope is longest than that one.", "This rope is longger than that one."], answer: 1, explain: "单音节形容词 long 比较级直接加 -er：longer。" },
-      { prompt: "问别人现在有没有笔。哪句对？", choices: ["Are you have a pen?", "Do you have a pen?", "Does you have a pen?", "Have you having a pen?"], answer: 1, explain: "实义动词 have 的一般现在时疑问句借助 Do + you + have。" },
-      { prompt: "车站在银行和邮局中间。哪句对？", choices: ["The station is on the bank and the post office.", "The station is between the bank and the post office.", "The station is by the bank and the post office.", "The station is among the bank and the post office."], answer: 1, explain: "两者之间用 between ... and ...；三者及以上才用 among。" },
-      { prompt: "她正在把杯子放到架子上。哪句对？", choices: ["She put the cup on the shelf now.", "She is put the cup on the shelf.", "She is putting the cup on the shelf.", "She putting the cup on the shelf."], answer: 2, explain: "现在进行时结构为 be + V-ing，put 双写 t 加 ing → putting。" },
-      { prompt: "他们六点会来。哪句对？", choices: ["They will comes at six.", "They will coming at six.", "They are will come at six.", "They will come at six."], answer: 3, explain: "情态动词 will 后面接动词原形 come。" },
-      { prompt: "别把包放在这张干净的桌子上。哪句对？", choices: ["Not put your bag on this clean table.", "Don't put your bag on this clean table.", "Doesn't put your bag on this clean table.", "Don't putting your bag on this clean table."], answer: 1, explain: "否定祈使句统一用 Don't + 动词原形。" },
-      { prompt: "地板早上是脏的，现在干净了。哪句对？", choices: ["The floor were dirty. Now it is clean.", "The floor was dirty. Now it is clean.", "The floor was clean. Now it was dirty.", "The floor is dirty. Now it was clean."], answer: 1, explain: "the floor 是单数，过去式 be 动词用 was。" }
+      { prompt: "尽管工作很忙，他每天仍坚持练 15 分钟英语。哪句对？", choices: ["Although he is busy, but he practices English every day.", "Although he is busy, he practices English every day.", "Despite he is busy, he practices English every day.", "Because he is busy, so he practices English every day."], answer: 1, explain: "although 与 but 不能连用；despite 后接名词/动名词不接完整句。" },
+      { prompt: "如果你每天坚持，三个月后会明显提升。哪句对？", choices: ["If you will practice daily, your English improves.", "If you practice daily, your English will improve.", "If you practiced daily, your English will improve.", "If you practice daily, your English would improve."], answer: 1, explain: "第一条件句主将从现：if 从句一般现在时，主句 will + 动词原形。" },
+      { prompt: "这是我用过最稳定的系统。This is the most stable system ___ I have ever used.", choices: ["which", "that", "what", "who"], answer: 1, explain: "先行词被最高级修饰时，关系代词优先用 that。" },
+      { prompt: "远程办公让我每天省下两小时通勤。哪句对？", choices: ["Work remotely saves me two hours a day.", "Working remotely saves me two hours a day.", "Working remotely save me two hours a day.", "To working remotely saves me two hours a day."], answer: 1, explain: "动名词短语作主语，谓语动词用第三人称单数 saves。" },
+      { prompt: "这套服务由三台节点支撑。哪句被动语态对？", choices: ["The service supports by three nodes.", "The service is supported by three nodes.", "The service supported by three nodes.", "The service is supporting by three nodes."], answer: 1, explain: "一般现在时被动语态：be + 过去分词（is supported）。" },
+      { prompt: "你知道他住在哪里吗（Murphy U50 间接疑问句）？哪句对？", choices: ["Do you know where does he live?", "Do you know where he lives?", "Do you know where he live?", "Do you know where is he living?"], answer: 1, explain: "宾语从句必须用陈述语序（where he lives），且注意三单 -s！" },
+      { prompt: "我建议先做一个最小版本。I suggest ___ an MVP first.", choices: ["to build", "building", "build", "built"], answer: 1, explain: "suggest 后接动名词 doing，不能接 suggest to do。" },
+      { prompt: "我真希望我当时知道这件事（Murphy U40 虚拟）。哪句对？", choices: ["I wish I knew it yesterday.", "I wish I had known it yesterday.", "I wish I know it yesterday.", "I wish I have known it yesterday."], answer: 1, explain: "与过去事实相反的 wish，从句退为过去完成时 had known。" }
     ]
   }
 };
 
-let progress = { studied: 42, reviewed: 12 };
+let currMap = {};
+let showAllUnits = false;
 let activeQuiz = null;
 
-function paintProgress() {
-  document.getElementById("studiedText").textContent = `已学到第 ${progress.studied} 页`;
-  document.getElementById("reviewedText").textContent = `复习到第 ${progress.reviewed} 页`;
-  document.getElementById("studiedRatio").textContent = `${progress.studied} / 160`;
-  document.getElementById("reviewedRatio").textContent = `${progress.reviewed} / 160`;
-  document.getElementById("studiedBar").style.width = `${(progress.studied / 160) * 100}%`;
-  document.getElementById("reviewedBar").style.width = `${(progress.reviewed / 160) * 100}%`;
-  document.getElementById("studiedInput").value = progress.studied;
-  document.getElementById("reviewedInput").value = progress.reviewed;
+document.getElementById("rulesBox").innerHTML = MURPHY_TOP_9_RULES.map((r) => `
+  <div class="rule-pill"><b>${r.id}. ${esc(r.title)}</b><div class="muted" style="font-size:.78rem">${esc(r.sample)}</div></div>
+`).join("");
+
+function renderMurphyList() {
+  const doneCnt = MURPHY_HIGH_VALUE_UNITS.filter((u) => currMap[`murphy_${u.unit}`]?.status === "done").length;
+  document.getElementById("murphyBadge").textContent = `${doneCnt} / ${MURPHY_HIGH_VALUE_UNITS.length} 单元`;
+  document.getElementById("murphyBar").style.width = `${Math.round((doneCnt / MURPHY_HIGH_VALUE_UNITS.length) * 100)}%`;
+
+  const nextU = MURPHY_HIGH_VALUE_UNITS.find((u) => currMap[`murphy_${u.unit}`]?.status !== "done") || MURPHY_HIGH_VALUE_UNITS[0];
+  const nextIdx = MURPHY_HIGH_VALUE_UNITS.indexOf(nextU);
+  const visible = showAllUnits
+    ? MURPHY_HIGH_VALUE_UNITS
+    : MURPHY_HIGH_VALUE_UNITS.slice(Math.max(0, nextIdx - 1), Math.min(MURPHY_HIGH_VALUE_UNITS.length, nextIdx + 5));
+
+  const html = visible.map((u) => {
+    const key = `murphy_${u.unit}`;
+    const isDone = currMap[key]?.status === "done";
+    const isNext = u.unit === nextU.unit && !isDone;
+    return `
+      <div class="unit-row${isDone ? " done" : ""}${isNext ? " next" : ""}" id="unit-${u.unit}">
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="badge ${isDone ? "ok" : (isNext ? "amber" : "gray")}">Unit ${u.unit} · ${esc(u.group)}</span>
+            <span style="font-size:.78rem">${esc(u.ielts)}</span>
+          </div>
+          <div style="font-weight:700;font-size:.9rem;margin-top:4px">${esc(u.title)}</div>
+        </div>
+        <div class="btn-row" style="gap:6px;flex:none">
+          <button type="button" class="btn sm ghost" data-uquiz="${u.unit}">✨ 测 8 题</button>
+          <button type="button" class="btn sm${isDone ? " secondary" : ""}" data-utoggle="${u.unit}">${isDone ? "✅ 已学" : "勾选完成"}</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  const toggleBtn = `<button type="button" class="btn sm secondary full" id="btnToggleUnits">${showAllUnits ? "收起列表 ▴" : `展开全部 ${MURPHY_HIGH_VALUE_UNITS.length} 个雅思高价值单元 ▾`}</button>`;
+  const box = document.getElementById("murphyList");
+  box.innerHTML = html + toggleBtn;
+
+  box.querySelectorAll("[data-utoggle]").forEach((btn) => {
+    btn.onclick = async () => {
+      const unitNum = Number(btn.dataset.utoggle);
+      const u = MURPHY_HIGH_VALUE_UNITS.find((x) => x.unit === unitNum);
+      const key = `murphy_${unitNum}`;
+      const wasDone = currMap[key]?.status === "done";
+      currMap[key] = await saveCurriculumItem({
+        item_key: key,
+        kind: "murphy_grammar",
+        title: u ? `Unit ${u.unit}: ${u.title}` : key,
+        status: wasDone ? "todo" : "done"
+      });
+      if (!wasDone) {
+        await saveHabitLog({ murphy_unit: unitNum });
+        await recordDailyCheckin({ mode: "quick_3min", activity: `murphy_u${unitNum}`, seconds: 900 });
+      }
+      renderMurphyList();
+      showToast(wasDone ? `已取消 Unit ${unitNum}` : `🎉 蓝皮书 Unit ${unitNum} 已打卡并同步云端！`);
+    };
+  });
+
+  box.querySelectorAll("[data-uquiz]").forEach((btn) => {
+    btn.onclick = () => {
+      const unitNum = Number(btn.dataset.uquiz);
+      const u = MURPHY_HIGH_VALUE_UNITS.find((x) => x.unit === unitNum);
+      runAiGrammar("ielts_complex", unitNum, u?.title || "");
+    };
+  });
+
+  document.getElementById("btnToggleUnits").onclick = () => {
+    showAllUnits = !showAllUnits;
+    renderMurphyList();
+  };
 }
 
 function loadLocalHistory() {
@@ -178,11 +247,11 @@ function loadLocalHistory() {
 function paintHistory() {
   const rows = loadLocalHistory();
   const el = document.getElementById("historyBox");
-  if (!rows.length) { el.textContent = "还没有语法测验记录，选上面任意一个专项试试。"; return; }
+  if (!rows.length) { el.textContent = "还没有语法测验记录，点上方「✨ AI 出全新 8 题」试试。"; return; }
   el.innerHTML = rows
     .slice(0, 10)
     .map((r) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem">
-      <span><b>${esc(r.trackName || r.range || "测验")}</b> · <span class="muted">${esc(shanghaiStamp(r.at))}</span></span>
+      <span><b>${esc(r.trackName || "测验")}</b> · <span class="muted">${esc(shanghaiStamp(r.at))}</span></span>
       <span class="badge ${r.score / r.total >= 0.75 ? "ok" : "amber"}">${r.score} / ${r.total}</span>
     </div>`)
     .join("");
@@ -200,8 +269,9 @@ function renderQuiz(trackKey, trackName, questions) {
       </div>`
     )
     .join("");
-  document.getElementById("quizBox").innerHTML = html + `<button type="button" class="btn full" id="btnSubmitGrammar">交卷并查看解析</button>`;
+  document.getElementById("quizBox").innerHTML = html + `<button type="button" class="btn full" id="btnSubmitGrammar">交卷并查看中文解析</button>`;
   document.getElementById("btnSubmitGrammar").onclick = submitGrammar;
+  document.getElementById("quizBox").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function startTrack(trackKey) {
@@ -212,24 +282,22 @@ function startTrack(trackKey) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  const questions = copy.slice(0, Math.min(8, copy.length));
   document.getElementById("aiGrammarMeta").classList.add("hidden");
-  renderQuiz(trackKey, bank.name, questions);
+  renderQuiz(trackKey, bank.name, copy.slice(0, Math.min(8, copy.length)));
 }
 
-document.getElementById("btnAiGrammar").onclick = async () => {
+async function runAiGrammar(focus, unit = null, unitTitle = "") {
   const btn = document.getElementById("btnAiGrammar");
-  const focus = document.getElementById("aiGrammarFocus").value;
   const meta = document.getElementById("aiGrammarMeta");
   btn.disabled = true;
   btn.textContent = "出题中…";
   try {
-    const res = await callCoachApi("/api/coach/grammar-gen", { focus }, { timeoutMs: 45000 });
+    const res = await callCoachApi("/api/coach/grammar-gen", { focus, unit, unit_title: unitTitle }, { timeoutMs: 45000 });
     if (Array.isArray(res.items) && res.items.length) {
       meta.classList.remove("hidden");
       meta.innerHTML = `✨ <b>${esc(res.trackName || "AI 靶向特训")}</b> · ${esc(res.focusNoteCn || "")} <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>`;
-      renderQuiz(`ai_${focus}`, res.trackName || "AI 靶向语法特训", res.items);
-      showToast(`✅ 全新 ${res.items.length} 道靶向语法题已就绪`);
+      renderQuiz(unit ? `murphy_u${unit}` : `ai_${focus}`, res.trackName || "AI 靶向语法特训", res.items);
+      showToast(`✅ 全新 ${res.items.length} 道语法题已就绪`);
     }
   } catch (e) {
     showToast(e.message || "AI 出题失败，请先登录");
@@ -237,7 +305,9 @@ document.getElementById("btnAiGrammar").onclick = async () => {
     btn.disabled = false;
     btn.textContent = "✨ AI 出全新 8 题";
   }
-};
+}
+
+document.getElementById("btnAiGrammar").onclick = () => runAiGrammar(document.getElementById("aiGrammarFocus").value);
 
 async function submitGrammar() {
   if (!activeQuiz) return;
@@ -251,10 +321,8 @@ async function submitGrammar() {
     if (ok) score++;
     return { q, val, ok };
   });
-  if (unanswered) {
-    showToast(`还有 ${unanswered} 题没选`);
-    return;
-  }
+  if (unanswered) { showToast(`还有 ${unanswered} 题没选`); return; }
+
   const total = activeQuiz.questions.length;
   const row = { trackKey: activeQuiz.trackKey, trackName: activeQuiz.trackName, score, total, at: new Date().toISOString() };
   const hist = loadLocalHistory();
@@ -262,12 +330,11 @@ async function submitGrammar() {
   try { localStorage.setItem(RESULT_KEY, JSON.stringify(hist.slice(0, 50))); } catch {}
 
   const sec = Math.max(45, Math.round((Date.now() - activeQuiz.startedAt) / 1000));
-  await syncCloudProgress(hist);
   await recordDailyCheckin({ mode: "quick_3min", activity: `grammar_${activeQuiz.trackKey}`, seconds: sec, score: Math.round((score / total) * 100) });
 
   document.getElementById("quizBox").innerHTML = `
     <div style="text-align:center;margin-bottom:14px">
-      <span class="badge ${score / total >= 0.75 ? "ok" : "amber"}">${esc(activeQuiz.trackName)} · 已记今日打卡 ✅</span>
+      <span class="badge ${score / total >= 0.75 ? "ok" : "amber"}">${esc(activeQuiz.trackName)} · 已入今日账 ✅</span>
       <div style="font-size:2rem;font-weight:800;margin:6px 0">${score} / ${total}</div>
     </div>
     ${details
@@ -283,54 +350,18 @@ async function submitGrammar() {
   paintHistory();
 }
 
-async function syncCloudProgress(historyOverride = null) {
-  const hist = historyOverride || loadLocalHistory();
-  try {
-    await sbUpsert(
-      "grammar_progress",
-      { id: "default", studied_page: progress.studied, reviewed_page: progress.reviewed, recent_results: hist.slice(0, 20), updated_at: new Date().toISOString() },
-      "id"
-    );
-    document.getElementById("syncBadge").textContent = "☁️ 已同步云端";
-  } catch {}
-}
-
-document.getElementById("progressForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const s = Math.max(2, Math.min(160, Math.round(Number(document.getElementById("studiedInput").value))));
-  const r = Math.max(2, Math.min(160, Math.round(Number(document.getElementById("reviewedInput").value))));
-  progress = { studied: s, reviewed: r };
-  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch {}
-  paintProgress();
-  await syncCloudProgress();
-  showToast("✅ 教材进度已保存");
-};
-
 document.querySelectorAll("#trackBtns button").forEach((b) => {
   b.onclick = () => {
     document.querySelectorAll("#trackBtns button").forEach((x) => {
-      x.className = `btn full${x === b ? "" : " secondary"}`;
+      x.className = `btn full sm${x === b ? "" : " secondary"}`;
     });
     startTrack(b.dataset.track);
   };
 });
 
 async function init() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "null");
-    if (raw && raw.studied && raw.reviewed) progress = raw;
-  } catch {}
-  try {
-    const rows = await sbGet("grammar_progress", "id=eq.default&limit=1");
-    if (rows && rows[0]) {
-      progress = { studied: rows[0].studied_page || 42, reviewed: rows[0].reviewed_page || 12 };
-      if (Array.isArray(rows[0].recent_results) && rows[0].recent_results.length > loadLocalHistory().length) {
-        localStorage.setItem(RESULT_KEY, JSON.stringify(rows[0].recent_results));
-      }
-      document.getElementById("syncBadge").textContent = "☁️ 云端已同步";
-    }
-  } catch {}
-  paintProgress();
+  currMap = await loadCurriculumProgress();
+  renderMurphyList();
   paintHistory();
 }
 

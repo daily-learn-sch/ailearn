@@ -42,13 +42,66 @@
 <body>
 <main class="al-main">
   <div class="al-page-head">
-    <h1>📊 英语学习数据驾驶舱</h1>
-    <p class="sub">全模块进度、IELTS 里程碑、听写趋势、真实薄弱点分布与打卡热力图</p>
+    <h1>📊 铁面英语战报 &amp; 三大防发虚标尺</h1>
+    <p class="sub">彻底替代 Obsidian 手工打卡表：自动生成周一至周日矩阵 + 周日逃避审计 + 不可自欺的外部能力爬坡</p>
   </div>
 
   <!-- 核心 KPI -->
   <section class="grid-4" id="kpiGrid" style="margin-bottom:14px">
     <div class="kpi-card"><div class="kpi-num">—</div><div class="kpi-lbl">加载中</div></div>
+  </section>
+
+  <!-- v4.0 每周铁面执行矩阵（彻底退役 Obsidian Markdown 周表） -->
+  <section class="card" id="weekly-matrix">
+    <div class="card-head">
+      <div>
+        <span class="badge">📅 唯一真相总账 · 自动替代 Obsidian 周表</span>
+        <h2 style="margin-top:5px">本周铁面执行矩阵（一 ~ 日）</h2>
+      </div>
+      <button type="button" class="btn sm" id="btnCopyWeeklyReport">📋 复制本周战报给教练</button>
+    </div>
+    <div style="overflow-x:auto" id="weeklyMatrixBox"><div class="muted">汇总本周数据中…</div></div>
+
+    <!-- 周日诚实逃避审计 -->
+    <div style="margin-top:12px;padding:11px 13px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a">
+      <div style="font-size:.84rem;font-weight:700;color:var(--amber-ink);margin-bottom:6px">🔎 今日 / 本周诚实复盘：如果某天没亮绿灯，是被哪件非英语杂事挤掉的？</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select class="input" id="distractionSelect" style="width:auto;min-width:190px;padding:6px 10px;font-size:.84rem"></select>
+        <button type="button" class="btn sm amber" id="btnSaveDistraction">记入今日审计</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- v4.0 三大不可自欺外部硬标尺（治心里发虚） -->
+  <section class="card" id="benchmarks">
+    <div class="card-head">
+      <div>
+        <span class="badge blue">📏 外部硬证据 · 绝不自欺</span>
+        <h2 style="margin-top:5px">三大防发虚标尺（对标 2026-07-12 基线 4.25）</h2>
+      </div>
+      <a class="btn sm ghost" href="../speaking/index.html?capsule=1">⏳ 声音胶囊 →</a>
+    </div>
+    <div id="benchSummary" style="margin-bottom:12px" class="muted">加载历史基线与外部盲测中…</div>
+
+    <details>
+      <summary style="cursor:pointer;font-size:.86rem;font-weight:700;color:var(--brand)">➕ 录入一次双月盲测 / Andrea 月度校准评语 ▾</summary>
+      <form id="benchForm" style="display:grid;gap:8px;margin-top:10px">
+        <div class="grid-2">
+          <select class="input" id="bfKind">
+            <option value="ielts_blind">🎯 双月独立限时盲测（对标 4.25）</option>
+            <option value="andrea_monthly">👩‍🏫 Andrea 外教月度 3 维校准</option>
+            <option value="a2_milestone">🎧 外教 A2 / B1 阶段里程碑</option>
+          </select>
+          <input class="input" id="bfDate" type="date">
+        </div>
+        <div class="grid-2">
+          <input class="input" id="bfSource" placeholder="来源，如：官方熟悉测试 / Andrea 2月月评" required>
+          <input class="input" id="bfBand" type="number" step="0.25" min="3" max="9" placeholder="总评 Band（如 5.0 / 5.25）">
+        </div>
+        <textarea class="input" id="bfNotes" rows="2" placeholder="客观记录听懂率、时态准确率、Andrea 原话或卡点…"></textarea>
+        <button type="submit" class="btn sm">✅ 保存客观标尺记录</button>
+      </form>
+    </details>
   </section>
 
   <!-- IELTS & 海外面试双轨严格进度 -->
@@ -113,14 +166,24 @@ import {
 } from "../shared/config.js";
 import { getTodayFocusStats, hydrateFocusFromCloud } from "../shared/focus.js";
 import { loadIeltsAttempts } from "../shared/sync.js";
+import {
+  DISTRACTION_TAGS, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
+  loadDiaryEntries, loadVoiceCapsules, loadExternalBenchmarks, saveExternalBenchmark,
+  buildWeeklyCoachReportMarkdown
+} from "../shared/v4.js";
 import { sbGet } from "../shared/supabase.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
 import { speakNatural } from "../shared/coach.js";
-import { mountShell } from "../shared/shell.js";
+import { mountShell, showToast } from "../shared/shell.js";
 
-mountShell({ active: "stats", subtitle: "数据" });
+mountShell({ active: "stats", subtitle: "战报" });
 
 const today = shanghaiToday();
+document.getElementById("bfDate").value = today;
+document.getElementById("distractionSelect").innerHTML = DISTRACTION_TAGS
+  .map((t) => `<option value="${esc(t)}">${esc(t)}</option>`)
+  .join("");
+let latestReportMarkdown = "";
 
 function renderTrend(sessions) {
   const pts = (sessions || [])
@@ -191,7 +254,10 @@ function renderCalendar(dayMap) {
 
 async function init() {
   await hydrateFocusFromCloud(today);
-  const [drillsRes, sdRes, shRes, readRes, epDoneRes, checkinsRes, deckRes, speakRes, writeRes, ieltsRes] = await Promise.allSettled([
+  const [
+    drillsRes, sdRes, shRes, readRes, epDoneRes, checkinsRes, deckRes,
+    speakRes, writeRes, ieltsRes, habitsRes, currRes, diaryRes, capRes, benchRes
+  ] = await Promise.allSettled([
     sbGet("drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=200"),
     sbGet("sentence_dictations", "select=drill_date,mistakes&order=drill_date.desc&limit=1000"),
     sbGet("shadowing_submissions", "select=drill_date,score&limit=500"),
@@ -201,7 +267,12 @@ async function init() {
     loadReviewDeck(),
     sbGet("speaking_sessions", "select=speak_date,band_est,category,prompt_en&order=created_at.desc&limit=60"),
     sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=60"),
-    loadIeltsAttempts(60)
+    loadIeltsAttempts(60),
+    loadHabitLogs(28),
+    loadCurriculumProgress(),
+    loadDiaryEntries(30),
+    loadVoiceCapsules(12),
+    loadExternalBenchmarks(20)
   ]);
 
   const drills = drillsRes.status === "fulfilled" ? drillsRes.value || [] : [];
@@ -214,6 +285,11 @@ async function init() {
   const speaks = speakRes.status === "fulfilled" ? speakRes.value || [] : [];
   const writes = writeRes.status === "fulfilled" ? writeRes.value || [] : [];
   const ieltsRows = ieltsRes.status === "fulfilled" ? ieltsRes.value || [] : [];
+  const habitsMap = habitsRes.status === "fulfilled" ? habitsRes.value || {} : {};
+  const currMap = currRes.status === "fulfilled" ? currRes.value || {} : {};
+  const diaries = diaryRes.status === "fulfilled" ? diaryRes.value || [] : [];
+  const capsules = capRes.status === "fulfilled" ? capRes.value || [] : [];
+  const benchmarks = benchRes.status === "fulfilled" ? benchRes.value || [] : [];
 
   const dayMap = new Map();
   const mark = (d, k) => {
@@ -228,9 +304,128 @@ async function init() {
   reading.forEach((r) => mark(r.read_date, "阅读"));
   speaks.forEach((r) => mark(r.speak_date, "微口语"));
   writes.forEach((r) => mark(r.write_date, "微写作"));
+  diaries.forEach((r) => mark(r.entry_date, "微日记"));
   ieltsRows.forEach((r) => mark(r.attempt_date, "雅思冲刺"));
   epDone.forEach((r) => mark(shanghaiYMD(r.completed_at), "EnglishPod"));
+  Object.values(habitsMap).forEach((h) => {
+    if (h.italki_done) mark(h.log_date, "外教1v1");
+    if (h.murphy_unit) mark(h.log_date, "蓝皮书");
+  });
   Object.keys(checkins).forEach((d) => mark(d, "每日保底"));
+
+  // ---------- 渲染本周铁面执行矩阵（彻底取代 Obsidian 周表） ----------
+  const mon = mondayOf(today);
+  const weekDays = [];
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(mon, i);
+    const h = habitsMap[d] || {};
+    const a2Hit = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.updated_at) === d && c.status !== "todo");
+    const murphyHit = !!h.murphy_unit || Object.values(currMap).some((c) => c.kind === "murphy_grammar" && shanghaiYMD(c.updated_at) === d && c.status === "done");
+    const listening = drills.some((x) => x.drill_date === d) || epDone.some((x) => shanghaiYMD(x.completed_at) === d) || a2Hit;
+    const speaking = speaks.some((x) => x.speak_date === d);
+    const diary = diaries.some((x) => x.entry_date === d);
+    const readOk = reading.some((x) => x.read_date === d && x.passed);
+    const italki = !!h.italki_done;
+    const eudic = !!h.eudic_done;
+    const extListen = !!h.listening_done;
+    const coreHit = listening || speaking || diary || readOk || italki || murphyHit;
+    weekDays.push({ date: d, listening, speaking, diary, reading: readOk, murphy: murphyHit, italki, eudic, extListen, coreHit, distraction: h.distraction_tag || "" });
+  }
+  const cellMark = (d, ok) => (ok ? "✅" : (d > today ? "·" : "❌"));
+  const mRow = (lbl, fn) => `<tr><td>${lbl}</td>${weekDays.map((x) => `<td>${cellMark(x.date, fn(x))}</td>`).join("")}</tr>`;
+  document.getElementById("weeklyMatrixBox").innerHTML = `
+    <table class="matrix-table">
+      <thead><tr><th>训练维度（${mon.slice(5)} ~ ${addDays(mon, 6).slice(5)}）</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th><th>日</th></tr></thead>
+      <tbody>
+        ${mRow("🎧 精听 / 外教 A2", (x) => x.listening)}
+        ${mRow("🎙️ 口语 / 外教 1v1", (x) => x.speaking || x.italki)}
+        ${mRow("📝 5m 英语微日记", (x) => x.diary)}
+        ${mRow("📖 主动阅读", (x) => x.reading)}
+        ${mRow("📘 Murphy 蓝皮书", (x) => x.murphy)}
+        ${mRow("🛡️ 保温：欧路 40 词", (x) => x.eudic)}
+        ${mRow("🛡️ 保温：每日听力", (x) => x.extListen)}
+      </tbody>
+    </table>`;
+
+  const a2Done = Object.values(currMap).filter((c) => c.kind === "a2_listening" && c.status === "done").length;
+  const murphyDone = Object.values(currMap).filter((c) => c.kind === "murphy_grammar" && c.status === "done").length;
+  const recentDensities = diaries.slice(0, 7).map((d) => Number(d.error_density)).filter(Number.isFinite);
+  const avgErrDensity = recentDensities.length ? Math.round((recentDensities.reduce((a, b) => a + b, 0) / recentDensities.length) * 10) / 10 : null;
+  const distractions = weekDays.filter((x) => x.distraction && x.distraction !== "无（按计划完成）").map((x) => `${x.date.slice(5)}:${x.distraction}`);
+  const latestBlind = benchmarks.find((b) => b.kind === "ielts_blind") || null;
+
+  latestReportMarkdown = buildWeeklyCoachReportMarkdown({
+    today,
+    weekDays,
+    coreCount: weekDays.filter((x) => x.coreHit).length,
+    eudicCount: weekDays.filter((x) => x.eudic).length,
+    listenCount: weekDays.filter((x) => x.extListen).length,
+    italkiCount: weekDays.filter((x) => x.italki).length,
+    a2Done,
+    murphyDone,
+    diaryCount: weekDays.filter((x) => x.diary).length,
+    avgErrorDensity: avgErrDensity,
+    distractions,
+    latestBench: latestBlind
+  });
+
+  if (habitsMap[today]?.distraction_tag) {
+    document.getElementById("distractionSelect").value = habitsMap[today].distraction_tag;
+  }
+
+  // ---------- 渲染三大防发虚外部硬标尺 ----------
+  const renderBenchmarks = (list) => {
+    const capTxt = capsules.length
+      ? `已封存 <b>${capsules.length}</b> 期（最新 ${capsules[0].capsule_date} · Band ${capsules[0].band_est ?? "—"} · 错密 ${capsules[0].error_density ?? "—"}/百词）`
+      : `尚未录第 1 期（点右上角录下 60 秒起点声音！）`;
+    document.getElementById("benchSummary").innerHTML = `
+      <div class="fix-item" style="border-left-color:var(--brand)">
+        <b>⏳ 标尺 A · 30 天声音时间胶囊：</b>${capTxt}
+      </div>
+      <div style="margin-top:8px">
+        ${list.map((b) => `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.88rem">
+            <div>
+              <span class="badge ${b.kind === "ielts_blind" ? "blue" : (b.kind === "andrea_monthly" ? "ok" : "amber")}" style="margin-right:6px">${b.kind === "ielts_blind" ? "盲测" : (b.kind === "andrea_monthly" ? "Andrea月评" : "阶段碑")}</span>
+              <b>${esc(b.source)}</b> <span class="muted">(${esc(b.test_date)})</span>
+              ${b.notes ? `<div class="muted" style="font-size:.8rem;margin-top:2px">${esc(b.notes)}</div>` : ""}
+            </div>
+            <b class="tabular" style="font-size:1rem;color:var(--brand);white-space:nowrap">${b.overall_band != null ? `Band ${b.overall_band}` : "—"}</b>
+          </div>`).join("")}
+      </div>`;
+  };
+  renderBenchmarks(benchmarks);
+
+  document.getElementById("btnCopyWeeklyReport").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(latestReportMarkdown);
+      showToast("✅ 本周铁面战报 Markdown 已复制，直接粘贴发给我复盘！");
+    } catch {
+      showToast("复制失败，请检查浏览器剪贴板权限");
+    }
+  };
+  document.getElementById("btnSaveDistraction").onclick = async () => {
+    const tag = document.getElementById("distractionSelect").value;
+    await saveHabitLog({ distraction_tag: tag }, today);
+    showToast(`✅ 已记入今日审计：${tag}`);
+  };
+  document.getElementById("benchForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const row = {
+      kind: document.getElementById("bfKind").value,
+      test_date: document.getElementById("bfDate").value || today,
+      source: document.getElementById("bfSource").value,
+      overall_band: document.getElementById("bfBand").value,
+      notes: document.getElementById("bfNotes").value
+    };
+    await saveExternalBenchmark(row);
+    const updated = await loadExternalBenchmarks(20);
+    renderBenchmarks(updated);
+    document.getElementById("bfSource").value = "";
+    document.getElementById("bfBand").value = "";
+    document.getElementById("bfNotes").value = "";
+    showToast("✅ 客观标尺已入库保存！");
+  };
 
   const dateSet = new Set(dayMap.keys());
   const streak = currentStreak(dateSet, today);
@@ -240,10 +435,10 @@ async function init() {
   const focus = getTodayFocusStats();
 
   document.getElementById("kpiGrid").innerHTML = [
-    [streak, "当前连续（天）", `最长 ${best} 天 · 累计 ${dateSet.size} 天`],
-    [speaks.length + writes.length, "实战输出（次）", `口语 ${speaks.length} · 微写作 ${writes.length}`],
-    [passedRead, "阅读通过篇数", `精听 ${drills.length} 次 · EP ${epDone.length} 章`],
-    [`${focus.focusRate}%`, "今日专注率", `到期错词 ${dueCnt} / ${deck.length}`]
+    [`${weekDays.filter((x) => x.coreHit).length} / 7`, "本周核心达标", `连续 ${streak} 天 · 累计 ${dateSet.size} 天`],
+    [`${a2Done} / 12`, "外教 A2 听力", `蓝皮书 +${murphyDone} · EP ${epDone.length} 章`],
+    [speaks.length + diaries.length + writes.length, "真实实战输出", `微日记 ${diaries.length} · 口语 ${speaks.length}`],
+    [avgErrDensity != null ? `${avgErrDensity}/百词` : `${focus.focusRate}%`, avgErrDensity != null ? "近7天语法错密" : "今日专注率", `到期错词 ${dueCnt} / ${deck.length}`]
   ]
     .map(
       ([n, l, s]) => `<div class="kpi-card"><div class="kpi-num tabular">${esc(n)}</div><div class="kpi-lbl">${esc(l)}</div><div class="kpi-sub">${esc(s)}</div></div>`

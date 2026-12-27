@@ -131,6 +131,7 @@
 <script type="module">
 import { esc, shanghaiToday } from "../shared/config.js";
 import { loadReviewDeck, saveSrsCard, scheduleNext, addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
+import { pushToEudic, EUDIC_CORE_BOOK_NAME } from "../shared/v4.js";
 import { mountShell, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect } from "../shared/coach.js";
 
@@ -287,8 +288,9 @@ async function renderCard() {
         <div>${highlightInSentence(card.context_en, card.term)}</div>
         <button type="button" class="btn sm secondary" id="btnSpeakSent" style="margin-top:8px">🔊 朗读原句</button>
       </div>` : ""}
-      <div style="margin-top:8px;font-size:.82rem">
+      <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.82rem">
         <a href="eudic://dict/${encodeURIComponent(card.term)}">在欧路词典打开 →</a>
+        <button type="button" class="btn sm ghost" id="btnCardPushEudic" style="min-height:28px;padding:2px 9px;font-size:.76rem">↗ 推送到欧路核心本</button>
       </div>
     </div>
     <div>
@@ -303,6 +305,20 @@ async function renderCard() {
   document.getElementById("btnSpeakWord").onclick = () => speakNatural(card.term, { rate: 0.94, mode: "fast" });
   const sentBtn = document.getElementById("btnSpeakSent");
   if (sentBtn) sentBtn.onclick = () => speakNatural(card.context_en, { rate: 0.94, mode: "fast" });
+  const pushCardBtn = document.getElementById("btnCardPushEudic");
+  if (pushCardBtn) {
+    pushCardBtn.onclick = async () => {
+      pushCardBtn.disabled = true;
+      const r = await pushToEudic([card.term]);
+      if (r.ok) {
+        pushCardBtn.textContent = "✅ 已推欧路";
+        showToast(`✅ 「${card.term}」已推送至欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
+      } else {
+        pushCardBtn.disabled = false;
+        showToast(r.message || r.error || "推送失败", 3800);
+      }
+    };
+  }
 
   async function rate(grade) {
     const updated = scheduleNext(card, grade);

@@ -7,27 +7,51 @@
 <title>听力训练中心 · AI Learn</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
-.source-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.source-card {
-  display: block;
-  background: var(--surface);
-  border: 1px solid var(--line);
+.a2-row {
+  border: 1.5px solid var(--line);
   border-radius: 14px;
-  padding: 13px 14px;
-  color: var(--ink);
-  box-shadow: var(--shadow);
+  padding: 12px 13px;
+  margin-bottom: 9px;
+  background: #ffffff;
 }
-.source-card:hover { border-color: #b7e2ce; }
-.source-card b { display: block; font-size: 0.95rem; }
-.source-card span { display: block; margin-top: 3px; font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+.a2-row.done {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+.a2-row.next {
+  border-color: var(--brand);
+  box-shadow: 0 3px 12px rgba(22, 101, 78, 0.08);
+}
+.a2-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.a2-step-chip.on {
+  background: var(--brand-soft);
+  border-color: #34d399;
+  color: var(--brand-ink);
+}
+.acc-input {
+  width: 68px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  text-align: center;
+}
 .hist-row {
   display: flex;
   justify-content: space-between;
@@ -43,57 +67,60 @@
 <body>
 <main class="al-main">
   <div class="al-page-head">
-    <h1>🎧 听力训练中心</h1>
-    <p class="sub">每日精听 · EnglishPod365 · 跟读打分 · 外部梯度听力</p>
+    <h1>🎧 听力主战场（真人录音为主 · AI 补刀为辅）</h1>
+    <p class="sub">废除 1 小时重仪式：每篇走「20m 听辨拆错 → 白天复听 → 60s 复述输出」三段接力</p>
   </div>
 
-  <!-- 并列听力来源（整合 PR #4 导航思路，去除废弃原型页） -->
-  <nav class="source-grid" aria-label="听力来源">
-    <a class="source-card" href="#today-card">
-      <b>🎯 每日精听</b>
-      <span>B1 听写 / A2 跟读，支持 3 分钟智能挖空</span>
-    </a>
-    <a class="source-card" href="englishpod.html">
-      <b>📻 EnglishPod365</b>
-      <span>地道对话精听，自由切章无死锁门控</span>
-    </a>
-    <a class="source-card" href="practice.html?step=shadowing">
-      <b>🎙️ 跟读与 A/B 对比</b>
-      <span>原音 vs 自录一键对比 + 云端转写打分</span>
-    </a>
-    <a class="source-card" href="https://test-english.com/listening/a2/" target="_blank" rel="noopener noreferrer">
-      <b>🌐 test-english A2 ↗</b>
-      <span>外部免费分级听力测验，换换口味</span>
-    </a>
-  </nav>
-
-  <!-- 今日精听大卡 -->
-  <section class="card" id="today-card">
-    <div class="muted">正在加载今日精听…</div>
-  </section>
-
-  <!-- 智能推荐（只推最有价值的 2 条，不制造未做焦虑） -->
-  <section class="card" id="rec-card" style="display:none">
+  <!-- 1. 主力引擎 ①：外教 Andrea A2 听力 12 课通关表 -->
+  <section class="card" id="a2Section">
     <div class="card-head">
-      <h2>✨ 为你推荐</h2>
-      <span class="badge amber">提分优先</span>
+      <div>
+        <span class="badge">🎯 真人主力 ① · Andrea 外教原素材</span>
+        <h2 style="margin-top:5px">外教 A2 听力 12 课通关表（test-english）</h2>
+      </div>
+      <span class="badge ok tabular" id="a2ProgressBadge">0 / 12 课</span>
     </div>
-    <div id="rec-list"></div>
+    <div class="progress-bar" style="margin-bottom:8px"><span id="a2ProgressBar" style="width:0%"></span></div>
+    <p class="muted" style="margin:0 0 12px;font-size:.82rem">
+      <b>通关规则</b>：点原题链接做完题 → 录入正确率 + 勾选「做题 + 看原文重听」→ 点「🎙️ 课前 60s 复述」让 AI 实时纠错（香港回来后每周带 2 课进 Andrea 教室直接聊！）。
+    </p>
+    <div id="a2List"><div class="muted">加载 12 课进度中…</div></div>
   </section>
 
-  <!-- 历史期数（按状态筛选，默认只展 12 期，支持展开更多） -->
+  <!-- 2. 主力引擎 ②：EnglishPod365 20 分钟原子精听 -->
   <section class="card">
     <div class="card-head">
-      <h2>📚 往期精听库</h2>
-      <span class="muted tabular" id="histCount"></span>
+      <div>
+        <span class="badge blue">📻 真人主力 ② · 北美高速真实对话</span>
+        <h2 style="margin-top:5px">EnglishPod365 · 20 分钟原子精听</h2>
+      </div>
+      <a class="btn sm" href="englishpod.html">去练 EP →</a>
     </div>
-    <div class="btn-row" style="margin-bottom:10px" id="histFilters">
-      <button type="button" class="btn sm" data-f="recent">最近 12 期</button>
-      <button type="button" class="btn sm secondary" data-f="done">已完成</button>
-      <button type="button" class="btn sm secondary" data-f="todo">未练</button>
-      <button type="button" class="btn sm secondary" data-f="all">全部</button>
-    </div>
-    <div id="history-list"><div class="muted">加载中…</div></div>
+    <p class="muted" style="margin:0;font-size:.85rem;line-height:1.6">
+      你此前已实打实啃过 EP0001–EP0012。现在<b>彻底废除 1 小时 8 步仪式</b>：每次只需 20 分钟——盲听 1 遍 → 精听核心 4–5 句标出 B 类“认识但听不出”词 → 跟读 3 句即通关，剩下靠白天通勤循环复听！
+    </p>
+  </section>
+
+  <!-- 3. 辅助引擎 ③：5 分钟错词/语法靶向听写补刀 -->
+  <section class="card" id="today-card">
+    <div class="muted">正在加载今日 5 分钟靶向听写补刀…</div>
+  </section>
+
+  <!-- 往期靶向听写库（默认折叠防干扰） -->
+  <section class="card soft" style="padding:14px 16px">
+    <details>
+      <summary style="cursor:pointer;font-weight:700;font-size:.92rem;list-style:none;display:flex;justify-content:space-between;align-items:center">
+        <span>📚 往期靶向听写归档库</span>
+        <span class="muted tabular" id="histCount">加载中…</span>
+      </summary>
+      <div class="btn-row" style="margin:10px 0" id="histFilters">
+        <button type="button" class="btn sm" data-f="recent">最近 12 期</button>
+        <button type="button" class="btn sm secondary" data-f="done">已完成</button>
+        <button type="button" class="btn sm secondary" data-f="todo">未练</button>
+        <button type="button" class="btn sm secondary" data-f="all">全部</button>
+      </div>
+      <div id="history-list"><div class="muted">加载中…</div></div>
+    </details>
   </section>
 </main>
 

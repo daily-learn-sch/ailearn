@@ -77,8 +77,8 @@
 <body>
 <main class="al-main">
   <div class="al-page-head">
-    <h1>📻 EnglishPod365 对话精听</h1>
-    <p class="sub">地道日常对话 · 已解除强制死锁门控，可自由切章、按需跳步精听与标错词</p>
+    <h1>📻 EnglishPod365 · 20 分钟原子精听</h1>
+    <p class="sub">废除 1 小时 8 步重仪式：盲听 1 遍 → 听写核心 4–5 句标 B 类连读词 → 复听跟读即通关，B 类词自动推欧路核心本</p>
   </div>
 
   <!-- 章节选择 -->
@@ -427,8 +427,12 @@ document.getElementById("btnFinishEp").onclick = async () => {
     seconds: 600,
     score: avg
   });
+  const bWords = [...errorBuckets.B, ...errorBuckets.A].filter(Boolean).slice(0, 15);
+  if (bWords.length) {
+    import("../shared/v4.js").then(({ pushToEudic }) => pushToEudic(bWords)).catch(() => {});
+  }
   completions.add(chapter.id);
-  showToast(`🎉 EnglishPod ${chapter.id} 打卡完成！`);
+  showToast(`🎉 EnglishPod ${chapter.id} 20 分钟原子精听通关${bWords.length ? `（已同步 ${bWords.length} 个 B 类词）` : ""}！`);
   btn.textContent = "✅ 本章已打卡";
   updateDoneBanner();
 };
