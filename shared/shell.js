@@ -1,4 +1,4 @@
-// 统一站点外壳 v4.1：桌面单层顶栏 / 手机顶底零重复、显式专注舱胶囊、优雅体检卡片、PWA 下拉刷新、行为轨迹自动记点
+// 统一站点外壳 v4.1.3：真正单层导航（电脑单顶栏 / 手机单底栏 + 原生更多抽屉）、显式专注舱胶囊、优雅体检卡片、PWA 下拉刷新、行为轨迹自动记点
 import { SITE_VERSION, resolveRoot, esc, getApiBase } from "./config.js";
 import { isSignedIn, getUserEmail, getAccessToken, signInWithPassword, signOut, onAuthChange } from "./auth.js";
 import { flushOfflineRecs } from "./audio-guard.js";
@@ -365,13 +365,21 @@ function mountPullToRefresh() {
 }
 
 export function mountShell({ active = "today", subtitle = "" } = {}) {
-  const mobileBottomItems = [
+  const mobilePrimaryItems = [
     { key: "today", icon: "🎯", label: "今日", href: resolveRoot("") },
     { key: "listening", icon: "🎧", label: "听力", href: resolveRoot("listening/index.html") },
     { key: "diary", icon: "📝", label: "日记", href: resolveRoot("diary/index.html") },
-    { key: "speaking", icon: "🎙️", label: "口语", href: resolveRoot("speaking/index.html") },
-    { key: "reading", icon: "📖", label: "阅读", href: resolveRoot("reading/reading.html") }
+    { key: "speaking", icon: "🎙️", label: "口语", href: resolveRoot("speaking/index.html") }
   ];
+
+  const mobileMoreItems = [
+    { key: "reading", icon: "📖", label: "精读解剖", short: "阅读", desc: "长难句染色 · 雅思同义替换", href: resolveRoot("reading/reading.html") },
+    { key: "grammar", icon: "📘", label: "蓝皮书语法", short: "语法", desc: "U1–43 旧债 · U44–120 推进", href: resolveRoot("grammar/index.html") },
+    { key: "review", icon: "🧠", label: "错词清仓", short: "错词", desc: "跨模块 SRS 听音复习", href: resolveRoot("review/index.html") },
+    { key: "stats", icon: "📊", label: "铁面战报", short: "战报", desc: "周执行矩阵 · AI 铁面周报", href: resolveRoot("english/index.html") }
+  ];
+
+  const activeMoreItem = mobileMoreItems.find((it) => it.key === active) || null;
 
   const desktopAllItems = [
     { key: "today", label: "今日", href: resolveRoot("") },
@@ -390,7 +398,7 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
     <div class="al-topbar-inner">
       <a class="al-brand" href="${resolveRoot("")}" title="返回今日铁面主控台">
         <span class="al-brand-dot">✦</span>
-        <span>XHX Learn${subtitle ? `<span class="al-brand-sub"> · ${esc(subtitle)}</span>` : ""}</span>
+        <span class="al-brand-text">XHX Learn${subtitle ? `<span class="al-brand-sub"> · ${esc(subtitle)}</span>` : ""}</span>
       </a>
       <nav class="al-desktop-nav" aria-label="桌面主导航">
         ${desktopAllItems
@@ -398,10 +406,7 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
           .join("")}
       </nav>
       <div class="al-top-right">
-        <a class="al-top-link al-mobile-only-nav${active === "grammar" ? " active" : ""}" href="${resolveRoot("grammar/index.html")}">语法</a>
-        <a class="al-top-link al-mobile-only-nav${active === "review" ? " active" : ""}" href="${resolveRoot("review/index.html")}">错词</a>
-        <a class="al-top-link al-mobile-only-nav${active === "stats" ? " active" : ""}" href="${resolveRoot("english/index.html")}">战报</a>
-        <button class="al-focus-pill" id="alFocusTrigger" type="button" title="一键开启反分心专注舱">🎯<span class="al-brand-sub"> 专注</span></button>
+        <button class="al-focus-pill" id="alFocusTrigger" type="button" title="一键开启反分心专注舱">🎯<span class="al-focus-txt">专注</span></button>
         <button class="al-auth-pill" id="alAuthPill" type="button">🔒 登录</button>
       </div>
     </div>`;
@@ -412,7 +417,7 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   bottom.setAttribute("aria-label", "移动端主导航");
   bottom.innerHTML = `
     <div class="al-bottom-nav-inner">
-      ${mobileBottomItems
+      ${mobilePrimaryItems
         .map(
           (it) => `<a class="al-tab${active === it.key ? " active" : ""}" href="${it.href}">
             <span class="ico" aria-hidden="true">${it.icon}</span>
@@ -420,13 +425,60 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
           </a>`
         )
         .join("")}
+      <button type="button" class="al-tab${activeMoreItem ? " active" : ""}" id="alMoreTab" aria-expanded="false" aria-controls="alMoreSheet">
+        <span class="ico" aria-hidden="true">${activeMoreItem ? activeMoreItem.icon : "📚"}</span>
+        <span>${activeMoreItem ? `${activeMoreItem.short}▾` : "更多"}</span>
+      </button>
     </div>`;
   document.body.appendChild(bottom);
 
+  function closeMoreSheet() {
+    const bd = document.getElementById("alMoreBackdrop");
+    if (bd) bd.remove();
+    const tab = document.getElementById("alMoreTab");
+    if (tab) tab.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleMoreSheet() {
+    if (document.getElementById("alMoreBackdrop")) {
+      closeMoreSheet();
+      return;
+    }
+    const bd = document.createElement("div");
+    bd.id = "alMoreBackdrop";
+    bd.className = "al-more-backdrop";
+    bd.innerHTML = `
+      <div class="al-more-sheet" id="alMoreSheet" role="dialog" aria-label="专项工具与战报">
+        <div class="al-more-head">
+          <span>📚 专项训练与铁面战报</span>
+          <button type="button" class="btn sm secondary" id="alMoreClose">关闭</button>
+        </div>
+        <div class="al-more-grid">
+          ${mobileMoreItems
+            .map(
+              (it) => `<a class="al-more-card${active === it.key ? " active" : ""}" href="${it.href}">
+                <span class="ico" aria-hidden="true">${it.icon}</span>
+                <div>
+                  <b>${it.label}</b>
+                  <span>${it.desc}</span>
+                </div>
+              </a>`
+            )
+            .join("")}
+        </div>
+      </div>`;
+    document.body.appendChild(bd);
+    document.getElementById("alMoreTab")?.setAttribute("aria-expanded", "true");
+    bd.querySelector("#alMoreClose").onclick = closeMoreSheet;
+    bd.onclick = (e) => { if (e.target === bd) closeMoreSheet(); };
+  }
+
+  document.getElementById("alMoreTab").onclick = toggleMoreSheet;
+
   renderAuthPill();
   onAuthChange(renderAuthPill);
-  document.getElementById("alAuthPill").onclick = () => openAuthModal();
-  document.getElementById("alFocusTrigger").onclick = () => openFocusModal();
+  document.getElementById("alAuthPill").onclick = () => { closeMoreSheet(); openAuthModal(); };
+  document.getElementById("alFocusTrigger").onclick = () => { closeMoreSheet(); openFocusModal(); };
 
   let prompted = false;
   window.addEventListener("ailearn:auth-required", () => {

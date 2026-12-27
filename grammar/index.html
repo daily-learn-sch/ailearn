@@ -129,7 +129,7 @@ import { recordDailyCheckin } from "../shared/srs.js";
 import { mountShell, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect } from "../shared/coach.js";
 
-mountShell({ active: "grammar", subtitle: "蓝皮书语法" });
+mountShell({ active: "grammar", subtitle: "语法" });
 mountEngineSelect(document.getElementById("grammarEngineSlot"), {
   compact: true,
   onChange: () => showToast("已切换语法出题 AI 引擎")

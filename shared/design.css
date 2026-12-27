@@ -31,6 +31,7 @@
 html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 body {
   margin: 0;
@@ -38,10 +39,11 @@ body {
   color: var(--ink);
   font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 20px);
+  overflow-x: clip;
 }
 a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: none; }
-button, input, textarea, select { font: inherit; }
+button, input, textarea, select { font: inherit; max-width: 100%; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .hidden { display: none !important; }
 .tabular { font-variant-numeric: tabular-nums; }
@@ -92,11 +94,10 @@ button, input, textarea, select { font: inherit; }
   border-color: #16654e;
   color: #fff;
 }
-/* 电脑端 (>= 768px)：单层顶栏全览，彻底隐藏底栏，告别上下两层混乱！ */
+/* 电脑端 (>= 768px)：单层顶栏全览，彻底隐藏底栏与更多抽屉；手机端 (< 768px)：顶栏零导航，底栏唯一单层！ */
 @media (min-width: 768px) {
   body { padding-bottom: 24px; }
-  .al-bottom-nav { display: none !important; }
-  .al-mobile-only-nav { display: none !important; }
+  .al-bottom-nav, .al-more-backdrop { display: none !important; }
   .al-toast { bottom: 24px; }
   #lookup, #sentModal { bottom: 20px; }
 }
@@ -139,14 +140,17 @@ button, input, textarea, select { font: inherit; }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   min-height: 38px;
-  padding: 6px 8px;
+  padding: 6px 6px;
   border-radius: 10px;
   font-size: 0.82rem;
   font-weight: 650;
   color: var(--ink-2);
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .sub-nav-link.active {
   background: var(--surface);
@@ -209,7 +213,7 @@ button, input, textarea, select { font: inherit; }
 .goal-node b { display: block; font-size: 0.96rem; margin-bottom: 1px; }
 @media (max-width: 560px) {
   .goal-track { grid-template-columns: repeat(2, 1fr); }
-  .sub-nav-link { font-size: 0.76rem; padding: 6px 4px; }
+  .sub-nav-link { font-size: 0.74rem; padding: 6px 3px; }
 }
 .al-brand {
   display: flex;
@@ -579,18 +583,18 @@ textarea.input:focus, input.input:focus, select.input:focus {
   pointer-events: none;
 }
 
-/* 底部导航栏（iPhone 原生感） */
+/* 底部导航栏（iPhone 原生感 · 手机唯一主导航） */
 .al-bottom-nav {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 45;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
 }
 .al-bottom-nav-inner {
   max-width: 780px;
@@ -609,6 +613,11 @@ textarea.input:focus, input.input:focus, select.input:focus {
   font-size: 0.72rem;
   font-weight: 600;
   position: relative;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .al-tab .ico { font-size: 1.2rem; line-height: 1; }
 .al-tab.active { color: var(--brand); }
@@ -620,6 +629,73 @@ textarea.input:focus, input.input:focus, select.input:focus {
   height: 3px;
   border-radius: 0 0 3px 3px;
   background: var(--brand);
+}
+
+/* 移动端「更多」原生底部抽屉 */
+.al-more-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  background: rgba(15, 23, 20, 0.36);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px calc(var(--nav-h) + max(6px, env(safe-area-inset-bottom, 0px)) + 10px);
+}
+.al-more-sheet {
+  width: min(100%, 460px);
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--line);
+}
+.al-more-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  font-weight: 750;
+  color: var(--ink);
+}
+.al-more-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+.al-more-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 11px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1.5px solid transparent;
+  color: var(--ink);
+}
+.al-more-card.active {
+  background: var(--brand-soft);
+  border-color: #34d399;
+}
+.al-more-card .ico {
+  font-size: 1.35rem;
+  line-height: 1.1;
+  flex: none;
+}
+.al-more-card b {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.al-more-card span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.35;
 }
 
 /* 弹层与 Toast */
@@ -921,16 +997,19 @@ body.al-focus-mode .al-bottom-nav:hover {
 }
 .v4-seg-btn {
   min-height: 38px;
-  padding: 6px 8px;
+  padding: 6px 6px;
   border-radius: 10px;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.79rem;
   font-weight: 650;
   cursor: pointer;
   transition: all 0.16s ease;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .v4-seg-btn.active {
   background: #ffffff;
@@ -1125,11 +1204,11 @@ body.al-focus-mode .al-bottom-nav:hover {
 }
 
 @media (max-width: 560px) {
-  .al-topbar-inner { padding: 9px 12px; gap: 6px; }
-  .al-brand-sub { display: none; }
-  .al-top-right { gap: 4px; }
-  .al-top-link { padding: 4px 7px; font-size: 0.8rem; }
-  .al-auth-pill { padding: 4px 9px; font-size: 0.76rem; }
+  .al-topbar-inner { padding: 9px 12px; gap: 8px; }
+  .al-top-right { gap: 6px; }
+  .al-focus-pill { padding: 5px 9px; font-size: 0.76rem; }
+  .al-auth-pill { padding: 5px 10px; font-size: 0.76rem; }
+  .v4-seg-btn { font-size: 0.73rem; padding: 6px 3px; }
   .portable-bar { flex-wrap: wrap; }
   .portable-bar > div:first-child { flex: 1 1 100%; }
   .portable-bar #portableTitle { white-space: normal !important; }
@@ -1145,4 +1224,8 @@ body.al-focus-mode .al-bottom-nav:hover {
   .pass-bar { grid-template-columns: 1fr; gap: 6px; }
   .v4-dual-ledger { grid-template-columns: 1fr; }
   .al-top-link.hide-xs { display: none; }
+}
+@media (max-width: 374px) {
+  .al-brand-sub { display: none; }
+  .al-focus-txt { display: none; }
 }

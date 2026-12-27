@@ -333,7 +333,7 @@ import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from 
 import { loadIeltsAttempts, saveIeltsAttempt } from "../shared/sync.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
-mountShell({ active: "today", subtitle: "雅思冲刺" });
+mountShell({ active: "today", subtitle: "雅思" });
 mountEngineSelect(document.getElementById("ieltsEngineSlot"), {
   compact: true,
   onChange: () => showToast("已切换雅思冲刺 AI 引擎")
