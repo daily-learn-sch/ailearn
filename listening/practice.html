@@ -328,28 +328,35 @@ document.querySelectorAll("#stepper .step-pill").forEach((b) => {
 });
 
 // ---------- 智能挖空生成器（优先挖过去式 -ed / 短语动词 / 介词 / 冠词；严谨英语词形还原，绝不生造 looke/spott 类伪词） ----------
+function add3rdS(base) {
+  if (/(ch|sh|x|z|s|o)$/.test(base)) return base + "es";
+  if (/[^aeiou]y$/.test(base)) return base.slice(0, -1) + "ies";
+  return base + "s";
+}
+
 function morphFromPastEd(w) {
-  if (!w.endsWith("ed") || w.length <= 4) return [];
+  if (!w.endsWith("ed") || w.length < 4) return [];
+  if (w === "used") return ["use", "using", "uses"];
   // 1) -ied -> -y (studied -> study, tried -> try, copied -> copy)
   if (w.endsWith("ied")) {
     const base = w.slice(0, -3) + "y";
-    return [base, base + "ing", w.slice(0, -3) + "ies"];
+    return [base, base + "ing", add3rdS(base)];
   }
   const stem2 = w.slice(0, -2);
   // 2) 双写辅音过去式 (spotted -> spot, stopped -> stop, dropped -> drop, planned -> plan, logged -> log)
   if (stem2.length >= 4 && /([bcdfgklmnprtvz])\1$/.test(stem2) && !/(ll|ss|ff|zz)$/.test(stem2)) {
     const base = stem2.slice(0, -1);
-    return [base, stem2 + "ing", base + "s"];
+    return [base, stem2 + "ing", add3rdS(base)];
   }
-  // 3) 常见去 e 加 -d 动词 (decided -> decide, shared -> share, updated -> update, moved -> move, used -> use, noticed -> notice)
-  const silentEPatterns = /(at|id|iv|ov|ar|as|iz|ag|ac|ap|am|av|ur|us|ot|ut|ic|rg|nc|rc|dg|lv|rv|pr|tr|cr|bl|pl|tl|gl|kl|zl|sl|fl|cl|dl|wl|ul|ol|al|el|il|nl|rl)ed$/;
-  const keepRegular = /(looked|worked|checked|picked|walked|talked|asked|helped|passed|missed|fixed|mixed|watched|matched|finished|pushed|washed|reached|searched|launched|started|waited|wanted|needed|handed|ended|landed|opened|happened|listened|returned|learned|cleaned|planned|called|filled|pulled|killed|rolled|spelled|stayed|played|delayed|enjoyed|followed|showed|allowed|borrowed)$/;
+  // 3) 常见去 e 加 -d 动词 (decided -> decide, shared -> share, changed -> change, moved -> move, noticed -> notice)
+  const silentEPatterns = /(at|id|iv|ov|ar|as|iz|ag|ac|ap|am|av|ur|us|ot|ut|ic|ng|rg|nc|rc|dg|lv|rv|pr|tr|cr|bl|pl|tl|gl|kl|zl|sl|fl|cl|dl|wl|ul|ol|al|el|il|nl|rl)ed$/;
+  const keepRegular = /(looked|worked|checked|picked|walked|talked|asked|helped|passed|missed|fixed|mixed|watched|matched|finished|pushed|washed|reached|searched|launched|started|waited|wanted|needed|handed|ended|landed|opened|happened|listened|returned|learned|cleaned|planned|called|filled|pulled|killed|rolled|spelled|stayed|played|delayed|enjoyed|followed|showed|allowed|borrowed|belonged|longed|banged|hanged)$/;
   if (!keepRegular.test(w) && silentEPatterns.test(w)) {
     const baseE = w.slice(0, -1);
-    return [baseE, stem2 + "ing", baseE + "s"];
+    return [baseE, stem2 + "ing", add3rdS(baseE)];
   }
-  // 4) 标准规则动词 (looked -> look / looking / looks)
-  return [stem2, stem2 + "ing", stem2 + "s"];
+  // 4) 标准规则动词 (looked -> look / looking / looks; fixed -> fix / fixing / fixes)
+  return [stem2, stem2 + "ing", add3rdS(stem2)];
 }
 
 function morphFromPluralOr3rdS(w) {
@@ -371,7 +378,7 @@ const DISTRACTORS_POOL = {
       ran: ["run", "running", "runs"], spoke: ["speak", "speaking", "spoken"], broke: ["break", "breaking", "broken"]
     };
     if (map[w]) return map[w];
-    if (w.endsWith("ed") && w.length > 4) return morphFromPastEd(w);
+    if (w.endsWith("ed") && w.length >= 4) return morphFromPastEd(w);
     return ["was", "were", "did"];
   },
   prep: () => ["in", "on", "at", "up", "down", "by", "for", "into", "out", "to"],
