@@ -11,6 +11,15 @@ function loadActive() {
     const raw = JSON.parse(localStorage.getItem(ACTIVE_FOCUS_KEY) || "null");
     if (!raw || !raw.title) return null;
     if (raw.date !== shanghaiToday()) return null;
+    // 自动清理超时/过期已达 00:00 且滞留超过 3 分钟的僵尸专注舱，绝不长期遮挡或锁定顶栏
+    if (raw.startedAt && Date.now() - raw.startedAt > 4 * 3600 * 1000) {
+      localStorage.removeItem(ACTIVE_FOCUS_KEY);
+      return null;
+    }
+    if ((raw.focusedSec || 0) >= (raw.targetSec || 300) + 120) {
+      localStorage.removeItem(ACTIVE_FOCUS_KEY);
+      return null;
+    }
     return raw;
   } catch {
     return null;
@@ -99,7 +108,7 @@ export async function hydrateFocusFromCloud(date = shanghaiToday()) {
   return cloud;
 }
 
-export function startFocusBlock({ id = "", title = "专注训练", minutes = 15, zen = true } = {}) {
+export function startFocusBlock({ id = "", title = "专注训练", minutes = 15, zen = false } = {}) {
   const targetSec = Math.max(180, Math.round(Number(minutes) * 60));
   const st = {
     id: id || `f_${Date.now()}`,
@@ -157,7 +166,7 @@ export function shrinkToFiveMin() {
     saveActive(st);
     renderBar();
   } else {
-    startFocusBlock({ id: "rescue_5m", title: "🛟 5 分钟极简启动", minutes: 5, zen: true });
+    startFocusBlock({ id: "rescue_5m", title: "🛟 5 分钟极简启动", minutes: 5, zen: false });
     if (!location.pathname.includes("practice.html")) {
       location.href = resolveRoot("listening/practice.html?mode=quick");
     }
@@ -214,7 +223,12 @@ function renderBar(forceRebuild = false) {
   }
 
   document.body.classList.add("al-focus-active");
-  document.body.classList.toggle("al-focus-mode", !!st.zen);
+  const remain = Math.max(0, st.targetSec - (st.focusedSec || 0));
+  if (remain === 0 && st.zen) {
+    st.zen = false;
+    saveActive(st);
+  }
+  document.body.classList.toggle("al-focus-mode", !!st.zen && remain > 0);
 
   if (!barEl) {
     barEl = document.createElement("div");
@@ -224,7 +238,6 @@ function renderBar(forceRebuild = false) {
   }
   barEl.classList.remove("hidden");
 
-  const remain = Math.max(0, st.targetSec - (st.focusedSec || 0));
   const total = (st.focusedSec || 0) + (st.awaySec || 0);
   const rate = total > 0 ? Math.round(((st.focusedSec || 0) / total) * 100) : 100;
   const pct = Math.min(100, Math.round(((st.focusedSec || 0) / st.targetSec) * 100));

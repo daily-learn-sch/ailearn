@@ -617,11 +617,14 @@ body.al-focus-active {
 body.al-focus-active .al-topbar {
   top: 72px;
 }
-body.al-focus-mode .al-topbar,
+body.al-focus-mode .al-top-link,
 body.al-focus-mode .al-bottom-nav {
-  opacity: 0.14;
-  pointer-events: none;
+  opacity: 0.48;
   transition: opacity 0.25s ease;
+}
+body.al-focus-mode .al-top-link:hover,
+body.al-focus-mode .al-bottom-nav:hover {
+  opacity: 1;
 }
 .al-focus-bar {
   position: fixed;
