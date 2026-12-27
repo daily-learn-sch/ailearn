@@ -180,7 +180,10 @@ const MURPHY_TOP_9_RULES = [
   "6. It's ... since + 一般过去时；for + 时间段",
   "7. 过去分词不熟（forgotten, known, worn, woken, stolen, chosen）",
   "8. 虚拟语气与 wish（if + 过去时 / had done，wish 往后退一个时态）",
-  "9. 基本书写纪律（句首大写、冠词 a/an/the 遗漏、完整主谓结构）"
+  "9. 基本书写纪律（句首大写、冠词 a/an/the 遗漏、完整主谓结构）",
+  "10. 【Andrea 外教 6 课高频纠错】严禁 be + 动词原形（如 I'm feel / I am work，必须用 I feel / We get along well）",
+  "11. 【Andrea 外教 6 课高频纠错】讲日常习惯用一般现在时、过去习惯用 used to，严禁乱用 will（I work 13 hours every day，不是 I will work）",
+  "12. 【Andrea 外教 6 课高频纠错】高频易混词对与 -ed/-ing 形容词（stay at vs live at a hotel、rent vs lease、tired vs tiring: Work is tiring、every other week、There's one not far from here）"
 ].join("\n");
 
 // 植入小海兄《学习路线校验机制》信号闸门，杜绝焦虑制造假信号

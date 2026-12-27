@@ -1,4 +1,4 @@
-const CACHE_NAME = "ailearn-v20261227-43";
+const CACHE_NAME = "ailearn-v20261227-44";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",
