@@ -1336,7 +1336,7 @@ Return STRICT valid JSON only (no markdown fence):
 Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences, 8-12 items in vocab.`;
 
     const drillOut = await callLlm(env, {
-      tier: "deep",
+      tier: "fast",
       preferredProvider,
       system: "You are a precise IELTS 7.0 listening coach. Output ONLY strict valid JSON matching the requested schema.",
       user: drillPrompt,
@@ -1487,7 +1487,7 @@ Return STRICT valid JSON only (no markdown fence):
 Requirements: 3-4 sections, 20-28 vocab entries (at least 7 multi-word phrases with pos="词组" appearing verbatim in sections), and exactly 4 quiz questions (answer is 0-3).`;
 
       const readOut = await callLlm(env, {
-        tier: "deep",
+        tier: "fast",
         preferredProvider,
         system: "You are a precise IELTS & engineering English reading coach. Output ONLY strict valid JSON.",
         user: readPrompt,
@@ -1582,23 +1582,30 @@ async function handleOpsSelfCheck(req, env) {
     checks.supabaseAdmin = { ok: false, error: e.message || String(e) };
   }
 
-  // 3) GitHub PAT 真实写权限检查（不仅是可读，校验 permissions.push === true）
+  // 3) GitHub PAT 真实写权限探测（Fine-grained PAT 的 GET /repos permissions.push 仅反映用户角色，需探测无副作用的 git/blobs 写权限）
   if (!env.GITHUB_PAT) {
     checks.githubBackup = { ok: false, canPush: false, note: "未配置 GITHUB_PAT（不影响 R2 主发布）" };
   } else {
     try {
-      const repoInfo = await ghApi(env, `/repos/${repo}`);
-      const canPush = !!repoInfo?.permissions?.push;
+      const probe = await ghApi(env, `/repos/${repo}/git/blobs`, {
+        method: "POST",
+        body: { content: "ailearn-health-probe\n", encoding: "utf-8" }
+      });
+      const canPush = !!probe?.sha;
       checks.githubBackup = {
         ok: canPush,
         canPush,
         repo,
-        note: canPush
-          ? "GitHub PAT 具备 Contents 写权限，双写归档正常"
-          : "⚠️ 当前 GITHUB_PAT 仅有只读权限（permissions.push=false），请确认 Fine-grained PAT 的 Resource owner 为 daily-learn-sch 且 Contents 设为 Read and write（主站已由 R2 接管，不影响每日更新）"
+        note: "GitHub PAT 实测具备 Contents: Read and write 真实写权限，双写归档正常"
       };
     } catch (e) {
-      checks.githubBackup = { ok: false, canPush: false, error: e.message || String(e) };
+      checks.githubBackup = {
+        ok: false,
+        canPush: false,
+        repo,
+        error: e.message || String(e),
+        note: "⚠️ 当前 GITHUB_PAT 缺少 Contents: Read and write 写权限（主站已由 R2 接管，不影响每天自动更新；如需恢复 Git 归档，请检查 Fine-grained PAT 的 Resource owner=daily-learn-sch 与 Contents=Read and write）"
+      };
     }
   }
 
