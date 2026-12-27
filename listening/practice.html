@@ -96,6 +96,7 @@
       </div>
     </div>
     <div id="doneBanner" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--ok-soft);color:#15803d;font-size:.86rem"></div>
+    <div id="staleDrillBanner" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:var(--amber-ink);font-size:.84rem;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"></div>
   </div>
 
   <!-- 三步切换器（随时自由跳转，不再死锁） -->
@@ -235,6 +236,7 @@ import {
 } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect } from "../shared/coach.js";
+import { loadDrillsCatalog, loadDrillDetail } from "../shared/drills.js";
 import { populateMicSelect, openGuardedMicStream, startMicLevelMonitor } from "../shared/mic.js";
 import { fetchCloudStudyState, pushCloudStudyState, mergeExtraDrills } from "../shared/sync.js";
 
@@ -1347,16 +1349,39 @@ async function init() {
 
   try {
     populateMicSelect(document.getElementById("shadowMicSelect"));
-    const [idx, cloudState] = await Promise.all([
-      fetch("data/index.json").then((r) => r.json()),
-      fetchCloudStudyState().catch(() => null)
-    ]);
+    const cloudState = await fetchCloudStudyState().catch(() => null);
     let extras = loadExtraDrills();
     if (cloudState && Array.isArray(cloudState.extra_drills) && cloudState.extra_drills.length) {
       extras = mergeExtraDrills(extras, cloudState.extra_drills);
       try { localStorage.setItem(EXTRA_DRILLS_KEY, JSON.stringify(extras)); } catch {}
     }
-    drills = [...(idx.drills || []), ...extras].sort((a, b) => a.date.localeCompare(b.date));
+    const mergedDesc = await loadDrillsCatalog({ extraDrills: extras });
+    drills = mergedDesc.slice().reverse(); // 升序排列，末尾为最新期
+    const todayStr = shanghaiToday();
+    const latestRegular = mergedDesc.find((d) => !d.is_extra);
+    if (!latestRegular || latestRegular.date < todayStr) {
+      const sb = document.getElementById("staleDrillBanner");
+      if (sb) {
+        sb.classList.remove("hidden");
+        sb.innerHTML = `<span>⚠️ 今日（${esc(todayStr)}）每日精听暂未同步（当前最新：${esc(latestRegular?.date || "无")}）</span>
+          <button type="button" class="btn sm amber" id="btnHealTodayDrill">🔄 一键补齐今日精听 + 阅读</button>`;
+        sb.querySelector("#btnHealTodayDrill").onclick = async (e) => {
+          const b = e.currentTarget;
+          b.disabled = true;
+          b.textContent = "补生成中（约 25–50s）…";
+          try {
+            await callCoachApi("/api/test-morning", {}, { timeoutMs: 110000 });
+            showToast(`✅ 今日 ${todayStr} 精听与阅读已补齐！`);
+            location.search = `?date=${encodeURIComponent(todayStr)}`;
+          } catch (err) {
+            showToast(err.message || "补生成失败，请先登录");
+            b.disabled = false;
+            b.textContent = "🔄 一键补齐今日精听 + 阅读";
+          }
+        };
+      }
+    }
+
     const want = params.get("date");
     const target = (want && drills.find((d) => d.date === want)) || drills[drills.length - 1];
     const sel = document.getElementById("dateSelect");
@@ -1369,7 +1394,7 @@ async function init() {
       location.search = `?date=${encodeURIComponent(sel.value)}`;
     };
 
-    drill = target.is_extra ? target : await fetch(target.data).then((r) => r.json());
+    drill = await loadDrillDetail(target);
     document.getElementById("drillLevelBadge").textContent = `${drill.date} · 听写 ${drill.level || "B1"} · 跟读 ${drill.shadow_level || "A2"}`;
     document.getElementById("drillTitle").textContent = drill.topic_cn || drill.topic;
     document.getElementById("drillSub").textContent = `${drill.topic} · ${drill.sentences.length} 句关键精听`;

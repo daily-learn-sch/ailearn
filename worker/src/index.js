@@ -148,6 +148,138 @@ async function sbAdminUpsert(env, table, body, onConflict = "") {
   return { ok: resp.ok, status: resp.status, text: resp.ok ? "" : await resp.text().catch(() => "") };
 }
 
+// ---------- R2 JSON 读写与统一 Cron 守护 / 失败告警层（v3.8 零单点故障） ----------
+const R2_DRILLS_INDEX_KEY = "drills/index.json";
+const R2_CRON_STATUS_KEY = "ops/cron-status.json";
+
+async function r2GetJson(env, key, fallback = null) {
+  if (!env.AUDIO_BUCKET) return fallback;
+  try {
+    const obj = await env.AUDIO_BUCKET.get(key);
+    if (!obj) return fallback;
+    return await obj.json();
+  } catch {
+    return fallback;
+  }
+}
+
+async function r2PutJson(env, key, data, cacheControl = "public, max-age=60") {
+  if (!env.AUDIO_BUCKET) throw new Error("AUDIO_BUCKET not bound");
+  await env.AUDIO_BUCKET.put(key, JSON.stringify(data, null, 2) + "\n", {
+    httpMetadata: {
+      contentType: "application/json; charset=utf-8",
+      cacheControl
+    }
+  });
+}
+
+async function sendOpsAlertEmail(env, { job, summary, detail }) {
+  if (!env.RESEND_API_KEY || !env.REMINDER_TO_EMAIL) return "not_configured";
+  const today = shanghaiToday();
+  const statusDoc = (await r2GetJson(env, R2_CRON_STATUS_KEY, {})) || {};
+  const alertMap = statusDoc.lastAlerts || {};
+  const dedupeKey = `${job}:${today}:${String(summary || "").slice(0, 40)}`;
+  if (alertMap[dedupeKey]) return "deduped_today";
+
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;max-width:560px;margin:0 auto;padding:20px;color:#171a18">
+      <div style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:10px 12px;border-radius:10px;font-weight:700;margin-bottom:14px">
+        🚨 AI Learn 定时流水线运维告警（${today}）
+      </div>
+      <p style="margin:0 0 8px"><b>任务名称：</b>${job}</p>
+      <p style="margin:0 0 8px"><b>异常摘要：</b>${summary}</p>
+      <pre style="background:#f5f6f2;border:1px solid #e4e7df;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-word;font-size:12px">${String(detail || "").slice(0, 1200)}</pre>
+      <p style="color:#6f7872;font-size:12px;margin-top:14px">
+        提示：你可以登录 <a href="${env.SITE_URL}">${env.SITE_URL}</a> → 点击右上角账号弹窗 → 点击「🩺 一键系统体检」或「⚡ 手动触发今日自适应出题」排查恢复。
+      </p>
+    </div>`;
+  try {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: env.REMINDER_FROM || "AI Learn Coach <coach@xiaohaixiong.com>",
+        to: [env.REMINDER_TO_EMAIL],
+        subject: `🚨 [AI Learn 告警] ${job} 异常 (${today})`,
+        html
+      })
+    });
+    if (r.ok) {
+      alertMap[dedupeKey] = new Date().toISOString();
+      // 仅保留最近 20 条去重键
+      const ks = Object.keys(alertMap).slice(-20);
+      const trimmed = {};
+      for (const k of ks) trimmed[k] = alertMap[k];
+      statusDoc.lastAlerts = trimmed;
+      await r2PutJson(env, R2_CRON_STATUS_KEY, statusDoc, "private, no-cache").catch(() => {});
+      return "sent";
+    }
+    return `error_${r.status}`;
+  } catch (e) {
+    return `error:${e.message || e}`;
+  }
+}
+
+async function recordCronStatus(env, jobName, entry) {
+  try {
+    const cur = (await r2GetJson(env, R2_CRON_STATUS_KEY, {})) || {};
+    cur.jobs = cur.jobs || {};
+    cur.jobs[jobName] = entry;
+    const hist = Array.isArray(cur.history) ? cur.history : [];
+    hist.unshift({ job: jobName, ...entry });
+    cur.history = hist.slice(0, 20);
+    cur.updatedAt = new Date().toISOString();
+    await r2PutJson(env, R2_CRON_STATUS_KEY, cur, "private, no-cache");
+  } catch {}
+}
+
+async function runGuardedCron(env, jobName, fn) {
+  const t0 = Date.now();
+  const today = shanghaiToday();
+  try {
+    const res = await fn();
+    const warnings = Array.isArray(res?.warnings) ? res.warnings : [];
+    const ok = res?.ok !== false;
+    const entry = {
+      today,
+      ranAt: new Date().toISOString(),
+      ok,
+      skipped: !!res?.skipped,
+      reason: res?.reason || (ok ? "ok" : "failed"),
+      warnings,
+      durationMs: Date.now() - t0
+    };
+    await recordCronStatus(env, jobName, entry);
+    if (!ok || warnings.length > 0) {
+      await sendOpsAlertEmail(env, {
+        job: jobName,
+        summary: !ok ? (res?.error || res?.reason || "任务返回失败") : `任务已完成主流程但存在降级警告 (${warnings.length})`,
+        detail: JSON.stringify(res, null, 2)
+      });
+    }
+    return res;
+  } catch (e) {
+    const errMsg = String(e?.message || e);
+    const entry = {
+      today,
+      ranAt: new Date().toISOString(),
+      ok: false,
+      error: errMsg.slice(0, 400),
+      durationMs: Date.now() - t0
+    };
+    await recordCronStatus(env, jobName, entry);
+    await sendOpsAlertEmail(env, {
+      job: jobName,
+      summary: "定时任务抛出未捕获异常",
+      detail: errMsg
+    });
+    return { ok: false, error: errMsg };
+  }
+}
+
 async function recordServerCheckin(env, { activity, seconds = 60, score = null, mode = "quick_3min" }) {
   const today = shanghaiToday();
   try {
@@ -228,7 +360,8 @@ async function collectLearnerProfile(env) {
     checkins,
     grammarRows,
     speakRows,
-    writeRows
+    writeRows,
+    ieltsRows
   ] = await Promise.all([
     sbAdminGet(env, "drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=25"),
     sbAdminGet(env, "sentence_dictations", "select=drill_date,expected,actual,score,mistakes&order=drill_date.desc&limit=80"),
@@ -239,7 +372,8 @@ async function collectLearnerProfile(env) {
     sbAdminGet(env, "daily_checkins", `checkin_date=gte.${d14}&order=checkin_date.desc&limit=20`),
     sbAdminGet(env, "grammar_progress", "select=id,studied_page,reviewed_page,recent_results&limit=5"),
     sbAdminGet(env, "speaking_sessions", "select=speak_date,category,prompt_en,band_est,seconds&order=created_at.desc&limit=15"),
-    sbAdminGet(env, "writing_drills", "select=write_date,target_words,score&order=created_at.desc&limit=15")
+    sbAdminGet(env, "writing_drills", "select=write_date,target_words,score&order=created_at.desc&limit=15"),
+    sbAdminGet(env, "ielts_attempts", "select=attempt_date,module,task_type,band_est&order=created_at.desc&limit=20")
   ]);
 
   const dictScores = drills
@@ -291,10 +425,11 @@ async function collectLearnerProfile(env) {
   const starReadingWords = readMarks.filter((m) => m.kind !== "sentence").slice(0, 8).map((m) => m.text);
   const targetVocab = [...new Set([...epBWords.slice(0, 4), ...topMistakeWords.slice(0, 6), ...srsHardWords.slice(0, 4), ...starReadingWords.slice(0, 4)])].slice(0, 12);
 
-  // 本周实战输出次数（口语 + 微写作）
+  // 本周实战输出次数（口语 + 微写作 + 雅思专项写作/口语）
   const speak7d = speakRows.filter((s) => s.speak_date && s.speak_date >= d7);
   const write7d = writeRows.filter((w) => w.write_date && w.write_date >= d7);
-  const outputCount7d = speak7d.length + write7d.length;
+  const ieltsOut7d = (ieltsRows || []).filter((a) => a.attempt_date && a.attempt_date >= d7 && (a.module === "writing" || a.module === "speaking"));
+  const outputCount7d = speak7d.length + write7d.length + ieltsOut7d.length;
   const avgSpeakBand = speakRows.filter((s) => s.band_est != null).length
     ? Math.round((speakRows.filter((s) => s.band_est != null).slice(0, 6).reduce((a, b) => a + Number(b.band_est), 0) /
         Math.min(6, speakRows.filter((s) => s.band_est != null).length)) * 10) / 10
@@ -307,6 +442,7 @@ async function collectLearnerProfile(env) {
   for (const r of readSess) if (r.read_date && r.read_date >= d14) activeDates14d.add(r.read_date);
   for (const s of speakRows) if (s.speak_date && s.speak_date >= d14) activeDates14d.add(s.speak_date);
   for (const w of writeRows) if (w.write_date && w.write_date >= d14) activeDates14d.add(w.write_date);
+  for (const a of ieltsRows || []) if (a.attempt_date && a.attempt_date >= d14) activeDates14d.add(a.attempt_date);
 
   // 动态难度与语速决策引擎（以证据为准！）
   let targetLevel = "B1";
@@ -1027,16 +1163,17 @@ async function handleAnalyzeSentence(req, env) {
 async function runEveningReminder(env, { force = false } = {}) {
   const today = shanghaiToday();
   if (!force) {
-    const [checkins, drills, reads, sds, speaks, writes] = await Promise.all([
+    const [checkins, drills, reads, sds, speaks, writes, ielts] = await Promise.all([
       sbAdminGet(env, "daily_checkins", `checkin_date=eq.${today}&select=checkin_date&limit=1`),
       sbAdminGet(env, "drill_sessions", `drill_date=eq.${today}&finished_at=not.is.null&select=id&limit=1`),
       sbAdminGet(env, "reading_sessions", `read_date=eq.${today}&passed=eq.true&select=id&limit=1`),
       sbAdminGet(env, "sentence_dictations", `drill_date=eq.${today}&select=id&limit=1`),
       sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id&limit=1`),
-      sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id&limit=1`)
+      sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id&limit=1`),
+      sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`)
     ]);
-    if (checkins.length || drills.length || reads.length || sds.length || speaks.length || writes.length) {
-      return { skipped: true, reason: "already_checked_in_today", today };
+    if (checkins.length || drills.length || reads.length || sds.length || speaks.length || writes.length || ielts.length) {
+      return { ok: true, skipped: true, reason: "already_checked_in_today", today };
     }
   }
 
@@ -1108,38 +1245,67 @@ async function ghApi(env, path, { method = "GET", body = null } = {}) {
 
 async function runMorningContentPipeline(env, { force = false, preferredProvider = "" } = {}) {
   const missing = [];
-  if (!env.GITHUB_PAT) missing.push("GITHUB_PAT");
+  if (!env.AUDIO_BUCKET) missing.push("AUDIO_BUCKET");
   if (!env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
   if (missing.length) {
-    return { ok: false, skipped: true, reason: "missing_secrets", missing };
+    return { ok: false, skipped: true, reason: "missing_bindings_or_secrets", missing };
   }
 
   const today = shanghaiToday();
   const repo = env.GITHUB_REPO || "daily-learn-sch/ailearn";
+  const warnings = [];
 
-  // 1. 拉取线上最新 index.json（正确 UTF-8 解码）
-  const idxFile = await ghApi(env, `/repos/${repo}/contents/listening/data/index.json?ref=main`);
-  const idxData = JSON.parse(decodeBase64Utf8(idxFile.content));
-  if (!force && (idxData.drills || []).some((d) => d.date === today)) {
-    return { ok: true, skipped: true, reason: "already_published_today", today };
-  }
-
-  // 2. 拉取全量真实学习画像 + 近 14 天已读文章标题（双去重 + 自适应难度）
-  const [profile, recentArticles] = await Promise.all([
+  // 1. 独立检查「精听（R2主通道 / GitHub归档）」与「今日阅读（Supabase）」各自状态，实现真幂等与断点补齐
+  const [r2TodayDrill, r2IdxRaw, ghIdxSafe, todayReadings, profile, recentArticles] = await Promise.all([
+    r2GetJson(env, `drills/${today}.json`, null),
+    r2GetJson(env, R2_DRILLS_INDEX_KEY, { updated: "", drills: [] }),
+    env.GITHUB_PAT
+      ? ghApi(env, `/repos/${repo}/contents/listening/data/index.json?ref=main`)
+          .then((f) => JSON.parse(decodeBase64Utf8(f.content)))
+          .catch((e) => { warnings.push(`github_read_skipped:${e.message}`); return null; })
+      : Promise.resolve(null),
+    sbAdminGet(env, "reading_articles", `read_date=eq.${today}&select=id,title&limit=1`),
     collectLearnerProfile(env),
     sbAdminGet(env, "reading_articles", "select=title,read_date&order=read_date.desc&limit=14")
   ]);
+
+  const r2Idx = r2IdxRaw && Array.isArray(r2IdxRaw.drills) ? r2IdxRaw : { updated: "", drills: [] };
+  const ghDrills = Array.isArray(ghIdxSafe?.drills) ? ghIdxSafe.drills : [];
+  const hasDrillToday = !!r2TodayDrill || r2Idx.drills.some((d) => d.date === today) || ghDrills.some((d) => d.date === today);
+  const hasReadingToday = Array.isArray(todayReadings) && todayReadings.length > 0;
+
+  if (!force && hasDrillToday && hasReadingToday) {
+    return { ok: true, skipped: true, reason: "already_complete_today", today };
+  }
 
   const ev = profile.evidence;
   const targetLevel = ev.recommended_level;
   const targetSpeed = ev.recommended_speed;
   const shadowLevel = ev.shadow_level;
   const topTargets = profile.targetVocab.slice(0, 10);
-  const recentDrillTopics = (idxData.drills || []).slice(0, 14).map((d) => d.topic).join("; ");
+
+  // 合并 R2 + GitHub 近 14 期主题用于去重
+  const recentDrillMap = new Map();
+  for (const d of [...r2Idx.drills, ...ghDrills]) {
+    if (d && d.date && !recentDrillMap.has(d.date)) recentDrillMap.set(d.date, d);
+  }
+  const recentDrillTopics = [...recentDrillMap.values()]
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+    .slice(0, 14)
+    .map((d) => d.topic)
+    .filter(Boolean)
+    .join("; ");
   const recentReadTitles = recentArticles.map((a) => a.title).filter(Boolean).join("; ");
 
-  // 3. 旗舰模型生成当日自适应精听
-  const drillPrompt = `You are xiaohai's personal IELTS 7.0 & overseas remote Java engineer listening coach.
+  let drillJson = r2TodayDrill || null;
+  let drillModel = drillJson?.ai_model || "reused_existing";
+  let audioSizes = {};
+  let githubStatus = "skipped";
+  let commitSha = null;
+
+  // 2. 阶段 A：生成今日精听 + 7 路并发 TTS + R2 主通道发布（0 依赖 GitHub PAT，永不断更）
+  if (force || !hasDrillToday) {
+    const drillPrompt = `You are xiaohai's personal IELTS 7.0 & overseas remote Java engineer listening coach.
 Mission: ${SYSTEM_MISSION}
 Today: ${today}
 Adaptive level calibrated from learner's real scores: Listening ${targetLevel} (recommended speed ${targetSpeed}%), Shadowing ${shadowLevel}.
@@ -1169,102 +1335,137 @@ Return STRICT valid JSON only (no markdown fence):
 }
 Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences, 8-12 items in vocab.`;
 
-  const drillOut = await callLlm(env, {
-    tier: "deep",
-    preferredProvider,
-    system: "You are a precise IELTS 7.0 listening coach. Output ONLY strict valid JSON matching the requested schema.",
-    user: drillPrompt,
-    jsonMode: true,
-    maxTokens: 1900,
-    temperature: 0.7
-  });
-  const gen = drillOut.json;
+    const drillOut = await callLlm(env, {
+      tier: "deep",
+      preferredProvider,
+      system: "You are a precise IELTS 7.0 listening coach. Output ONLY strict valid JSON matching the requested schema.",
+      user: drillPrompt,
+      jsonMode: true,
+      maxTokens: 1900,
+      temperature: 0.7
+    });
+    const gen = drillOut.json;
+    drillModel = `${drillOut.provider}/${drillOut.model}`;
 
-  // 4. 合成 7 条 MP3 音频并直写 R2
-  const audioSizes = {};
-  const mainRes = await synthesizeToR2(env, gen.passage, `${today}.mp3`);
-  audioSizes[`${today}.mp3`] = mainRes.bytes;
+    // 7 条 MP3 并发合成直写 R2（相比串行提速 5 倍）
+    const senRaw = (gen.sentences || []).slice(0, 3);
+    const shRaw = (gen.shadow_sentences || []).slice(0, 3);
+    const [mainRes, senResList, shResList] = await Promise.all([
+      synthesizeToR2(env, gen.passage, `${today}.mp3`),
+      Promise.all(senRaw.map((s, i) => synthesizeToR2(env, s.text, `${today}-s${i}.mp3`))),
+      Promise.all(shRaw.map((s, i) => synthesizeToR2(env, s.text, `${today}-sh${i}.mp3`)))
+    ]);
 
-  const sentences = [];
-  for (let i = 0; i < (gen.sentences || []).slice(0, 3).length; i++) {
-    const s = gen.sentences[i];
-    const r = await synthesizeToR2(env, s.text, `${today}-s${i}.mp3`);
-    audioSizes[`${today}-s${i}.mp3`] = r.bytes;
-    sentences.push({ text: s.text, hint_cn: s.hint_cn || "", audio: r.url });
-  }
-  const shadowSentences = [];
-  for (let i = 0; i < (gen.shadow_sentences || []).slice(0, 3).length; i++) {
-    const s = gen.shadow_sentences[i];
-    const r = await synthesizeToR2(env, s.text, `${today}-sh${i}.mp3`);
-    audioSizes[`${today}-sh${i}.mp3`] = r.bytes;
-    shadowSentences.push({ text: s.text, audio: r.url });
-  }
+    audioSizes[`${today}.mp3`] = mainRes.bytes;
+    const sentences = senRaw.map((s, i) => {
+      audioSizes[`${today}-s${i}.mp3`] = senResList[i].bytes;
+      return { text: s.text, hint_cn: s.hint_cn || "", audio: senResList[i].url };
+    });
+    const shadowSentences = shRaw.map((s, i) => {
+      audioSizes[`${today}-sh${i}.mp3`] = shResList[i].bytes;
+      return { text: s.text, audio: shResList[i].url };
+    });
 
-  const drillJson = {
-    date: today,
-    topic: gen.topic,
-    topic_cn: gen.topic_cn,
-    level: targetLevel,
-    speed: targetSpeed,
-    audio: mainRes.url,
-    passage: gen.passage,
-    sentences,
-    shadow_sentences: shadowSentences,
-    shadow_level: shadowLevel,
-    coach_rationale: gen.coach_rationale || "",
-    ai_model: `${drillOut.provider}/${drillOut.model}`,
-    vocab: gen.vocab || []
-  };
+    drillJson = {
+      date: today,
+      topic: gen.topic,
+      topic_cn: gen.topic_cn,
+      theme_tag: gen.theme_tag || "",
+      level: targetLevel,
+      speed: targetSpeed,
+      audio: mainRes.url,
+      passage: gen.passage,
+      sentences,
+      shadow_sentences: shadowSentences,
+      shadow_level: shadowLevel,
+      coach_rationale: gen.coach_rationale || "",
+      ai_model: drillModel,
+      vocab: gen.vocab || []
+    };
 
-  idxData.updated = today;
-  idxData.drills = [
-    {
+    const metaEntry = {
       date: today,
       topic: gen.topic,
       topic_cn: gen.topic_cn,
       level: targetLevel,
       speed: targetSpeed,
       audio: mainRes.url,
-      data: `data/${today}.json`
-    },
-    ...(idxData.drills || []).filter((d) => d.date !== today)
-  ];
+      data: `data/${today}.json`,
+      source: "r2"
+    };
 
-  // 5. Git Data API 单次原子提交（1 Commit 更新 2 个 JSON）
-  const ref = await ghApi(env, `/repos/${repo}/git/ref/heads/main`);
-  const baseCommitSha = ref.object.sha;
-  const baseCommit = await ghApi(env, `/repos/${repo}/git/commits/${baseCommitSha}`);
-  const tree = await ghApi(env, `/repos/${repo}/git/trees`, {
-    method: "POST",
-    body: {
-      base_tree: baseCommit.tree.sha,
-      tree: [
-        { path: `listening/data/${today}.json`, mode: "100644", type: "blob", content: JSON.stringify(drillJson, null, 2) + "\n" },
-        { path: "listening/data/index.json", mode: "100644", type: "blob", content: JSON.stringify(idxData, null, 2) + "\n" }
-      ]
-    }
-  });
-  const newCommit = await ghApi(env, `/repos/${repo}/git/commits`, {
-    method: "POST",
-    body: {
-      message: `chore(drill): 自适应精听更新 ${today} (${targetLevel}/${targetSpeed}% · R2)`,
-      tree: tree.sha,
-      parents: [baseCommitSha]
-    }
-  });
-  await ghApi(env, `/repos/${repo}/git/refs/heads/main`, {
-    method: "PATCH",
-    body: { sha: newCommit.sha }
-  });
+    // 主发布通道：写入 R2（前端即时可见，零外部 Token 依赖）
+    await r2PutJson(env, `drills/${today}.json`, drillJson, "public, max-age=300");
+    const nextR2Idx = {
+      updated: today,
+      drills: [metaEntry, ...r2Idx.drills.filter((d) => d.date !== today)].slice(0, 120)
+    };
+    await r2PutJson(env, R2_DRILLS_INDEX_KEY, nextR2Idx, "public, max-age=60");
 
-  // 6. 同主题联动生成配套短阅读（14 天标题去重 + 复用当日词汇）
-  let readingStatus = "skipped";
+    // 辅助归档通道：GitHub 单 Commit 同步（完全隔离容错，失败绝不阻断阅读与前端可见性！）
+    if (env.GITHUB_PAT && ghIdxSafe) {
+      try {
+        const ghNextIdx = {
+          ...ghIdxSafe,
+          updated: today,
+          drills: [
+            {
+              date: today,
+              topic: gen.topic,
+              topic_cn: gen.topic_cn,
+              level: targetLevel,
+              speed: targetSpeed,
+              audio: mainRes.url,
+              data: `data/${today}.json`
+            },
+            ...(ghIdxSafe.drills || []).filter((d) => d.date !== today)
+          ]
+        };
+        const ref = await ghApi(env, `/repos/${repo}/git/ref/heads/main`);
+        const baseCommitSha = ref.object.sha;
+        const baseCommit = await ghApi(env, `/repos/${repo}/git/commits/${baseCommitSha}`);
+        const tree = await ghApi(env, `/repos/${repo}/git/trees`, {
+          method: "POST",
+          body: {
+            base_tree: baseCommit.tree.sha,
+            tree: [
+              { path: `listening/data/${today}.json`, mode: "100644", type: "blob", content: JSON.stringify(drillJson, null, 2) + "\n" },
+              { path: "listening/data/index.json", mode: "100644", type: "blob", content: JSON.stringify(ghNextIdx, null, 2) + "\n" }
+            ]
+          }
+        });
+        const newCommit = await ghApi(env, `/repos/${repo}/git/commits`, {
+          method: "POST",
+          body: {
+            message: `chore(drill): 自适应精听更新 ${today} (${targetLevel}/${targetSpeed}% · R2)`,
+            tree: tree.sha,
+            parents: [baseCommitSha]
+          }
+        });
+        await ghApi(env, `/repos/${repo}/git/refs/heads/main`, {
+          method: "PATCH",
+          body: { sha: newCommit.sha }
+        });
+        commitSha = newCommit.sha;
+        githubStatus = `pushed:${commitSha.slice(0, 7)}`;
+      } catch (e) {
+        githubStatus = `backup_failed:${e.message}`;
+        warnings.push(`github_backup_failed (主站已通过 R2 正常上线，不影响学习，请检查 GITHUB_PAT Contents 写权限): ${e.message}`);
+      }
+    } else if (!env.GITHUB_PAT) {
+      githubStatus = "no_pat_r2_only";
+    }
+  }
+
+  // 3. 阶段 B：同主题联动生成配套短阅读（彻底与 GitHub 解耦，必然执行）
+  let readingStatus = hasReadingToday && !force ? "already_exists" : "skipped";
   let readingModel = "";
-  try {
-    const sharedVocab = (gen.vocab || []).slice(0, 6).map((v) => v.word).join(", ");
-    const readPrompt = `Write a clear, practical ${targetLevel} English technical/career or IELTS-aligned short article (340-420 words) for a Chinese Java backend developer preparing for IELTS 7.0 and overseas remote work.
+  if (force || !hasReadingToday) {
+    try {
+      const sharedVocab = (drillJson?.vocab || []).slice(0, 6).map((v) => v.word).join(", ");
+      const readPrompt = `Write a clear, practical ${targetLevel} English technical/career or IELTS-aligned short article (340-420 words) for a Chinese Java backend developer preparing for IELTS 7.0 and overseas remote work.
 Date: ${today}.
-Thematic synergy: connect cleanly with today's listening theme ("${gen.topic}" / ${gen.theme_tag || "backend communication"}) so key ideas and expressions reinforce each other, and naturally recycle 2-3 of these expressions: ${sharedVocab || topTargets.slice(0, 4).join(", ")}.
+Thematic synergy: connect cleanly with today's listening theme ("${drillJson?.topic || "remote engineering"}" / ${drillJson?.theme_tag || "backend communication"}) so key ideas and expressions reinforce each other, and naturally recycle 2-3 of these expressions: ${sharedVocab || topTargets.slice(0, 4).join(", ")}.
 NEVER repeat or closely duplicate these recent reading titles: ${recentReadTitles || "none"}.
 
 Return STRICT valid JSON only (no markdown fence):
@@ -1285,56 +1486,135 @@ Return STRICT valid JSON only (no markdown fence):
 }
 Requirements: 3-4 sections, 20-28 vocab entries (at least 7 multi-word phrases with pos="词组" appearing verbatim in sections), and exactly 4 quiz questions (answer is 0-3).`;
 
-    const readOut = await callLlm(env, {
-      tier: "deep",
-      preferredProvider,
-      system: "You are a precise IELTS & engineering English reading coach. Output ONLY strict valid JSON.",
-      user: readPrompt,
-      jsonMode: true,
-      maxTokens: 2500,
-      temperature: 0.7
-    });
-    readingModel = `${readOut.provider}/${readOut.model}`;
-    const rg = readOut.json;
-    const allText = (rg.sections || []).flatMap((s) => s.paragraphs || []).join(" ");
-    const wordCount = allText.split(/\s+/).filter(Boolean).length;
-    const artId = `${String(rg.slug || "daily-article").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 48)}-${today}`;
-    const up = await sbAdminUpsert(
-      env,
-      "reading_articles",
-      {
-        id: artId,
-        read_date: today,
-        title: rg.title,
-        source: `AI Coach (${readOut.provider})`,
-        url: null,
-        level: rg.level || targetLevel,
-        word_count: wordCount,
-        est_minutes: Math.max(3, Math.ceil(wordCount / 95)),
-        reason_cn: rg.reason_cn || "",
-        sections: rg.sections || [],
-        vocab: rg.vocab || [],
-        quiz: rg.quiz || []
-      },
-      "id"
-    );
-    readingStatus = up.ok ? `saved:${artId}` : `error_${up.status}:${up.text.slice(0, 100)}`;
-  } catch (e) {
-    readingStatus = `failed:${e.message}`;
+      const readOut = await callLlm(env, {
+        tier: "deep",
+        preferredProvider,
+        system: "You are a precise IELTS & engineering English reading coach. Output ONLY strict valid JSON.",
+        user: readPrompt,
+        jsonMode: true,
+        maxTokens: 2500,
+        temperature: 0.7
+      });
+      readingModel = `${readOut.provider}/${readOut.model}`;
+      const rg = readOut.json;
+      const allText = (rg.sections || []).flatMap((s) => s.paragraphs || []).join(" ");
+      const wordCount = allText.split(/\s+/).filter(Boolean).length;
+      const artId = `${String(rg.slug || "daily-article").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 48)}-${today}`;
+      const up = await sbAdminUpsert(
+        env,
+        "reading_articles",
+        {
+          id: artId,
+          read_date: today,
+          title: rg.title,
+          source: `AI Coach (${readOut.provider})`,
+          url: null,
+          level: rg.level || targetLevel,
+          word_count: wordCount,
+          est_minutes: Math.max(3, Math.ceil(wordCount / 95)),
+          reason_cn: rg.reason_cn || "",
+          sections: rg.sections || [],
+          vocab: rg.vocab || [],
+          quiz: rg.quiz || []
+        },
+        "id"
+      );
+      if (up.ok) {
+        readingStatus = `saved:${artId}`;
+      } else {
+        readingStatus = `error_${up.status}:${up.text.slice(0, 120)}`;
+        warnings.push(`reading_upsert_failed: ${readingStatus}`);
+      }
+    } catch (e) {
+      readingStatus = `failed:${e.message}`;
+      warnings.push(`reading_gen_failed: ${e.message}`);
+    }
   }
 
   return {
     ok: true,
     today,
+    storage: "r2_primary",
     adaptive: { level: targetLevel, speed: targetSpeed, shadowLevel },
-    topic: gen.topic,
-    topic_cn: gen.topic_cn,
-    commit: newCommit.sha,
-    drillModel: `${drillOut.provider}/${drillOut.model}`,
+    topic: drillJson?.topic || "",
+    topic_cn: drillJson?.topic_cn || "",
+    commit: commitSha,
+    githubStatus,
+    drillModel,
     readingModel,
     audioSizes,
-    readingStatus
+    readingStatus,
+    warnings
   };
+}
+
+// ---------- v3.8 系统自检（实测 GitHub 真实写权限、R2 读写、Supabase Admin 与近期 Cron 审计） ----------
+async function handleOpsSelfCheck(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const repo = env.GITHUB_REPO || "daily-learn-sch/ailearn";
+  const checks = {};
+
+  // 1) R2 读写检查
+  try {
+    const marker = { checkedAt: new Date().toISOString() };
+    await r2PutJson(env, "ops/self-check.json", marker, "private, no-cache");
+    const back = await r2GetJson(env, "ops/self-check.json", null);
+    checks.r2 = { ok: !!back?.checkedAt, bucket: "ailearn-audio" };
+  } catch (e) {
+    checks.r2 = { ok: false, error: e.message || String(e) };
+  }
+
+  // 2) Supabase Admin 读表健康检查
+  try {
+    const [arts, state, ielts] = await Promise.all([
+      sbAdminGet(env, "reading_articles", "select=read_date&order=read_date.desc&limit=1"),
+      sbAdminGet(env, "daily_study_state", "select=study_date&order=study_date.desc&limit=1"),
+      sbAdminGet(env, "ielts_attempts", "select=attempt_date&order=attempt_date.desc&limit=1")
+    ]);
+    checks.supabaseAdmin = {
+      ok: !!env.SUPABASE_SERVICE_ROLE_KEY,
+      latestReadingDate: arts[0]?.read_date || null,
+      latestSyncDate: state[0]?.study_date || null,
+      latestIeltsDate: ielts[0]?.attempt_date || null
+    };
+  } catch (e) {
+    checks.supabaseAdmin = { ok: false, error: e.message || String(e) };
+  }
+
+  // 3) GitHub PAT 真实写权限检查（不仅是可读，校验 permissions.push === true）
+  if (!env.GITHUB_PAT) {
+    checks.githubBackup = { ok: false, canPush: false, note: "未配置 GITHUB_PAT（不影响 R2 主发布）" };
+  } else {
+    try {
+      const repoInfo = await ghApi(env, `/repos/${repo}`);
+      const canPush = !!repoInfo?.permissions?.push;
+      checks.githubBackup = {
+        ok: canPush,
+        canPush,
+        repo,
+        note: canPush
+          ? "GitHub PAT 具备 Contents 写权限，双写归档正常"
+          : "⚠️ 当前 GITHUB_PAT 仅有只读权限（permissions.push=false），请确认 Fine-grained PAT 的 Resource owner 为 daily-learn-sch 且 Contents 设为 Read and write（主站已由 R2 接管，不影响每日更新）"
+      };
+    } catch (e) {
+      checks.githubBackup = { ok: false, canPush: false, error: e.message || String(e) };
+    }
+  }
+
+  // 4) 近期 Cron 审计与 R2 实时精听目录状态
+  const [cronDoc, r2Idx] = await Promise.all([
+    r2GetJson(env, R2_CRON_STATUS_KEY, {}),
+    r2GetJson(env, R2_DRILLS_INDEX_KEY, { drills: [] })
+  ]);
+  checks.r2Drills = {
+    count: Array.isArray(r2Idx?.drills) ? r2Idx.drills.length : 0,
+    latestDate: r2Idx?.drills?.[0]?.date || null
+  };
+  checks.cronStatus = cronDoc?.jobs || {};
+  checks.resend = { configured: !!(env.RESEND_API_KEY && env.REMINDER_TO_EMAIL) };
+
+  return jsonResp(req, { ok: true, today: shanghaiToday(), checks }, 200);
 }
 
 // ---------- v3.6 弹性时长排课（支持 3m–8h，站内刻意练习 + 站外视频复述闭环） ----------
@@ -1813,7 +2093,7 @@ async function handleIeltsWritingEval(req, env) {
 
   let saved = false;
   try {
-    await sbAdminPost(env, "ielts_attempts", {
+    const ins = await sbAdminInsert(env, "ielts_attempts", {
       attempt_date: shanghaiToday(),
       module: "writing",
       task_type: taskType,
@@ -1826,7 +2106,7 @@ async function handleIeltsWritingEval(req, env) {
       duration_sec: durationSec,
       model_used: `${out.provider}/${out.model}`
     });
-    saved = true;
+    saved = !!ins?.ok;
   } catch {}
 
   return jsonResp(req, {
@@ -1919,16 +2199,21 @@ export default {
 
     if (url.pathname === "/api/health") {
       const pcfg = getProviderConfig(env);
+      const [cronDoc, r2Idx] = await Promise.all([
+        r2GetJson(env, R2_CRON_STATUS_KEY, {}),
+        r2GetJson(env, R2_DRILLS_INDEX_KEY, { drills: [] })
+      ]);
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v3.7",
+        version: "v3.8",
         defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
         focus: SYSTEM_MISSION,
         today: shanghaiToday(),
         configured: {
           authCheck: !!env.SUPABASE_ANON_KEY,
           supabaseAdmin: !!env.SUPABASE_SERVICE_ROLE_KEY,
+          r2Drills: !!env.AUDIO_BUCKET,
           resend: !!(env.RESEND_API_KEY && env.REMINDER_TO_EMAIL),
           telegram: !!(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),
           githubPush: !!env.GITHUB_PAT,
@@ -1942,6 +2227,34 @@ export default {
           openai: pcfg.openai.models[0],
           openrouter: pcfg.openrouter.models[0],
           workersAi: pcfg.workersAi.models[0]
+        },
+        r2DrillsLatest: r2Idx?.drills?.[0]?.date || null,
+        cronStatus: cronDoc?.jobs || {}
+      });
+    }
+
+    // 公开只读精听实时题库（与公开仓库同级内容，彻底消除 GitHub PAT 单点故障）
+    if (url.pathname === "/api/drills" && req.method === "GET") {
+      const idx = (await r2GetJson(env, R2_DRILLS_INDEX_KEY, { updated: "", drills: [] })) || { updated: "", drills: [] };
+      return new Response(JSON.stringify({ ok: true, updated: idx.updated || "", drills: idx.drills || [] }), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=60",
+          ...corsHeaders(req)
+        }
+      });
+    }
+    const drillDateMatch = url.pathname.match(/^\/api\/drills\/(\d{4}-\d{2}-\d{2})$/);
+    if (drillDateMatch && req.method === "GET") {
+      const d = await r2GetJson(env, `drills/${drillDateMatch[1]}.json`, null);
+      if (!d) return jsonResp(req, { ok: false, error: "not_found" }, 404);
+      return new Response(JSON.stringify(d), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=300",
+          ...corsHeaders(req)
         }
       });
     }
@@ -2013,10 +2326,13 @@ export default {
       return jsonResp(req, { ok: true, results }, 200);
     }
 
+    if (url.pathname === "/api/ops/self-check" && req.method === "POST") {
+      return handleOpsSelfCheck(req, env);
+    }
     if (url.pathname === "/api/test-reminder" && req.method === "POST") {
       const user = await verifySupabaseJwt(req, env);
       if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
-      const res = await runEveningReminder(env, { force: true });
+      const res = await runGuardedCron(env, "evening_reminder_manual", () => runEveningReminder(env, { force: true }));
       return jsonResp(req, { ok: true, result: res });
     }
     if (url.pathname === "/api/test-morning" && req.method === "POST") {
@@ -2024,10 +2340,12 @@ export default {
       if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
       try {
         const body = await req.json().catch(() => ({}));
-        const res = await runMorningContentPipeline(env, {
-          force: true,
-          preferredProvider: String(body?.provider || "")
-        });
+        const res = await runGuardedCron(env, "morning_content_manual", () =>
+          runMorningContentPipeline(env, {
+            force: body?.force === true,
+            preferredProvider: String(body?.provider || "")
+          })
+        );
         return jsonResp(req, res, res.ok ? 200 : 500);
       } catch (e) {
         return jsonResp(req, { ok: false, error: e.message || String(e) }, 500);
@@ -2039,11 +2357,12 @@ export default {
 
   async scheduled(controller, env, ctx) {
     if (controller.cron === "0 13 * * *") {
-      ctx.waitUntil(runEveningReminder(env));
-    } else if (controller.cron === "10 23 * * *") {
-      ctx.waitUntil(runMorningContentPipeline(env));
+      ctx.waitUntil(runGuardedCron(env, "evening_reminder", () => runEveningReminder(env)));
+    } else if (controller.cron === "10 23 * * *" || controller.cron === "40 23 * * *") {
+      const label = controller.cron === "10 23 * * *" ? "morning_content" : "morning_content_retry";
+      ctx.waitUntil(runGuardedCron(env, label, () => runMorningContentPipeline(env)));
     } else if (controller.cron === "30 12 * * SUN") {
-      ctx.waitUntil(runCoachDiagnosis(env).catch(() => {}));
+      ctx.waitUntil(runGuardedCron(env, "weekly_coach_diagnosis", () => runCoachDiagnosis(env)));
     }
   }
 };

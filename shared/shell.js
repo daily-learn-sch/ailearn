@@ -61,8 +61,9 @@ export function openAuthModal(reason = "") {
             <button class="btn sm ghost full" id="alTestProvidersBtn" type="button">🧪 检测 3 家模型</button>
             <button class="btn sm secondary full" id="alTestRemindBtn" type="button">📧 测试保底邮件</button>
           </div>
-          <div style="margin-top:8px">
-            <button class="btn sm secondary full" id="alTestMorningBtn" type="button">⚡ 手动触发今日自适应出题</button>
+          <div class="grid-2" style="margin-top:8px">
+            <button class="btn sm secondary full" id="alTestMorningBtn" type="button">⚡ 手动补跑今日出题</button>
+            <button class="btn sm ghost full" id="alSelfCheckBtn" type="button">🩺 一键系统体检</button>
           </div>
           <div id="alToolResult" class="muted" style="margin-top:8px;font-size:.8rem;line-height:1.55;word-break:break-word"></div>
           <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:.78rem;color:var(--ink-2);line-height:1.55">
@@ -112,7 +113,9 @@ export function openAuthModal(reason = "") {
     backdrop.querySelector("#alTestRemindBtn").onclick = (e) =>
       callWorkerTool("/api/test-reminder", e.currentTarget, "📧 测试保底邮件");
     backdrop.querySelector("#alTestMorningBtn").onclick = (e) =>
-      callWorkerTool("/api/test-morning", e.currentTarget, "⚡ 手动触发今日自适应出题", { provider: getPreferredProvider() });
+      callWorkerTool("/api/test-morning", e.currentTarget, "⚡ 手动补跑今日出题", { provider: getPreferredProvider() });
+    backdrop.querySelector("#alSelfCheckBtn").onclick = (e) =>
+      callWorkerTool("/api/ops/self-check", e.currentTarget, "🩺 一键系统体检");
     backdrop.querySelector("#alLogoutBtn").onclick = async () => {
       await signOut();
       backdrop.remove();

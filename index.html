@@ -361,6 +361,7 @@ import {
 } from "./shared/config.js";
 import { sbGet } from "./shared/supabase.js";
 import { loadReviewDeck, loadDailyCheckins } from "./shared/srs.js";
+import { loadDrillsCatalog } from "./shared/drills.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect } from "./shared/coach.js";
 import { startFocusBlock, shrinkToFiveMin, getTodayFocusStats, toggleBlockDone, hydrateFocusFromCloud } from "./shared/focus.js";
 import { pushCloudStudyState, loadIeltsAttempts } from "./shared/sync.js";
@@ -778,7 +779,7 @@ async function init() {
     idxRes, drillsRes, sdRes, readArtRes, readSessRes,
     epDoneRes, checkinsRes, deckRes, coachRes, speakRes, writeRes, cloudSyncRes, ieltsRes
   ] = await Promise.allSettled([
-    fetch("listening/data/index.json").then((r) => r.json()),
+    loadDrillsCatalog(),
     sbGet("drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=100"),
     sbGet("sentence_dictations", "select=drill_date,mistakes&order=drill_date.desc&limit=300"),
     sbGet("reading_articles", "select=id,title,read_date,level,est_minutes,reason_cn&order=read_date.desc&limit=5"),
@@ -850,8 +851,8 @@ async function init() {
     if (!hasCached) renderCoachReport(null);
   }
 
-  const drillsList = idxRes.status === "fulfilled" && idxRes.value && Array.isArray(idxRes.value.drills)
-    ? idxRes.value.drills.slice().sort((a, b) => b.date.localeCompare(a.date))
+  const drillsList = idxRes.status === "fulfilled" && Array.isArray(idxRes.value)
+    ? idxRes.value
     : [];
   const latestDrill = drillsList[0] || null;
   latestDrillDate = latestDrill ? latestDrill.date : "";

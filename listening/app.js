@@ -1,4 +1,5 @@
 import { esc, fmtTime } from "../shared/config.js";
+import { loadDrillsCatalog } from "../shared/drills.js";
 import { sbGet } from "../shared/supabase.js";
 import { mountShell } from "../shared/shell.js";
 
@@ -170,8 +171,7 @@ document.getElementById("histFilters").querySelectorAll("button").forEach((b) =>
 
 async function init() {
   try {
-    const idx = await fetch("data/index.json").then((r) => r.json());
-    drills = (idx.drills || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+    drills = await loadDrillsCatalog();
   } catch {
     document.getElementById("today-card").innerHTML = `<div class="muted">加载失败，请刷新重试。</div>`;
     return;
