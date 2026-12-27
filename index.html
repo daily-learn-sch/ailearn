@@ -303,11 +303,12 @@ import {
   loadDiaryEntries, computeGoldenSentenceDay, loadExternalBenchmarks,
   buildTodayIronSchedule
 } from "./shared/v4.js";
+import { isSignedIn } from "./shared/auth.js";
 import { sbGet } from "./shared/supabase.js";
 import { loadDailyCheckins } from "./shared/srs.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect, playCoachTts } from "./shared/coach.js";
 import { startFocusBlock } from "./shared/focus.js";
-import { mountShell, showToast } from "./shared/shell.js";
+import { mountShell, openAuthModal, showToast } from "./shared/shell.js";
 
 mountShell({ active: "today" });
 mountEngineSelect(document.getElementById("coachEngineSlot"), {
@@ -323,6 +324,7 @@ if (params.get("quick") === "1") {
 
 const COACH_CACHE_KEY = "ailearn_coach_report_v1";
 let currentMode = "iron";
+let userPickedMode = false;
 let todayHabit = null;
 let currMap = {};
 let todayStatus = {};
@@ -479,6 +481,7 @@ document.querySelectorAll("#sleepBtns [data-sleep]").forEach((b) => {
 
 document.querySelectorAll("#modeSegment .v4-seg-btn").forEach((b) => {
   b.onclick = async () => {
+    userPickedMode = true;
     currentMode = b.dataset.mode;
     todayHabit = await saveHabitLog({ day_mode: currentMode }, today);
     renderSchedule();
@@ -530,7 +533,16 @@ function renderCoachReport(report, provider = "", model = "") {
   const body = document.getElementById("coachBody");
   const meta = document.getElementById("coachMeta");
   if (!report || !report.prescription) {
-    body.innerHTML = `暂未生成最新周诊断，点右上角 <b>「✨ 刷新诊断」</b> 读取全站真实数据生成处方。`;
+    if (!isSignedIn()) {
+      body.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span>登录后即可拉取你的云端学习记录、欧路核心词与 AI 周诊断处方。</span>
+        <button type="button" class="btn sm" id="btnCoachLogin">🔒 立即登录</button>
+      </div>`;
+      const lb = document.getElementById("btnCoachLogin");
+      if (lb) lb.onclick = () => openAuthModal();
+    } else {
+      body.innerHTML = `暂未生成最新周诊断，点右上角 <b>「✨ 刷新诊断」</b> 读取全站真实数据生成处方。`;
+    }
     return;
   }
   const rx = report.prescription || {};
@@ -604,19 +616,20 @@ async function init() {
     if (cached && cached.prescription) renderCoachReport(cached);
   } catch {}
 
+  const signed = isSignedIn();
   const [
     habitsRes, currRes, diaryRes, drillsRes, readRes, epRes, speakRes, writeRes, checkinsRes, coachRes, benchRes
   ] = await Promise.allSettled([
     loadHabitLogs(14),
     loadCurriculumProgress(),
     loadDiaryEntries(20),
-    sbGet("drill_sessions", "select=drill_date,finished_at,modules&finished_at=not.is.null&order=finished_at.desc&limit=30"),
-    sbGet("reading_sessions", "select=read_date,quiz_score,passed&order=created_at.desc&limit=30"),
-    sbGet("englishpod_completions", "select=chapter,completed_at&limit=30"),
-    sbGet("speaking_sessions", "select=speak_date,band_est,category&order=created_at.desc&limit=30"),
-    sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=20"),
+    signed ? sbGet("drill_sessions", "select=drill_date,finished_at,modules&finished_at=not.is.null&order=finished_at.desc&limit=30") : Promise.resolve([]),
+    signed ? sbGet("reading_sessions", "select=read_date,quiz_score,passed&order=created_at.desc&limit=30") : Promise.resolve([]),
+    signed ? sbGet("englishpod_completions", "select=chapter,completed_at&limit=30") : Promise.resolve([]),
+    signed ? sbGet("speaking_sessions", "select=speak_date,band_est,category&order=created_at.desc&limit=30") : Promise.resolve([]),
+    signed ? sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=20") : Promise.resolve([]),
     loadDailyCheckins(),
-    sbGet("coach_reports", "select=*&order=created_at.desc&limit=1"),
+    signed ? sbGet("coach_reports", "select=*&order=created_at.desc&limit=1") : Promise.resolve([]),
     loadExternalBenchmarks(10)
   ]);
 
@@ -632,8 +645,7 @@ async function init() {
   const benchmarks = benchRes.status === "fulfilled" ? benchRes.value : [];
 
   todayHabit = habitsMap[today] || { log_date: today, day_mode: "iron", sleep_level: 2 };
-  // 周末默认推荐充裕深潜档，但尊重用户当日显式切换
-  currentMode = todayHabit.day_mode || ((wdIdx >= 5) ? "deep" : "iron");
+  if (!userPickedMode) currentMode = todayHabit.day_mode || "iron";
 
   // 聚合本周核心提分达标日期（严格排除纯保温打卡！）
   const coreDates = new Set();
@@ -716,6 +728,10 @@ async function init() {
   if (cloudReport && cloudReport.prescription) {
     try { localStorage.setItem(COACH_CACHE_KEY, JSON.stringify(cloudReport)); } catch {}
     renderCoachReport(cloudReport);
+  } else {
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(COACH_CACHE_KEY) || "null"); } catch {}
+    renderCoachReport(cached && cached.prescription ? cached : null);
   }
 }
 

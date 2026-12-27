@@ -55,7 +55,7 @@ function renderA2List() {
     }));
     return `
       <div class="a2-row${isDone ? " done" : ""}${isNext ? " next" : ""}" id="a2-${l.num}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+        <div class="a2-row-top">
           <div style="min-width:0;flex:1">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
               <span class="badge ${isDone ? "ok" : (isNext ? "amber" : "gray")}">${isDone ? "✅ 已通关" : (isNext ? "🎯 当前主攻" : `第 ${l.num} 课`)}</span>
@@ -75,7 +75,7 @@ function renderA2List() {
             <button type="button" class="a2-step-chip${st.retell ? " on" : ""}" data-key="${l.key}" data-step="retell">${st.retell ? "✓" : "○"} 3.复述/外教已聊</button>
           </div>
           <label style="font-size:.78rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px">
-            正确率 <input class="acc-input" type="number" min="0" max="100" placeholder="%" value="${rec.accuracy ?? ""}" data-acc="${l.key}">%
+            正确率 <input class="acc-input" type="number" min="0" max="100" placeholder="如 80" value="${rec.accuracy ?? ""}" data-acc="${l.key}">%
           </label>
         </div>
       </div>`;

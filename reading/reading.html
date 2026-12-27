@@ -160,7 +160,7 @@
     <p class="muted" style="margin:0 0 12px" id="gateHint">≥70 分即完成今日阅读硬通关；想专练雅思同义替换与 TFNG 定位，可直接点下方蓝色按钮实时出题。</p>
     <div class="grid-2">
       <button type="button" class="btn full" id="startQuizBtn">开始随文理解测试 →</button>
-      <button type="button" class="btn ghost full" id="btnParaphraseQuiz">🎯 AI 雅思同义替换 4 题（专治痛点 C）</button>
+      <button type="button" class="btn ghost full" id="btnParaphraseQuiz">🎯 AI 雅思同义替换 4 题</button>
     </div>
   </section>
 
@@ -231,10 +231,11 @@
 
 <script type="module">
 import { esc, escAttr, shanghaiToday } from "../shared/config.js";
+import { isSignedIn } from "../shared/auth.js";
 import { sbGet, sbPost, sbUpsert } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { pushToEudic, EUDIC_CORE_BOOK_NAME } from "../shared/v4.js";
-import { mountShell, showToast } from "../shared/shell.js";
+import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect } from "../shared/coach.js";
 
 mountShell({ active: "reading", subtitle: "阅读" });
@@ -716,7 +717,7 @@ document.getElementById("btnParaphraseQuiz").onclick = async () => {
     showToast(e.message || "出题失败，请先登录", 3800);
   } finally {
     btn.disabled = false;
-    btn.textContent = "🎯 AI 雅思同义替换 4 题（专治痛点 C）";
+    btn.textContent = "🎯 AI 雅思同义替换 4 题";
   }
 };
 
@@ -994,15 +995,28 @@ async function loadHistory() {
 async function loadArticle(pickId) {
   const today = shanghaiToday();
   let rows = [];
-  try {
-    if (pickId) rows = await sbGet("reading_articles", `id=eq.${encodeURIComponent(pickId)}`);
-    else {
-      rows = await sbGet("reading_articles", `read_date=eq.${today}&order=created_at.desc&limit=1`);
-      if (!rows.length) rows = await sbGet("reading_articles", "order=read_date.desc&limit=1");
-    }
-  } catch {}
+  if (isSignedIn()) {
+    try {
+      if (pickId) rows = await sbGet("reading_articles", `id=eq.${encodeURIComponent(pickId)}`);
+      else {
+        rows = await sbGet("reading_articles", `read_date=eq.${today}&order=created_at.desc&limit=1`);
+        if (!rows.length) rows = await sbGet("reading_articles", "order=read_date.desc&limit=1");
+      }
+    } catch {}
+  }
   if (!rows.length) {
-    document.getElementById("artHead").innerHTML = `<div class="muted">暂无阅读文章，请确认已登录或稍后再试。</div>`;
+    if (!isSignedIn()) {
+      document.getElementById("artHead").innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div><b>🔒 请先登录个人账号</b><div class="muted" style="font-size:.82rem;margin-top:2px">登录后立即加载每日精读文章、长难句主干拆解与雅思同义替换题。</div></div>
+        <button type="button" class="btn sm" id="btnReadLogin">立即登录</button>
+      </div>`;
+      const lb = document.getElementById("btnReadLogin");
+      if (lb) lb.onclick = () => openAuthModal();
+      document.getElementById("histList").innerHTML = `<div class="muted">登录后自动显示全部往期文章。</div>`;
+    } else {
+      document.getElementById("artHead").innerHTML = `<div class="muted">暂无阅读文章，点上方「➕ 加餐再来 1 篇」可立即用 AI 生成今日精读。</div>`;
+      loadHistory();
+    }
     return;
   }
   article = rows[0];

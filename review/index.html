@@ -130,9 +130,10 @@
 
 <script type="module">
 import { esc, shanghaiToday } from "../shared/config.js";
+import { isSignedIn } from "../shared/auth.js";
 import { loadReviewDeck, saveSrsCard, scheduleNext, addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { pushToEudic, EUDIC_CORE_BOOK_NAME } from "../shared/v4.js";
-import { mountShell, showToast } from "../shared/shell.js";
+import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect } from "../shared/coach.js";
 
 mountShell({ active: "review", subtitle: "错词本" });
@@ -193,7 +194,7 @@ let currentFilter = "due";
 
 function updateProgress() {
   const total = doneCount + queue.length;
-  const pct = total ? Math.round((doneCount / total) * 100) : 100;
+  const pct = total ? Math.round((doneCount / total) * 100) : 0;
   document.getElementById("progText").textContent = `${doneCount} / ${total}`;
   document.getElementById("progFill").style.width = `${pct}%`;
 }
@@ -202,6 +203,31 @@ async function renderCard() {
   updateProgress();
   const box = document.getElementById("flashBox");
   if (!queue.length) {
+    if (doneCount === 0) {
+      if (!isSignedIn()) {
+        box.innerHTML = `
+          <div style="text-align:center;padding:24px 8px">
+            <div style="font-size:2.2rem">🔒</div>
+            <h2 style="margin:8px 0">登录同步你的跨模块错词本</h2>
+            <p class="muted" style="margin:6px 0 16px">登录后将自动汇总精听错词、阅读标星词、EnglishPod 听不出词与微日记提炼词。</p>
+            <button type="button" class="btn" id="btnReviewLogin">立即登录</button>
+          </div>`;
+        const lb = document.getElementById("btnReviewLogin");
+        if (lb) lb.onclick = () => openAuthModal();
+      } else {
+        box.innerHTML = `
+          <div style="text-align:center;padding:24px 8px">
+            <div style="font-size:2.2rem">🌱</div>
+            <h2 style="margin:8px 0">当前还没有待复习错词</h2>
+            <p class="muted" style="margin:6px 0 16px">去写 1 篇 5 分钟微日记或做 1 轮靶向听写，系统会自动收入错词并同步至欧路核心本。</p>
+            <div class="btn-row" style="justify-content:center">
+              <a class="btn" href="../diary/index.html">📝 去写微日记</a>
+              <a class="btn secondary" href="../listening/practice.html?mode=quick">⚡ 5m 靶向听写</a>
+            </div>
+          </div>`;
+      }
+      return;
+    }
     const sec = Math.max(30, Math.round((Date.now() - sessionStart) / 1000));
     await recordDailyCheckin({
       mode: "quick_3min",
@@ -212,11 +238,11 @@ async function renderCard() {
       <div style="text-align:center;padding:18px 8px">
         <div style="font-size:2.6rem">🎉</div>
         <h2 style="margin:8px 0">本轮 ${doneCount} 词复习完成！</h2>
-        <p class="muted" style="margin:6px 0 18px">已自动为你记录今日 3 分钟保底打卡 ✅，下次到期时间已按记忆曲线排好。</p>
+        <p class="muted" style="margin:6px 0 18px">已自动为你记录今日间隔复习打卡 ✅，下次到期时间已按记忆曲线排好。</p>
         <div class="btn-row" style="justify-content:center">
           <button type="button" class="btn amber" id="btnToMicroWrite">✍️ 用刚复习的词写 2 句（激活输出）</button>
-          <a class="btn" href="../">回今日教练台</a>
-          <a class="btn secondary" href="../listening/practice.html?mode=quick">再刷 3 句听写 →</a>
+          <a class="btn" href="../">回今日主控台</a>
+          <a class="btn secondary" href="../listening/practice.html?mode=quick">再刷 5m 听写 →</a>
         </div>
       </div>`;
     const mw = document.getElementById("btnToMicroWrite");

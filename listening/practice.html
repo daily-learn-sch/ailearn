@@ -232,6 +232,7 @@
 import {
   esc, fmtTime, resolveAudioUrl, scoreText, normWords, wkClassify, shanghaiToday
 } from "../shared/config.js";
+import { isSignedIn } from "../shared/auth.js";
 import { sbGet, sbPost, sbPatch, sbUploadStorage } from "../shared/supabase.js";
 import { createAudioDeck } from "../shared/player.js";
 import { recordDailyCheckin, addWordToSrs } from "../shared/srs.js";
@@ -284,7 +285,7 @@ function shList() {
 }
 
 async function ensureSession() {
-  if (sessionId || !drill || !sbOk) return;
+  if (sessionId || !drill || !sbOk || !isSignedIn()) return;
   try {
     const rows = await sbPost("drill_sessions", { drill_date: drill.date }, { prefer: "return=representation" });
     if (rows && rows[0] && rows[0].id) sessionId = rows[0].id;
@@ -1496,7 +1497,7 @@ async function init() {
     } catch {}
 
     if (initStep === "dict") {
-      document.getElementById("dictHeading").textContent = isQuickMode ? "⚡ 3 分钟保底 · 智能挖空" : "✍️ 步骤 2 · 听写训练";
+      document.getElementById("dictHeading").textContent = isQuickMode ? "⚡ 5 分钟靶向听写 · 智能挖空" : "✍️ 步骤 2 · 听写训练";
       goStep("dict");
     } else if (initStep === "shadowing") {
       goStep("shadowing");

@@ -27,6 +27,9 @@
 }
 .unit-row.done { background: #f0fdf4; border-color: #86efac; }
 .unit-row.next { border-color: var(--brand); }
+@media (max-width: 560px) {
+  .unit-row { flex-direction: column; align-items: stretch; }
+}
 .rule-pill {
   padding: 8px 10px;
   border-radius: 10px;

@@ -114,9 +114,9 @@ export function openAuthModal(reason = "") {
     backdrop.querySelector("#alTestRemindBtn").onclick = (e) =>
       callWorkerTool("/api/test-reminder", e.currentTarget, "📧 测试保底邮件");
     backdrop.querySelector("#alTestMorningBtn").onclick = (e) =>
-      callWorkerTool("/api/test-morning", e.currentTarget, "⚡ 手动补跑今日出题", { provider: getPreferredProvider() });
+      callWorkerTool("/api/test-morning", e.currentTarget, "⚡ 手动补跑今日靶向听写", { provider: getPreferredProvider() });
     backdrop.querySelector("#alSelfCheckBtn").onclick = (e) =>
-      callWorkerTool("/api/ops/self-check", e.currentTarget, "🩺 一键系统体检");
+      callWorkerTool("/api/ops/self-check", e.currentTarget, "🩺 系统与欧路体检");
     backdrop.querySelector("#alLogoutBtn").onclick = async () => {
       await signOut();
       backdrop.remove();
@@ -232,11 +232,12 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   topbar.className = "al-topbar";
   topbar.innerHTML = `
     <div class="al-topbar-inner">
-      <a class="al-brand" href="${resolveRoot("")}">
+      <a class="al-brand" href="${resolveRoot("")}" title="返回今日铁面主控台">
         <span class="al-brand-dot">✦</span>
-        <span>AI Learn${subtitle ? ` · <span style="font-weight:500;color:var(--muted)">${esc(subtitle)}</span>` : ""}</span>
+        <span>AI Learn${subtitle ? `<span class="al-brand-sub"> · ${esc(subtitle)}</span>` : ""}</span>
       </a>
       <div class="al-top-right">
+        <a class="al-top-link hide-xs${active === "today" ? " active" : ""}" href="${resolveRoot("")}">今日</a>
         <a class="al-top-link${active === "review" ? " active" : ""}" href="${resolveRoot("review/index.html")}">错词</a>
         <a class="al-top-link${active === "grammar" ? " active" : ""}" href="${resolveRoot("grammar/index.html")}">语法</a>
         <a class="al-top-link${active === "stats" ? " active" : ""}" href="${resolveRoot("english/index.html")}">战报</a>

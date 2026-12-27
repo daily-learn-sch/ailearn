@@ -5,7 +5,8 @@ import { sbGet, sbUpsert, sbPost, isMissingTableError } from "./supabase.js";
 
 // ---------- 1. 历史连胜与客观基线（绝不断裂用户心理锚点） ----------
 export const BASELINE_STREAKS = {
-  baseDate: "2026-12-27",
+  baseDate: "2026-12-27", // 欧路 379 天 & 每日听力 884 天已包含 2026-12-27 当日
+  goldenBaseDate: "2026-12-26", // 语雀 417 天截止于 12-26，12-27 起每写 1 篇微日记顺延第 418/419… 天
   eudicDays: 379,
   listeningTotalDays: 884,
   goldenSentenceDays: 417,
@@ -240,16 +241,18 @@ export function cacheLocalDiaryEntry(entry) {
 }
 
 export function computeGoldenSentenceDay(entries = []) {
-  const datesAfterBase = new Set(
+  const uniqueDates = new Set(
     (entries || [])
+      .filter((e) => e && e.entry_date && e.entry_date > BASELINE_STREAKS.goldenBaseDate)
       .map((e) => e.entry_date)
-      .filter((d) => d && d > BASELINE_STREAKS.baseDate)
   );
-  const hasToday = (entries || []).some((e) => e.entry_date === shanghaiToday() && e.golden_sentence);
+  const today = shanghaiToday();
+  const doneToday = uniqueDates.has(today);
+  const totalDays = BASELINE_STREAKS.goldenSentenceDays + uniqueDates.size;
   return {
-    totalDays: BASELINE_STREAKS.goldenSentenceDays + datesAfterBase.size + (shanghaiToday() === BASELINE_STREAKS.baseDate && hasToday ? 1 : 0),
-    nextDayNum: BASELINE_STREAKS.goldenSentenceDays + datesAfterBase.size + 1,
-    doneToday: hasToday
+    totalDays,
+    nextDayNum: totalDays + 1,
+    doneToday
   };
 }
 

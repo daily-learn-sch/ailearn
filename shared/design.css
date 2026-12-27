@@ -73,6 +73,14 @@ button, input, textarea, select { font: inherit; }
   font-weight: 700;
   font-size: 1rem;
   letter-spacing: -0.02em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.al-brand-sub {
+  font-weight: 500;
+  color: var(--muted);
 }
 .al-brand-dot {
   width: 28px;
@@ -90,12 +98,15 @@ button, input, textarea, select { font: inherit; }
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: none;
 }
 .al-top-link {
   font-size: 0.84rem;
   color: var(--ink-2);
   padding: 5px 10px;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .al-top-link:hover { background: var(--surface-soft); color: var(--ink); }
 .al-top-link.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 650; }
@@ -111,6 +122,8 @@ button, input, textarea, select { font: inherit; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .al-auth-pill.signed {
   border-color: #b7e2ce;
@@ -122,7 +135,7 @@ button, input, textarea, select { font: inherit; }
 .al-main {
   max-width: 780px;
   margin: 0 auto;
-  padding: 16px 16px 24px;
+  padding: 16px 16px 38px;
 }
 .al-page-head {
   margin: 4px 0 16px;
@@ -967,10 +980,14 @@ body.al-focus-mode .al-bottom-nav:hover {
 
 @media (max-width: 560px) {
   .al-topbar-inner { padding: 9px 12px; gap: 6px; }
+  .al-brand-sub { display: none; }
   .al-top-right { gap: 4px; }
   .al-top-link { padding: 4px 7px; font-size: 0.8rem; }
   .al-auth-pill { padding: 4px 9px; font-size: 0.76rem; }
   .portable-bar { flex-wrap: wrap; }
+  .portable-bar > div:first-child { flex: 1 1 100%; }
+  .portable-bar #portableTitle { white-space: normal !important; }
+  .btn.full { white-space: normal; line-height: 1.35; text-align: center; }
   .matrix-table { font-size: 0.76rem; }
   .matrix-table th:first-child, .matrix-table td:first-child { white-space: normal; min-width: 86px; }
   .grid-2 { grid-template-columns: 1fr; }
