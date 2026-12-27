@@ -1,4 +1,4 @@
-// AI Learn Cloudflare Worker v3.5（AI 私人教练版）
+// XHX Learn Cloudflare Worker v3.5（AI 私人教练版）
 // 核心使命：用 AI 教练替你做学习决策，把每天 3–15 分钟的碎片训练，稳步转化为 IELTS 7.0 与海外远程 Java 实战力。
 //
 // 路由总览（除 /api/health 外全部强制校验 Supabase Auth JWT）：
@@ -364,7 +364,7 @@ async function sendOpsAlertEmail(env, { job, summary, detail }) {
   const html = `
     <div style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;max-width:560px;margin:0 auto;padding:20px;color:#171a18">
       <div style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:10px 12px;border-radius:10px;font-weight:700;margin-bottom:14px">
-        🚨 AI Learn 定时流水线运维告警（${today}）
+        🚨 XHX Learn 定时流水线运维告警（${today}）
       </div>
       <p style="margin:0 0 8px"><b>任务名称：</b>${job}</p>
       <p style="margin:0 0 8px"><b>异常摘要：</b>${summary}</p>
@@ -381,9 +381,9 @@ async function sendOpsAlertEmail(env, { job, summary, detail }) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        from: env.REMINDER_FROM || "AI Learn Coach <coach@xiaohaixiong.com>",
+        from: env.REMINDER_FROM || "XHX Learn Coach <coach@xiaohaixiong.com>",
         to: [env.REMINDER_TO_EMAIL],
-        subject: `🚨 [AI Learn 告警] ${job} 异常 (${today})`,
+        subject: `🚨 [XHX Learn 告警] ${job} 异常 (${today})`,
         html
       })
     });
@@ -1922,7 +1922,7 @@ async function runEveningReminder(env, { force = false } = {}) {
           <a href="${speakUrl}" style="display:inline-block;background:#d97706;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;margin:0 8px 8px 0">🎙️ 60 秒微口语</a>
           <a href="${reviewUrl}" style="display:inline-block;background:#f0f2ec;color:#171a18;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:600;margin:0 0 8px 0">🧠 复习 5 词</a>
         </div>
-        <p style="color:#6f7872;font-size:12px">AI Learn 私人英语教练（完成当日打卡后本提醒会自动静默）</p>
+        <p style="color:#6f7872;font-size:12px">XHX Learn 私人英语教练（完成当日打卡后本提醒会自动静默）</p>
       </div>`;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -1931,7 +1931,7 @@ async function runEveningReminder(env, { force = false } = {}) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        from: env.REMINDER_FROM || "AI Learn Coach <coach@xiaohaixiong.com>",
+        from: env.REMINDER_FROM || "XHX Learn Coach <coach@xiaohaixiong.com>",
         to: [env.REMINDER_TO_EMAIL],
         subject: `⚡ ${today} 睡前 3 分钟英语保底提醒`,
         html

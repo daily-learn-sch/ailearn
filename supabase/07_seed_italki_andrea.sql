@@ -1,6 +1,4 @@
--- AI Learn v4.1.1：一键导入 italki 外教 Andrea 真实 6 节历史课记录 + 预标已练 4 节 A2 听力（完全幂等，包含 06 建表前置保护）
--- 无论你之前是否点过 06_v41_polish.sql 的 Run，执行本文件均安全无重复！
-
+-- XHX Learn v4.1.2：零转义极简幂等迁移 + 导入 Andrea 6 节历史课 + 预标已练 4 课 A2
 ALTER TABLE public.diary_entries
   ADD COLUMN IF NOT EXISTS shadow_score INTEGER,
   ADD COLUMN IF NOT EXISTS shadow_audio_url TEXT,
@@ -43,21 +41,14 @@ CREATE TABLE IF NOT EXISTS public.study_events (
 );
 CREATE INDEX IF NOT EXISTS idx_study_events_date ON public.study_events (event_date DESC, created_at DESC);
 
-DO $$
-DECLARE
-  tbl TEXT;
-BEGIN
-  FOREACH tbl IN ARRAY ARRAY['italki_lessons', 'study_events'] LOOP
-    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tbl);
-    EXECUTE format('DROP POLICY IF EXISTS owner_all ON public.%I', tbl);
-    EXECUTE format(
-      'CREATE POLICY owner_all ON public.%I FOR ALL TO authenticated USING (true) WITH CHECK (true)',
-      tbl
-    );
-  END LOOP;
-END $$;
+ALTER TABLE public.italki_lessons ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS owner_all ON public.italki_lessons;
+CREATE POLICY owner_all ON public.italki_lessons FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
--- 1. 导入 Andrea 真实 6 节历史课（幂等：按 lesson_url 去重）
+ALTER TABLE public.study_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS owner_all ON public.study_events;
+CREATE POLICY owner_all ON public.study_events FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
 INSERT INTO public.italki_lessons (lesson_date, lesson_time, teacher, status, prep_topic, prep_a2_num, lesson_url, teacher_summary, corrections_json, extracted_words, my_notes)
 SELECT DATE '2026-07-24', '22:45', 'Andrea', 'completed', '第1课：IELTS Part 1 自我介绍与家庭（45m）', NULL, 'https://www.italki.com/en/lesson/5454574208',
   '重点：Part 1 每题答 2-3 完整句；避免 be + 动词原形；区分一般现在时(习惯事实)与现在进行时(此刻)。课后作业：Engoo Level 6 Talking about Family。',
@@ -69,7 +60,7 @@ WHERE NOT EXISTS (SELECT 1 FROM public.italki_lessons WHERE lesson_url = 'https:
 INSERT INTO public.italki_lessons (lesson_date, lesson_time, teacher, status, prep_topic, prep_a2_num, lesson_url, teacher_summary, corrections_json, extracted_words, my_notes)
 SELECT DATE '2026-08-07', '22:45', 'Andrea', 'completed', '第2课：兴趣与 A2 听力 #1 What are your roommates like?', 1, 'https://www.italki.com/en/lesson/5926549208',
   'Andrea 正式定级并推荐 test-english.com A2 听力库；纠正过去式表达童年经历与 both of my... 结构。',
-  '[{"better":"I can''t play an instrument, I just like listening to music.","rule_tag":"自然表达"},{"better":"He was my math teacher during my childhood / when I was a child.","rule_tag":"过去式与时间状语"},{"better":"Both of my favorite teachers were math teachers.","rule_tag":"主谓一致"}]'::jsonb,
+  '[{"better":"I cannot play an instrument, I just like listening to music.","rule_tag":"自然表达"},{"better":"He was my math teacher during my childhood / when I was a child.","rule_tag":"过去式与时间状语"},{"better":"Both of my favorite teachers were math teachers.","rule_tag":"主谓一致"}]'::jsonb,
   '["during my childhood","play an instrument","say out loud"]'::jsonb,
   '素材：https://test-english.com/listening/a2/what-are-your-roommates-like-a2-english-listening-test/'
 WHERE NOT EXISTS (SELECT 1 FROM public.italki_lessons WHERE lesson_url = 'https://www.italki.com/en/lesson/5926549208');
@@ -77,7 +68,7 @@ WHERE NOT EXISTS (SELECT 1 FROM public.italki_lessons WHERE lesson_url = 'https:
 INSERT INTO public.italki_lessons (lesson_date, lesson_time, teacher, status, prep_topic, prep_a2_num, lesson_url, teacher_summary, corrections_json, extracted_words, my_notes)
 SELECT DATE '2026-08-14', '22:30', 'Andrea', 'completed', '第3课：A2 听力 #2 Checking into a hotel & 问路', 2, 'https://www.italki.com/en/lesson/3044566508',
   '核心纠错：住酒店用 stay at a hotel，不能说 live at a hotel（听起来像常住家）；用代词 one 避免重复名词。',
-  '[{"better":"We stayed at a hotel for four days. (NOT live at a hotel)","rule_tag":"高频直译词对"},{"better":"There''s a pharmacy not far from here. / There''s one not far from here.","rule_tag":"代词one"},{"better":"I will get a haircut.","rule_tag":"搭配"}]'::jsonb,
+  '[{"better":"We stayed at a hotel for four days. (NOT live at a hotel)","rule_tag":"高频直译词对"},{"better":"There is a pharmacy not far from here. / There is one not far from here.","rule_tag":"代词one"},{"better":"I will get a haircut.","rule_tag":"搭配"}]'::jsonb,
   '["stay at a hotel","not far from here","wake-up call","get a haircut"]'::jsonb,
   '素材：https://test-english.com/listening/a2/checking-into-a-hotel-a2-english-listening-test/'
 WHERE NOT EXISTS (SELECT 1 FROM public.italki_lessons WHERE lesson_url = 'https://www.italki.com/en/lesson/3044566508');
@@ -93,7 +84,7 @@ WHERE NOT EXISTS (SELECT 1 FROM public.italki_lessons WHERE lesson_url = 'https:
 INSERT INTO public.italki_lessons (lesson_date, lesson_time, teacher, status, prep_topic, prep_a2_num, lesson_url, teacher_summary, corrections_json, extracted_words, my_notes)
 SELECT DATE '2026-08-28', '22:45', 'Andrea', 'completed', '第5课：租车与 A2 听力 #4 What do you have to do at home?', 4, 'https://www.italki.com/en/lesson/5120505608',
   '核心纠错：短期租车 rent a car vs 长期按月 lease a car；过去习惯用 used to，不要和将来 will 混淆；掌握 every other week。',
-  '[{"better":"I used to rent a car every year. (past habits, NOT will)","rule_tag":"used to vs will"},{"better":"Rent a car (short-term travel) vs lease a car (long-term monthly).","rule_tag":"词义精准区分"},{"better":"every other week = every two weeks","rule_tag":"高频表达"},{"better":"I didn''t practice this exercise.","rule_tag":"一般过去时"}]'::jsonb,
+  '[{"better":"I used to rent a car every year. (past habits, NOT will)","rule_tag":"used to vs will"},{"better":"Rent a car (short-term travel) vs lease a car (long-term monthly).","rule_tag":"词义精准区分"},{"better":"every other week = every two weeks","rule_tag":"高频表达"},{"better":"I did not practice this exercise.","rule_tag":"一般过去时"}]'::jsonb,
   '["every other week","rent a car","lease a car","colleagues"]'::jsonb,
   '素材：https://test-english.com/listening/a2/what-do-you-have-to-do-at-home-a2-english-listening-test/'
 WHERE NOT EXISTS (SELECT 1 FROM public.italki_lessons WHERE lesson_url = 'https://www.italki.com/en/lesson/5120505608');
@@ -106,7 +97,6 @@ SELECT DATE '2026-09-04', '23:00', 'Andrea', 'completed', '第6课：聚会与�
   '待交作业（9/7 留）：https://test-english.com/listening/a2/have-you-ever-experiences-a2-english-listening-test/'
 WHERE NOT EXISTS (SELECT 1 FROM public.italki_lessons WHERE lesson_url = 'https://www.italki.com/en/lesson/2434500808');
 
--- 2. 预标你在 Andrea 课上已实打实完成的前 4 课 A2 听力（让第 5 课 Andrea 9/7 留的作业自动成为「🎯 当前主攻」！）
 INSERT INTO public.curriculum_progress (item_key, kind, title, status, steps_json, notes, completed_at)
 VALUES
   ('a2_01', 'a2_listening', 'What are your roommates like?', 'done', '{"quiz":true,"transcript":true,"retell":true}'::jsonb, 'Andrea 第2课 (2026-08-07) 课上完成', TIMESTAMPTZ '2026-08-07T15:30:00Z'),

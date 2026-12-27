@@ -1,4 +1,4 @@
-// AI Learn 多模型智能路由层（默认主力：Gemini 4 Neon XHIGH；可选切换 OpenAI GPT-6.3 Astra / OpenRouter Claude Fable 5.2 / Workers AI）
+// XHX Learn 多模型智能路由层（默认主力：Gemini 4 Neon XHIGH；可选切换 OpenAI GPT-6.3 Astra / OpenRouter Claude Fable 5.2 / Workers AI）
 // 所有 API Key 均保存在 Cloudflare Worker Secret，永不暴露到前端。
 
 export const CURRENT_GOAL_FOCUS =
@@ -145,7 +145,7 @@ async function callOpenRouter({ apiKey, model, messages, jsonMode, maxTokens, te
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": siteUrl || "https://learn.xiaohaixiong.com",
-        "X-Title": "AI Learn Coach"
+        "X-Title": "XHX Learn Coach"
       },
       body: JSON.stringify(payload)
     },

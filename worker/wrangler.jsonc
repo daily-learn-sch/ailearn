@@ -25,7 +25,7 @@
     "R2_PUBLIC_BASE": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev",
     "GITHUB_REPO": "daily-learn-sch/ailearn",
     "SITE_URL": "https://learn.xiaohaixiong.com",
-    "REMINDER_FROM": "AI Learn Coach <coach@xiaohaixiong.com>",
+    "REMINDER_FROM": "XHX Learn Coach <coach@xiaohaixiong.com>",
     "DEFAULT_AI_PROVIDER": "gemini",
     "GEMINI_MODELS": "gemini-4-neon,gemini-4-carbon,gemini-4-hydrogen,gemini-flash-latest",
     "GEMINI_THINKING_LEVEL": "XHIGH",

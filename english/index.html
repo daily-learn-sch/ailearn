@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16654e">
-<title>英语数据驾驶舱 · AI Learn</title>
+<title>英语数据驾驶舱 · XHX Learn</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
@@ -492,7 +492,7 @@ async function init() {
 
   document.getElementById("btnExportDiaries").onclick = () => {
     if (!diaries.length) { showToast("暂无微日记可导出"); return; }
-    const md = ["# AI Learn 微日记与随身金句归档", ""].concat(
+    const md = ["# XHX Learn 微日记与随身金句归档", ""].concat(
       diaries.map((d) => `## ${d.entry_date} (${d.golden_source || "#微日记"})\n- ⭐ 金句：${d.golden_sentence || ""}\n- 🌱 i+1：${d.i_plus_1_text || d.corrected_text || ""}\n- ✍️ 原稿：${d.raw_text || ""}\n`)
     ).join("\n");
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });

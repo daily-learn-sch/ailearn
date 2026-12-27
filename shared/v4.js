@@ -1,4 +1,4 @@
-// AI Learn v4.0 核心铁面数据引擎：统一习惯总账、外教 A2 12 课、Murphy 蓝皮书、微日记/金句续算、欧路 OpenAPI 桥接、3 档生活节奏与周报生成
+// XHX Learn v4.0 核心铁面数据引擎：统一习惯总账、外教 A2 12 课、Murphy 蓝皮书、微日记/金句续算、欧路 OpenAPI 桥接、3 档生活节奏与周报生成
 import { shanghaiToday, weekdayMon0, addDays, mondayOf, getApiBase } from "./config.js";
 import { isSignedIn, getAccessToken } from "./auth.js";
 import { sbGet, sbUpsert, sbPost, isMissingTableError } from "./supabase.js";
@@ -847,7 +847,7 @@ export function buildWeeklyCoachReportMarkdown({
   const row = (name, fn) => `| ${name} | ${weekDays.map((d) => (fn(d) ? "✅" : (d.date > today ? "·" : "❌"))).join(" | ")} |`;
 
   return [
-    `# AI Learn 每周铁面战报（${mon} ~ ${sun}）`,
+    `# XHX Learn 每周铁面战报（${mon} ~ ${sun}）`,
     "",
     `> 核心提分达标：**${coreCount} / 7 天** ｜ 外教 1v1：**${italkiCount} 节** ｜ 微日记：**${diaryCount} 篇** ｜ 欧路保温：**${eudicCount}/7** ｜ 每日听力保温：**${listenCount}/7**`,
     `> 里程碑进度：外教 A2 **${a2Done}/12 课** ｜ Murphy 蓝皮书 Unit 44+ **${murphyDone} 单元** ｜ 近 7 天语法错误密度：**${avgErrorDensity != null ? `${avgErrorDensity} 次/百词` : "待积累"}** ｜ 外部盲测基线：**${latestBench ? `${latestBench.overall_band} (${latestBench.test_date})` : "4.25 (2026-07-12)"}**`,

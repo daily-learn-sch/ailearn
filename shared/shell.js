@@ -301,7 +301,7 @@ function ensureIosAppMeta() {
   if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')) {
     const m = document.createElement("meta");
     m.name = "apple-mobile-web-app-title";
-    m.content = "AI Learn";
+    m.content = "XHX Learn";
     document.head.appendChild(m);
   }
 }
@@ -390,7 +390,7 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
     <div class="al-topbar-inner">
       <a class="al-brand" href="${resolveRoot("")}" title="返回今日铁面主控台">
         <span class="al-brand-dot">✦</span>
-        <span>AI Learn${subtitle ? `<span class="al-brand-sub"> · ${esc(subtitle)}</span>` : ""}</span>
+        <span>XHX Learn${subtitle ? `<span class="al-brand-sub"> · ${esc(subtitle)}</span>` : ""}</span>
       </a>
       <nav class="al-desktop-nav" aria-label="桌面主导航">
         ${desktopAllItems
