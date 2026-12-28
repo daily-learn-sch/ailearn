@@ -255,39 +255,40 @@ function renderDebtList() {
 }
 
 function renderMurphyList() {
-  const doneCnt = MURPHY_HIGH_VALUE_UNITS.filter((u) => currMap[`murphy_${u.unit}`]?.status === "done").length;
-  document.getElementById("murphyBadge").textContent = `${doneCnt} / ${MURPHY_HIGH_VALUE_UNITS.length} 单元`;
-  document.getElementById("murphyBar").style.width = `${Math.round((doneCnt / MURPHY_HIGH_VALUE_UNITS.length) * 100)}%`;
+  const doneList = MURPHY_HIGH_VALUE_UNITS.filter((u) => currMap[`murphy_${u.unit}`]?.status === "done");
+  const todoList = MURPHY_HIGH_VALUE_UNITS.filter((u) => currMap[`murphy_${u.unit}`]?.status !== "done");
+  document.getElementById("murphyBadge").textContent = `${doneList.length} / ${MURPHY_HIGH_VALUE_UNITS.length} 单元`;
+  document.getElementById("murphyBar").style.width = `${Math.round((doneList.length / MURPHY_HIGH_VALUE_UNITS.length) * 100)}%`;
 
-  const nextU = MURPHY_HIGH_VALUE_UNITS.find((u) => currMap[`murphy_${u.unit}`]?.status !== "done") || MURPHY_HIGH_VALUE_UNITS[0];
-  const nextIdx = MURPHY_HIGH_VALUE_UNITS.indexOf(nextU);
-  const visible = showAllUnits
-    ? MURPHY_HIGH_VALUE_UNITS
-    : MURPHY_HIGH_VALUE_UNITS.slice(Math.max(0, nextIdx - 1), Math.min(MURPHY_HIGH_VALUE_UNITS.length, nextIdx + 5));
-
-  const html = visible.map((u) => {
-    const key = `murphy_${u.unit}`;
-    const isDone = currMap[key]?.status === "done";
-    const isNext = u.unit === nextU.unit && !isDone;
-    return `
+  const rowHtml = (u, isNext = false, isDone = false) => `
       <div class="unit-row${isDone ? " done" : ""}${isNext ? " next" : ""}" id="unit-${u.unit}">
         <div style="min-width:0;flex:1">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="badge ${isDone ? "ok" : (isNext ? "amber" : "gray")}">Unit ${u.unit} · ${esc(u.group)}</span>
+            <span class="badge ${isDone ? "ok" : (isNext ? "amber" : "gray")}">${isDone ? "✅ 已学" : (isNext ? `🎯 当前 · Unit ${u.unit}` : `Unit ${u.unit}`)} · ${esc(u.group)}</span>
             <span style="font-size:.78rem">${esc(u.ielts)}</span>
           </div>
           <div style="font-weight:700;font-size:.9rem;margin-top:4px">${esc(u.title)}</div>
         </div>
         <div class="btn-row" style="gap:6px;flex:none">
           <button type="button" class="btn sm ghost" data-uquiz="${u.unit}">✨ 测 8 题</button>
-          <button type="button" class="btn sm${isDone ? " secondary" : ""}" data-utoggle="${u.unit}">${isDone ? "✅ 已学" : "勾选完成"}</button>
+          <button type="button" class="btn sm${isDone ? " secondary" : ""}" data-utoggle="${u.unit}">${isDone ? "取消" : "勾选完成"}</button>
         </div>
       </div>`;
-  }).join("");
 
-  const toggleBtn = `<button type="button" class="btn sm secondary full" id="btnToggleUnits">${showAllUnits ? "收起列表 ▴" : `展开全部 ${MURPHY_HIGH_VALUE_UNITS.length} 个雅思高价值单元 ▾`}</button>`;
+  const visibleTodo = showAllUnits ? todoList : todoList.slice(0, 4);
+  let html = visibleTodo.map((u, idx) => rowHtml(u, idx === 0, false)).join("");
+  if (todoList.length > 4) {
+    html += `<button type="button" class="btn sm secondary full" id="btnToggleUnits">${showAllUnits ? "收起后续单元 ▴" : `展开其余 ${todoList.length - 4} 个待学单元 ▾`}</button>`;
+  }
+  if (doneList.length) {
+    html += `<details style="margin-top:8px;padding:9px 11px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0">
+      <summary style="cursor:pointer;font-weight:700;font-size:.84rem;color:#166534">✅ 已学归档（${doneList.length} 单元 · 点此展开复习）▾</summary>
+      <div style="margin-top:8px">${doneList.map((u) => rowHtml(u, false, true)).join("")}</div>
+    </details>`;
+  }
+
   const box = document.getElementById("murphyList");
-  box.innerHTML = html + toggleBtn;
+  box.innerHTML = html;
 
   box.querySelectorAll("[data-utoggle]").forEach((btn) => {
     btn.onclick = async () => {
@@ -318,10 +319,13 @@ function renderMurphyList() {
     };
   });
 
-  document.getElementById("btnToggleUnits").onclick = () => {
-    showAllUnits = !showAllUnits;
-    renderMurphyList();
-  };
+  const tb = document.getElementById("btnToggleUnits");
+  if (tb) {
+    tb.onclick = () => {
+      showAllUnits = !showAllUnits;
+      renderMurphyList();
+    };
+  }
 }
 
 function loadLocalHistory() {

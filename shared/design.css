@@ -28,6 +28,7 @@
 }
 
 * { box-sizing: border-box; }
+[id] { scroll-margin-top: 72px; }
 html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
@@ -93,6 +94,89 @@ button, input, textarea, select { font: inherit; max-width: 100%; }
   background: #16654e;
   border-color: #16654e;
   color: #fff;
+  box-shadow: 0 2px 8px rgba(22, 101, 78, 0.28);
+}
+.al-focus-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(22, 101, 78, 0.12);
+  overflow: hidden;
+  pointer-events: none;
+}
+.al-focus-edge > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #16654e);
+  transition: width 0.4s ease;
+}
+.al-focus-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.al-focus-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 11px 6px;
+  border-radius: 13px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.al-focus-opt b { font-size: 0.92rem; color: var(--ink); }
+.al-focus-opt span { font-size: 0.72rem; color: var(--muted); }
+.al-focus-opt.active {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  box-shadow: 0 2px 10px rgba(22, 101, 78, 0.14);
+}
+.al-focus-opt.active b { color: var(--brand-ink); }
+.al-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  font-size: 0.83rem;
+  color: var(--ink-2);
+  line-height: 1.45;
+  cursor: pointer;
+}
+.al-check-row input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--brand);
+}
+/* 答案标准句 + 中文译文精讲卡 */
+.ans-std-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8faf9;
+  border: 1.5px solid #d1e7dd;
+  margin-top: 8px;
+}
+.ans-std-en {
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.6;
+}
+.ans-std-cn {
+  margin-top: 5px;
+  font-size: 0.88rem;
+  color: var(--brand-ink);
+  line-height: 1.55;
 }
 /* 电脑端 (>= 768px)：单层顶栏全览，彻底隐藏底栏与更多抽屉；手机端 (< 768px)：顶栏零导航，底栏唯一单层！ */
 @media (min-width: 768px) {
@@ -846,46 +930,19 @@ textarea.input:focus, input.input:focus, select.input:focus {
 }
 
 /* v3.6 专注舱（反分心禅模式）、双轨严格闯关与弹性排课样式 */
-body.al-focus-active {
-  padding-top: 76px;
-}
-body.al-focus-active .al-topbar {
-  top: 72px;
-}
 body.al-focus-mode .al-top-link,
 body.al-focus-mode .al-bottom-nav {
-  opacity: 0.48;
+  opacity: 0.45;
   transition: opacity 0.25s ease;
 }
 body.al-focus-mode .al-top-link:hover,
 body.al-focus-mode .al-bottom-nav:hover {
   opacity: 1;
 }
-.al-focus-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 75;
-  background: linear-gradient(135deg, #0f3d30 0%, #14533e 100%);
-  color: #fff;
-  border-bottom: 1px solid rgba(52, 211, 153, 0.35);
-  box-shadow: var(--shadow-lg);
-  padding: env(safe-area-inset-top, 0px) 12px 10px;
-}
-.al-focus-inner {
-  max-width: 780px;
-  margin: 0 auto;
-  padding-top: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
 .al-drift-banner {
   position: fixed;
   left: 50%;
-  top: 78px;
+  top: 62px;
   transform: translateX(-50%);
   width: min(94vw, 560px);
   z-index: 88;

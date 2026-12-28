@@ -413,9 +413,9 @@ function renderTaskCard(task, isExtra = false) {
         </div>
         <span class="v4-lamp${task.passed ? " on" : ""}" title="${task.passed ? "今日已通关" : "待点亮"}">${task.passed ? "✓" : "○"}</span>
       </div>
-      <div class="v4-pass-rule">${task.passed ? "✅ 今日已达标通关！" : esc(task.passRule)}</div>
+      <div class="v4-pass-rule">${task.passed ? (String(task.passRule || "").startsWith("✅") ? esc(task.passRule) : "✅ 今日已达标通关！") : esc(task.passRule)}</div>
       <div class="btn-row" style="margin-top:11px">
-        <a class="btn sm${task.passed ? " secondary" : ""}" href="${escAttr(task.href)}" data-focus-min="${task.minutes}" data-focus-title="${escAttr(task.title)}" data-focus-id="${escAttr(task.id)}">${task.passed ? "再练一遍" : esc(task.cta)}</a>
+        <a class="btn sm${task.passed ? " secondary" : ""}" href="${escAttr(task.href)}"${task.passed ? "" : ` data-focus-min="${task.minutes}" data-focus-title="${escAttr(task.title)}" data-focus-id="${escAttr(task.id)}"`}>${task.passed ? "继续深入 / 再练" : esc(task.cta)}</a>
         ${task.altHref ? `<a class="btn sm ghost" href="${escAttr(task.altHref)}">${esc(task.altLabel || "备选入口")}</a>` : ""}
       </div>
     </div>`;
@@ -443,14 +443,15 @@ function renderSchedule() {
     deepSec.classList.add("hidden");
   }
 
-  // 点击主任务时顺手启动静默专注计时（不强行遮挡页面，可随时切禅模式）
+  // 点击未完成主任务时顺手启动/续接静默专注计时（绝不清零已有计时，已完成任务不重复启动）
   document.querySelectorAll("#missionSection [data-focus-id]").forEach((a) => {
     a.addEventListener("click", () => {
       startFocusBlock({
         id: a.dataset.focusId,
         title: a.dataset.focusTitle,
         minutes: Number(a.dataset.focusMin) || 20,
-        zen: false
+        zen: false,
+        force: false
       });
     });
   });
@@ -724,19 +725,22 @@ async function init() {
     if (c && Array.isArray(c.activities) && c.activities.length) coreDates.add(d);
   });
 
-  // 今日各项真实完成态
+  // 今日各项真实完成态（同步兼容 5m 靶向听写、Murphy 旧债销账、跨日刷往期题，绝不割裂！）
+  const todayActs = Array.isArray(checkins[today]?.activities) ? checkins[today].activities : [];
   const a2Today = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.updated_at) === today && (c.status === "done" || (c.steps_json && c.steps_json.quiz)));
-  const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => c.kind === "murphy_grammar" && shanghaiYMD(c.updated_at) === today && c.status === "done");
+  const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.updated_at) === today && c.status === "done");
+  const drillDoneToday = drillsDone.some((r) => r.drill_date === today || shanghaiYMD(r.finished_at) === today)
+    || todayActs.some((a) => String(a).startsWith("listening_"));
   todayStatus = {
     a2DoneToday: a2Today,
-    epDoneToday: epDone.some((r) => shanghaiYMD(r.completed_at) === today),
-    drillDoneToday: drillsDone.some((r) => r.drill_date === today),
-    readDoneToday: readSess.some((r) => r.read_date === today && r.passed),
-    speakDoneToday: speakRows.some((r) => r.speak_date === today),
+    epDoneToday: epDone.some((r) => shanghaiYMD(r.completed_at) === today) || todayActs.includes("englishpod"),
+    drillDoneToday,
+    readDoneToday: readSess.some((r) => r.read_date === today && r.passed) || todayActs.includes("reading"),
+    speakDoneToday: speakRows.some((r) => r.speak_date === today) || todayActs.includes("speaking"),
     diaryDoneToday: diaries.some((r) => r.entry_date === today),
     murphyDoneToday: murphyToday,
     italkiDoneToday: !!todayHabit.italki_done,
-    reviewDoneToday: !!(checkins[today]?.activities || []).includes("srs_review")
+    reviewDoneToday: todayActs.includes("srs_review")
   };
 
   // 本周统计渲染

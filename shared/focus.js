@@ -1,4 +1,4 @@
-// AI Learn v3.7 反分心专注舱引擎（跨页倒计时 + 切后台失焦监控 + 真实专注率 + Mac↔iPhone 云端同步）
+// XHX Learn v4.1.4 反分心专注舱引擎（零遮屏顶栏实时倒计时 + 绝不重置已计时间 + 打卡自动收工 + 切后台防分心）
 import { shanghaiToday, fmtClock, esc, resolveRoot } from "./config.js";
 import { recordDailyCheckin } from "./srs.js";
 import { fetchCloudStudyState, pushCloudStudyState, mergeFocusStats } from "./sync.js";
@@ -11,7 +11,6 @@ function loadActive() {
     const raw = JSON.parse(localStorage.getItem(ACTIVE_FOCUS_KEY) || "null");
     if (!raw || !raw.title) return null;
     if (raw.date !== shanghaiToday()) return null;
-    // 自动清理超时/过期已达 00:00 且滞留超过 3 分钟的僵尸专注舱，绝不长期遮挡或锁定顶栏
     if (raw.startedAt && Date.now() - raw.startedAt > 4 * 3600 * 1000) {
       localStorage.removeItem(ACTIVE_FOCUS_KEY);
       return null;
@@ -24,6 +23,10 @@ function loadActive() {
   } catch {
     return null;
   }
+}
+
+export function getActiveFocus() {
+  return loadActive();
 }
 
 function saveActive(st) {
@@ -53,7 +56,6 @@ function mutateTodayStats(fn, { syncCloud = true, replaceCompletedIds = false } 
     const cur = all[today] || { focusedSec: 0, awaySec: 0, distractions: 0, completedBlocks: 0, completedIds: [] };
     fn(cur);
     all[today] = cur;
-    // 只保留最近 30 天
     const keys = Object.keys(all).sort();
     while (keys.length > 30) delete all[keys.shift()];
     localStorage.setItem(FOCUS_STATS_KEY, JSON.stringify(all));
@@ -108,8 +110,19 @@ export async function hydrateFocusFromCloud(date = shanghaiToday()) {
   return cloud;
 }
 
-export function startFocusBlock({ id = "", title = "专注训练", minutes = 15, zen = false } = {}) {
+// 关键修复：若已有正在运行的专注舱且非手动 force 重开，绝不清零已累计的 focusedSec！
+export function startFocusBlock({ id = "", title = "专注训练", minutes = 20, zen = false, force = false } = {}) {
   const targetSec = Math.max(180, Math.round(Number(minutes) * 60));
+  const existing = loadActive();
+  if (!force && existing && (existing.focusedSec || 0) < (existing.targetSec || 300)) {
+    // 无缝保留已专注时长，不重复归零！仅在切换到新任务时平滑更新标题
+    if (title && existing.title !== title) existing.title = title;
+    if (id && !existing.id) existing.id = id;
+    if (zen) existing.zen = true;
+    saveActive(existing);
+    renderBar();
+    return existing;
+  }
   const st = {
     id: id || `f_${Date.now()}`,
     date: shanghaiToday(),
@@ -126,7 +139,7 @@ export function startFocusBlock({ id = "", title = "专注训练", minutes = 15,
   return st;
 }
 
-export function stopFocusBlock({ completed = false } = {}) {
+export function stopFocusBlock({ completed = false, skipCheckin = false } = {}) {
   const st = loadActive();
   if (st) {
     if (completed || (st.focusedSec || 0) >= 60) {
@@ -141,8 +154,7 @@ export function stopFocusBlock({ completed = false } = {}) {
         }
       });
     }
-    // 严格口径：只有真正点「✅ 完成」才记入云端每日打卡，点「✕」退出绝不虚记打卡
-    if (completed) {
+    if (completed && !skipCheckin) {
       recordDailyCheckin({
         mode: (st.focusedSec || 0) >= 600 ? "standard_15min" : "quick_3min",
         activity: `focus_${st.id || "block"}`,
@@ -152,33 +164,39 @@ export function stopFocusBlock({ completed = false } = {}) {
   }
   saveActive(null);
   document.body.classList.remove("al-focus-mode", "al-focus-active");
-  document.body.style.paddingTop = "";
-  const tb = document.querySelector(".al-topbar");
-  if (tb) tb.style.top = "";
+  if (driftBanner) driftBanner.classList.add("hidden");
   renderBar();
+}
+
+export function toggleFocusZen() {
+  const st = loadActive();
+  if (!st) return false;
+  st.zen = !st.zen;
+  saveActive(st);
+  renderBar();
+  return st.zen;
 }
 
 export function shrinkToFiveMin() {
   const st = loadActive();
   if (st) {
-    st.targetSec = Math.max(st.focusedSec + 300, 300);
+    st.targetSec = Math.max((st.focusedSec || 0) + 300, 300);
     st.title = `🛟 5 分钟启动阀 · ${st.title.replace(/^🛟 5 分钟启动阀 · /, "")}`;
     saveActive(st);
     renderBar();
   } else {
-    startFocusBlock({ id: "rescue_5m", title: "🛟 5 分钟极简启动", minutes: 5, zen: false });
+    startFocusBlock({ id: "rescue_5m", title: "🛟 5 分钟极简启动", minutes: 5, zen: false, force: true });
     if (!location.pathname.includes("practice.html")) {
       location.href = resolveRoot("listening/practice.html?mode=quick");
     }
   }
 }
 
-let barEl = null;
 let driftBanner = null;
 let tickTimer = null;
 let hiddenSince = null;
 
-function showDriftPullback(awaySec, st) {
+function showDriftPullback(awaySec) {
   if (!driftBanner) {
     driftBanner = document.createElement("div");
     driftBanner.className = "al-drift-banner";
@@ -190,109 +208,65 @@ function showDriftPullback(awaySec, st) {
   driftBanner.innerHTML = `
     <div>
       <b>👀 欢迎回来！刚离开 ${esc(dur)}（已自动暂停计时，绝不虚记时长）</b>
-      <div style="font-size:.82rem;opacity:.9;margin-top:2px">遇难分心很正常——深呼吸，只需把眼前这一小步做完就点亮进度！如果状态很差，可以点「🛟 切 5 分钟」。</div>
+      <div style="font-size:.82rem;opacity:.9;margin-top:2px">深呼吸继续完成眼前这一步；若已经练完，点顶栏绿色倒计时即可直接收工。</div>
     </div>
-    <button type="button" class="btn sm amber" id="alDriftOk">继续专注</button>`;
+    <button type="button" class="btn sm amber" id="alDriftOk">继续</button>`;
   driftBanner.classList.remove("hidden");
   driftBanner.querySelector("#alDriftOk").onclick = () => driftBanner.classList.add("hidden");
-  setTimeout(() => driftBanner?.classList.add("hidden"), 9000);
+  setTimeout(() => driftBanner?.classList.add("hidden"), 7500);
 }
 
-function syncTopbarOffset() {
-  if (!barEl || barEl.classList.contains("hidden")) {
-    document.body.style.paddingTop = "";
-    const tb = document.querySelector(".al-topbar");
-    if (tb) tb.style.top = "";
-    return;
-  }
-  const h = Math.ceil(barEl.getBoundingClientRect().height || 74);
-  document.body.style.paddingTop = `${h}px`;
-  const tb = document.querySelector(".al-topbar");
-  if (tb) tb.style.top = `${h}px`;
-}
-
-let barKey = "";
-function renderBar(forceRebuild = false) {
+// 零占屏设计：不再在页面顶部塞入 92px 巨型深绿条！
+// 直接让顶栏的专注胶囊变身实心翡翠绿实时倒计时「⏱ 19:42」，并在顶栏底部绘制 3px 细腻进度条。
+function renderBar() {
   const st = loadActive();
+  const pill = document.getElementById("alFocusTrigger");
+  const topbar = document.querySelector(".al-topbar");
+  let edge = document.getElementById("alFocusEdge");
+
+  // 清除旧版可能残留的 body paddingTop/top
+  document.body.style.paddingTop = "";
+  if (topbar) topbar.style.top = "";
+
   if (!st) {
-    if (barEl) barEl.classList.add("hidden");
     document.body.classList.remove("al-focus-mode", "al-focus-active");
-    syncTopbarOffset();
-    barKey = "";
+    if (pill) {
+      pill.classList.remove("running");
+      pill.innerHTML = `🎯<span class="al-focus-txt">专注</span>`;
+      pill.title = "一键开启反分心专注舱";
+    }
+    if (edge) edge.classList.add("hidden");
+    window.dispatchEvent(new CustomEvent("ailearn:focus-tick", { detail: null }));
     return;
   }
 
-  document.body.classList.add("al-focus-active");
   const remain = Math.max(0, st.targetSec - (st.focusedSec || 0));
   if (remain === 0 && st.zen) {
     st.zen = false;
     saveActive(st);
   }
+  document.body.classList.add("al-focus-active");
   document.body.classList.toggle("al-focus-mode", !!st.zen && remain > 0);
 
-  if (!barEl) {
-    barEl = document.createElement("div");
-    barEl.id = "alFocusBar";
-    barEl.className = "al-focus-bar";
-    document.body.appendChild(barEl);
+  const pct = Math.min(100, Math.round(((st.focusedSec || 0) / Math.max(1, st.targetSec)) * 100));
+  if (pill) {
+    pill.classList.add("running");
+    pill.innerHTML = `<span>⏱</span><span class="tabular">${fmtClock(remain)}</span>`;
+    pill.title = `${st.title}（点击展开控制 / 提前完成）`;
   }
-  barEl.classList.remove("hidden");
-
-  const total = (st.focusedSec || 0) + (st.awaySec || 0);
-  const rate = total > 0 ? Math.round(((st.focusedSec || 0) / total) * 100) : 100;
-  const pct = Math.min(100, Math.round(((st.focusedSec || 0) / st.targetSec) * 100));
-  const nextKey = `${st.id}|${st.title}|${st.zen ? 1 : 0}`;
-
-  if (forceRebuild || barKey !== nextKey || !barEl.querySelector("#alFocusRemain")) {
-    barKey = nextKey;
-    barEl.innerHTML = `
-      <div class="al-focus-inner">
-        <div style="min-width:0;flex:1">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="mission-tag">🎯 专注舱</span>
-            <b style="font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(st.title)}</b>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;margin-top:4px;font-size:.76rem;color:rgba(255,255,255,.82)">
-            <span class="tabular" id="alFocusRemain">⏱️ 剩 <b>${fmtClock(remain)}</b></span>
-            <span class="tabular" id="alFocusRate">专注率 <b>${rate}%</b>${st.distractions ? ` · 分心 ${st.distractions} 次` : ""}</span>
-          </div>
-          <div style="height:4px;border-radius:999px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden">
-            <span id="alFocusProg" style="display:block;height:100%;width:${pct}%;background:#34d399;transition:width .4s"></span>
-          </div>
-        </div>
-        <div style="display:flex;gap:5px;flex:none;flex-wrap:nowrap;align-items:center">
-          <button type="button" class="btn sm secondary" id="alFocusZen" title="开关零干扰禅模式" style="min-height:32px;padding:4px 8px;font-size:.75rem">${st.zen ? "退出免打扰" : "免打扰"}</button>
-          <button type="button" class="btn sm amber" id="alFocusShrink" title="状态不好？先降成 5 分钟启动" style="min-height:32px;padding:4px 8px;font-size:.75rem">🛟 5m</button>
-          <button type="button" class="btn sm" id="alFocusDone" title="完成并记入今日战绩" style="min-height:32px;padding:4px 9px;font-size:.75rem;background:#10b981;color:#052e16">✅ 完成</button>
-          <button type="button" class="btn sm ghost" id="alFocusCancel" title="关闭专注舱（不标记完成）" aria-label="退出专注舱" style="min-height:32px;padding:4px 7px;font-size:.78rem;color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.22)">✕</button>
-        </div>
-      </div>`;
-
-    barEl.querySelector("#alFocusZen").onclick = () => {
-      const cur = loadActive();
-      if (!cur) return;
-      cur.zen = !cur.zen;
-      saveActive(cur);
-      renderBar(true);
-    };
-    barEl.querySelector("#alFocusShrink").onclick = () => shrinkToFiveMin();
-    barEl.querySelector("#alFocusDone").onclick = () => {
-      stopFocusBlock({ completed: true });
-      if (window.dispatchEvent) window.dispatchEvent(new CustomEvent("ailearn:focus-completed"));
-    };
-    barEl.querySelector("#alFocusCancel").onclick = () => {
-      stopFocusBlock({ completed: false });
-      if (window.dispatchEvent) window.dispatchEvent(new CustomEvent("ailearn:focus-updated", { detail: getTodayFocusStats() }));
-    };
-  } else {
-    const rEl = barEl.querySelector("#alFocusRemain");
-    const rateEl = barEl.querySelector("#alFocusRate");
-    const pEl = barEl.querySelector("#alFocusProg");
-    if (rEl) rEl.innerHTML = `⏱️ 剩 <b>${fmtClock(remain)}</b>`;
-    if (rateEl) rateEl.innerHTML = `专注率 <b>${rate}%</b>${st.distractions ? ` · 分心 ${st.distractions} 次` : ""}`;
-    if (pEl) pEl.style.width = `${pct}%`;
+  if (topbar) {
+    if (!edge) {
+      edge = document.createElement("div");
+      edge.id = "alFocusEdge";
+      edge.className = "al-focus-edge";
+      edge.innerHTML = `<span></span>`;
+      topbar.appendChild(edge);
+    }
+    edge.classList.remove("hidden");
+    const inner = edge.firstElementChild;
+    if (inner) inner.style.width = `${Math.max(2, pct)}%`;
   }
-  syncTopbarOffset();
+  window.dispatchEvent(new CustomEvent("ailearn:focus-tick", { detail: { ...st, remain, pct } }));
 }
 
 let mounted = false;
@@ -300,6 +274,16 @@ export function mountFocusPodBar() {
   if (mounted) return;
   mounted = true;
   renderBar();
+
+  // 全站统一收工总线：任意页面完成真实打卡后，自动结算并安静关闭专注舱！绝不在打完卡后还抓“分心”！
+  window.addEventListener("ailearn:task-completed", (e) => {
+    const act = String(e?.detail?.activity || "");
+    if (act.startsWith("focus_")) return;
+    const st = loadActive();
+    if (!st) return;
+    stopFocusBlock({ completed: true, skipCheckin: true });
+    window.dispatchEvent(new CustomEvent("ailearn:focus-auto-settled", { detail: { title: st.title, sec: st.focusedSec || 0 } }));
+  });
 
   document.addEventListener("visibilitychange", () => {
     const st = loadActive();
@@ -314,7 +298,7 @@ export function mountFocusPodBar() {
         st.distractions = (st.distractions || 0) + 1;
         saveActive(st);
         renderBar();
-        showDriftPullback(awaySec, st);
+        showDriftPullback(awaySec);
       }
     }
   });
@@ -327,14 +311,14 @@ export function mountFocusPodBar() {
     saveActive(st);
     renderBar();
     if (st.focusedSec === st.targetSec) {
-      showDriftPullback(0, st);
+      showDriftPullback(0);
       if (driftBanner) {
         driftBanner.innerHTML = `
           <div>
-            <b>🎉 本轮专注块时间到！你稳稳扛住了诱惑！</b>
-            <div style="font-size:.82rem;opacity:.9;margin-top:2px">点右侧「✅ 完成」记入今日专注战绩，休息 5 分钟再开下一块。</div>
+            <b>🎉 本轮专注时间到！稳稳扛住了诱惑！</b>
+            <div style="font-size:.82rem;opacity:.9;margin-top:2px">点右侧「✅ 收工」记入今日专注战绩，起身活动 5 分钟。</div>
           </div>
-          <button type="button" class="btn sm" id="alDriftFin" style="background:#10b981;color:#052e16">✅ 打卡休息</button>`;
+          <button type="button" class="btn sm" id="alDriftFin" style="background:#10b981;color:#052e16">✅ 收工</button>`;
         driftBanner.querySelector("#alDriftFin").onclick = () => {
           driftBanner.classList.add("hidden");
           stopFocusBlock({ completed: true });

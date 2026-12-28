@@ -1101,20 +1101,27 @@ async function handleExplainMistake(req, env) {
   const mode = body?.mode === "shadowing" ? "shadowing" : "dictation";
   if (!expected) return jsonResp(req, { ok: false, error: "missing expected sentence" }, 400);
 
-  const sys = `你是精通英语语音连读与雅思听口的中国工程师英语教练。
+  const mistakes = Array.isArray(body?.mistakes) ? body.mistakes.slice(0, 6) : [];
+  const isPerfect = mistakes.length === 0 && actual && actual.toLowerCase().replace(/[^a-z0-9]/g, "") === expected.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  const sys = `你是精通英语语音连读、实用语法与雅思听口的中国工程师英语教练。
 系统使命：${SYSTEM_MISSION}
-任务：针对学员刚做错的一句${mode === "shadowing" ? "跟读录音转写" : "听写"}，用大白话瞬间点透「为什么没听清 / 为什么读偏」，控制在手机一屏内看完。
+任务：针对学员刚练完的一句${mode === "shadowing" ? "跟读录音" : "听写"}（${isPerfect ? "本句全对，但学员希望深度吃透句型、地道表达和口语套用" : "存在错词或未听清"}），给出简明透彻、手机一屏看完的详细精讲。
 只返回严格 JSON：
 {
-  "root_cause_tag": "4-8字标签（如：连读弱读 / -ed尾音听辨 / 冠词吞音 / 词组不熟 / 元音发音偏移）",
-  "why_cn": "2-3句具体分析这次错在哪个词、为什么会听错或读偏",
-  "linking_tip": "用斜杠标出关键连读/弱读/尾音拆解（如：picked up → /pɪk-tʌp/，d 失去爆破连到 up）",
-  "drill_10s": "1条立刻能照做的 10 秒模仿口诀"
+  "root_cause_tag": "4-8字标签（全对用如：整句精讲·完成时 / 地道表达拆解；错题用如：连读弱读 / -ed尾音听辨 / 冠词吞音）",
+  "translation_cn": "准确自然的完整中文翻译（非逐字机翻）",
+  "why_cn": "${isPerfect ? "1-2句点明这句最值得收入口语武器库的亮点（结构或地道表达）" : "2-3句具体分析错在哪个词、为什么会听错或读偏"}",
+  "grammar_points_cn": "1-2句清晰点透句中关键时态/搭配/语法坑（如 has attended ... for / moving up / used to / tiring vs tired）",
+  "linking_tip": "用斜杠标出关键连读/弱读/尾音拆解（如：moving up → /muːvɪŋ-ʌp/，for two years 中 for 弱读 /fə/）",
+  "oral_imitation_en": "1句可直接用于日常或工作聊天的高频仿造英文句（Band 5.5–6.5 自然口语）",
+  "drill_10s": "1条立刻能照做的 10 秒跟读模仿口诀",
+  "key_phrases": ["1-3个最值得推入欧路核心本的实用词组或单词"]
 }`;
 
   const userMsg = `原句：${expected}
 学员${mode === "shadowing" ? "跟读转写" : "听写结果"}：${actual || "(未写/未识别)"}
-错词明细：${JSON.stringify((body?.mistakes || []).slice(0, 6))}`;
+错词明细：${JSON.stringify(mistakes)}`;
 
   const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
@@ -1123,7 +1130,7 @@ async function handleExplainMistake(req, env) {
     system: sys,
     user: userMsg,
     jsonMode: true,
-    maxTokens: 650,
+    maxTokens: 900,
     temperature: 0.4
   });
 
@@ -2059,7 +2066,7 @@ Return STRICT valid JSON only (no markdown fence):
   "theme_tag": "3-5 words describing today's shared theme",
   "passage": "Cohesive natural spoken English passage (95-125 words, 2 short paragraphs separated by \\n\\n)",
   "sentences": [
-    {"text": "Exact sentence copied verbatim from passage (11-20 words, targeting past tense / 3rd-person -s / phrasal verb)", "hint_cn": "8-16字中文内容提示，不直译"}
+    {"text": "Exact sentence copied verbatim from passage (11-20 words, targeting past tense / 3rd-person -s / phrasal verb)", "hint_cn": "8-16字中文内容提示，不剧透英文原词", "translation_cn": "准确自然的完整中文翻译（判分后展示）", "key_points_cn": "1句点透本句最核心的语法结构或地道短语（判分后展示）"}
   ],
   "shadow_sentences": [
     {"text": "Natural adult ${shadowLevel} spoken sentence tied to today's topic (8-14 words)"}

@@ -231,6 +231,11 @@ export async function saveCurriculumItem(item) {
   };
   all[next.item_key] = next;
   writeLs(LS_CURR, all);
+  if (next.status === "done") {
+    try {
+      window.dispatchEvent(new CustomEvent("ailearn:task-completed", { detail: { activity: next.kind, itemKey: next.item_key } }));
+    } catch {}
+  }
 
   if (isSignedIn() && !missingTables.has("curriculum_progress")) {
     try {
@@ -264,6 +269,9 @@ export function cacheLocalDiaryEntry(entry) {
   const list = readLs(LS_DIARY, []);
   const next = [entry, ...list.filter((x) => !(entry.id && x.id === entry.id))].slice(0, 60);
   writeLs(LS_DIARY, next);
+  try {
+    window.dispatchEvent(new CustomEvent("ailearn:task-completed", { detail: { activity: "micro_diary" } }));
+  } catch {}
 }
 
 export function computeGoldenSentenceDay(entries = []) {
@@ -551,7 +559,13 @@ export function buildTodayIronSchedule({
     };
   }
 
-  // 工作日铁面固定 2 项硬任务（按周一到周日排死，彻底消灭选择困难症！）
+  // 工作日铁面固定 2 项硬任务（按周一到周日排死，且同类真实完成实时点亮绿灯，绝不割裂惩罚真实学习！）
+  const anyListenToday = !!(status.a2DoneToday || status.drillDoneToday || status.epDoneToday);
+  const anyOutputToday = !!(status.speakDoneToday || status.diaryDoneToday || status.italkiDoneToday);
+  const listenAltPassNote = !status.a2DoneToday && (status.drillDoneToday || status.epDoneToday)
+    ? `✅ 今日听力绿灯已由「${status.drillDoneToday ? "5m 靶向听写" : "EP 精听"}」点亮！如精力够可顺手攻克外教 A2 第 ${nextA2.num} 课`
+    : "";
+
   const byWeekday = [
     // Mon (0)
     [
@@ -560,22 +574,28 @@ export function buildTodayIronSchedule({
         slot: "硬任务 ① · 起床第一件事（20m）",
         title: `🎧 外教 A2 第 ${nextA2.num} 课：${nextA2.title}`,
         desc: `听真人录音做题 + 对原文重听 1 遍并标出听不清的连读点（${nextA2.title_cn}）。`,
-        passRule: "通关线：在听力中心录入本课正确率并勾选「做题 + 看原文重听」",
+        passRule: listenAltPassNote || "通关线：在听力中心完成本课 A2 勾选（或完成今日 5m 靶向听写 / EP 精听即可点亮）",
         minutes: 20,
         href: `listening/index.html#a2-${nextA2.num}`,
+        altHref: "listening/practice.html?mode=quick",
+        altLabel: "⚡ 5m 靶向听写",
         cta: "去攻克本课 A2 →",
-        passed: !!status.a2DoneToday
+        passed: anyListenToday
       },
       {
         id: "mon_retell",
         slot: "硬任务 ② · 输出激活（15m）",
         title: `🎙️ A2 第 ${nextA2.num} 课 · 60 秒 AI 复述预演`,
         desc: "合上原文把刚听的 A2 课用 45–60 秒讲给 AI 听，拿 i+1（Band 5.5–6.0）纠错并跟读 1 遍。",
-        passRule: "通关线：完成 1 轮口语录音 + AI 实时纠错 + 跟读示范句",
+        passRule: status.diaryDoneToday && !status.speakDoneToday
+          ? "✅ 今日输出绿灯已由「微日记」点亮！也可顺手开麦复述 60 秒"
+          : "通关线：完成 1 轮口语录音拿 AI 纠错（或不方便说话时写 1 篇微日记即可点亮）",
         minutes: 15,
         href: `speaking/index.html?retell=${a2RetellPayload}`,
+        altHref: "diary/index.html",
+        altLabel: "📝 改写微日记",
         cta: "开麦复述 A2 →",
-        passed: !!status.speakDoneToday
+        passed: anyOutputToday
       }
     ],
     // Tue (1)
@@ -585,25 +605,25 @@ export function buildTodayIronSchedule({
         slot: "硬任务 ① · 起床第一件事（20m）",
         title: "📻 EnglishPod365 · 20 分钟原子精听",
         desc: "只啃核心 4–5 句真人对话（废除 1 小时重仪式！），标出 B 类“认识但听不出”词并跟读 3 句。",
-        passRule: "通关线：完成盲听 + 精听核心句标错（或完成 5 分钟靶向听写 ≥75 分）",
+        passRule: "通关线：完成盲听 + 精听核心句标错（或完成 5 分钟靶向听写 / 外教 A2）",
         minutes: 20,
         href: "listening/englishpod.html",
-        altHref: "listening/practice.html",
-        altLabel: "5m 靶向补刀",
+        altHref: "listening/practice.html?mode=quick",
+        altLabel: "⚡ 5m 靶向补刀",
         cta: "进入 20m 原子精听 →",
-        passed: !!(status.epDoneToday || status.drillDoneToday)
+        passed: anyListenToday
       },
       {
         id: "tue_murphy",
         slot: "硬任务 ② · 桌旁地基（20m）",
         title: `📘 Murphy 蓝皮书 Unit ${nextMurphy.unit} + 5m 微日记`,
-        desc: `纸书 15 分钟做完 Unit ${nextMurphy.unit}（${nextMurphy.group}：${nextMurphy.title}）→ 语法页勾选 + 写 3 句微日记练手。`,
-        passRule: "通关线：语法页勾选今日 Unit 或完成 1 篇微日记语法精批",
+        desc: `纸书 15 分钟做完 Unit ${nextMurphy.unit}（${nextMurphy.group}：${nextMurphy.title}）→ 语法页勾选（或先快测销账 1 个旧债单元）+ 写 3 句微日记。`,
+        passRule: "通关线：语法页销账 1 个旧债 / 勾选今日 Unit，或完成 1 篇微日记语法精批",
         minutes: 20,
         href: `grammar/index.html#unit-${nextMurphy.unit}`,
         altHref: "diary/index.html",
-        altLabel: "写 3 句微日记",
-        cta: "打卡 Unit 并练题 →",
+        altLabel: "📝 写 3 句微日记",
+        cta: "去蓝皮书销账/打卡 →",
         passed: !!(status.murphyDoneToday || status.diaryDoneToday)
       }
     ],
@@ -629,13 +649,13 @@ export function buildTodayIronSchedule({
         desc: hasItalkiToday
           ? "上完 Andrea 课立刻花 3 分钟贴入老师总结/纠错，AI 自动拆解并带例句推送欧路核心本。"
           : "当前未预约今日外教课：先用站内 Stage 1 口语练 1 轮保持开口手感，随时可点右侧去排下次 Andrea 课。",
-        passRule: "通关线：完成 1 轮 AI 实时口语批改，或保存今日 Andrea 课后复盘",
+        passRule: "通关线：完成 1 轮 AI 实时口语批改 / 微日记，或保存今日 Andrea 课后复盘",
         minutes: 20,
         href: hasItalkiToday ? "speaking/index.html#andrea-capture" : "speaking/index.html",
         altHref: "speaking/index.html#andrea-capture",
         altLabel: "📅 约课 / 复盘",
         cta: hasItalkiToday ? "进入 Andrea 复盘 →" : "开麦练 1 轮 →",
-        passed: !!(status.italkiDoneToday || status.speakDoneToday)
+        passed: anyOutputToday
       }
     ],
     // Thu (3)
@@ -645,22 +665,26 @@ export function buildTodayIronSchedule({
         slot: "硬任务 ① · 起床第一件事（20m）",
         title: `🎧 外教 A2 第 ${nextA2.num} 课：${nextA2.title}`,
         desc: `继续推进 A2 12 课主线（${nextA2.title_cn}），做完题立刻对原文听 1 遍抓连读。`,
-        passRule: "通关线：听力中心录入本课正确率并勾选「做题 + 看原文」",
+        passRule: listenAltPassNote || "通关线：听力中心录入本课正确率并勾选「做题 + 看原文」（或完成 5m 靶向听写）",
         minutes: 20,
         href: `listening/index.html#a2-${nextA2.num}`,
+        altHref: "listening/practice.html?mode=quick",
+        altLabel: "⚡ 5m 靶向听写",
         cta: "去攻克本课 A2 →",
-        passed: !!status.a2DoneToday
+        passed: anyListenToday
       },
       {
         id: "thu_murphy",
         slot: "硬任务 ② · 桌旁地基（20m）",
-        title: `📘 Murphy 蓝皮书 Unit ${nextMurphy.unit} + 靶向 8 题`,
-        desc: `啃下 Unit ${nextMurphy.unit}（${nextMurphy.group}），顺手做 1 组 AI 靶向语法巩固 9 大错点。`,
-        passRule: "通关线：语法页勾选本单元完成，或提交 1 次靶向语法测验",
+        title: `📘 Murphy 蓝皮书 Unit ${nextMurphy.unit} + 靶向销账`,
+        desc: `啃下 Unit ${nextMurphy.unit}（${nextMurphy.group}）或 3 分钟快测销账 1 个旧债重灾单元。`,
+        passRule: "通关线：语法页销账/勾选本单元完成，或完成 1 篇微日记精批",
         minutes: 20,
         href: `grammar/index.html#unit-${nextMurphy.unit}`,
+        altHref: "diary/index.html",
+        altLabel: "📝 写微日记",
         cta: "去推进蓝皮书 →",
-        passed: !!status.murphyDoneToday
+        passed: !!(status.murphyDoneToday || status.diaryDoneToday)
       }
     ],
     // Fri (4)
@@ -670,24 +694,26 @@ export function buildTodayIronSchedule({
         slot: "硬任务 ① · 起床第一件事（20m）",
         title: "📻 EnglishPod365 精听（或 5 分钟靶向听写）",
         desc: "攻克本周积累的欧路核心词与 B 类连读点，听写后必看至少 1 条 AI 错因拆解 + 跟读 3 句。",
-        passRule: "通关线：听写 ≥75 分 + 3 句跟读拿 Whisper 实时分（或 EP 精听打卡）",
+        passRule: "通关线：听写 ≥75 分 + 3 句跟读拿 Whisper 实时分（或 EP / A2 打卡）",
         minutes: 20,
         href: "listening/practice.html",
         altHref: "listening/englishpod.html",
         altLabel: "刷 EnglishPod",
         cta: "进入精听闭环 →",
-        passed: !!(status.drillDoneToday || status.epDoneToday)
+        passed: anyListenToday
       },
       {
         id: "fri_speak",
         slot: "硬任务 ② · 输出激活（15m）",
         title: "🎙️ Stage 1 日常 + 极简站会口语",
         desc: "用 3–5 句简单准确的英文讲清昨天做了啥/今天干啥，拿到 i+1 纠错并跟读 1 遍真人示范。",
-        passRule: "通关线：完成录音 + AI 纠错 + 跟读示范句",
+        passRule: "通关线：完成录音 + AI 纠错 + 跟读示范句（或写 1 篇微日记）",
         minutes: 15,
         href: "speaking/index.html",
+        altHref: "diary/index.html",
+        altLabel: "📝 写微日记",
         cta: "开麦练口语 →",
-        passed: !!status.speakDoneToday
+        passed: anyOutputToday
       }
     ],
     // Sat (5)
@@ -708,11 +734,13 @@ export function buildTodayIronSchedule({
         slot: "硬任务 ② · 真实输出（15m）",
         title: "📝 5 分钟真实英语微日记 + 今日金句",
         desc: "用英语写 4–6 句这周真实发生的事（允许 [中文] 占位），AI 红笔治时态错并跟读自己的真故事。",
-        passRule: "通关线：提交微日记拿到红笔纠错 + 跟读 i+1 版本",
+        passRule: "通关线：提交微日记拿到红笔纠错 + 跟读 i+1 版本（或完成 1 轮口语）",
         minutes: 15,
         href: "diary/index.html",
+        altHref: "speaking/index.html",
+        altLabel: "🎙️ 练口语",
         cta: "写今日微日记 →",
-        passed: !!status.diaryDoneToday
+        passed: anyOutputToday
       }
     ],
     // Sun (6)
@@ -739,13 +767,13 @@ export function buildTodayIronSchedule({
         desc: hasItalkiToday
           ? "上完 Andrea 课沉淀老师纠错并推欧路；顺手进「战报页」一键生成本周行为与进步周报。"
           : "进「战报页」让 AI 结合本周行为轨迹生成铁面周报（支持双旗舰严审），再练 1 轮口语收尾；随时可安排下周 Andrea 约课。",
-        passRule: "通关线：完成 1 轮口语/外教复盘，并查看本周铁面执行矩阵",
+        passRule: "通关线：完成 1 轮口语/外教复盘或微日记，并查看本周铁面执行矩阵",
         minutes: 20,
         href: "english/index.html#weekly-matrix",
         altHref: "speaking/index.html#andrea-capture",
         altLabel: hasItalkiToday ? "Andrea 复盘" : "约课 / 练口语",
         cta: "生成本周 AI 战报 →",
-        passed: !!(status.italkiDoneToday || status.speakDoneToday)
+        passed: anyOutputToday
       }
     ]
   ];

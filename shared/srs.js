@@ -1,5 +1,6 @@
 // 跨模块错词/弱句间隔重复（SRS）引擎 + 每日 3 分钟保底打卡记录
 import { shanghaiToday, addDays, wkClassify } from "./config.js";
+import { isSignedIn } from "./auth.js";
 import { sbGet, sbUpsert, isMissingTableError } from "./supabase.js";
 
 const SRS_LS_KEY = "ailearn_srs_cards_v1";
@@ -247,6 +248,7 @@ export async function saveSrsCard(card) {
   localMap[term] = payload;
   saveLocalMap(SRS_LS_KEY, localMap);
 
+  if (!isSignedIn()) return { ...payload, synced: false, localOnly: true };
   try {
     await sbUpsert("vocab_srs", payload, "term");
     return { ...payload, synced: true };
@@ -292,7 +294,13 @@ export async function recordDailyCheckin({
   };
   localMap[date] = merged;
   saveLocalMap(CHECKIN_LS_KEY, localMap);
+  try {
+    if (typeof window !== "undefined" && !String(activity || "").startsWith("focus_")) {
+      window.dispatchEvent(new CustomEvent("ailearn:task-completed", { detail: { activity, date, mode } }));
+    }
+  } catch {}
 
+  if (!isSignedIn()) return { ...merged, synced: false, localOnly: true };
   try {
     await sbUpsert("daily_checkins", merged, "checkin_date");
     return { ...merged, synced: true };
@@ -304,6 +312,7 @@ export async function recordDailyCheckin({
 export async function loadDailyCheckins() {
   const localMap = loadLocalMap(CHECKIN_LS_KEY);
   const merged = { ...localMap };
+  if (!isSignedIn()) return merged;
   try {
     const rows = await sbGet("daily_checkins", "select=*&order=checkin_date.desc&limit=180");
     if (Array.isArray(rows)) {

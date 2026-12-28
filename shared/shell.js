@@ -1,9 +1,9 @@
 // 统一站点外壳 v4.1.3：真正单层导航（电脑单顶栏 / 手机单底栏 + 原生更多抽屉）、显式专注舱胶囊、优雅体检卡片、PWA 下拉刷新、行为轨迹自动记点
-import { SITE_VERSION, resolveRoot, esc, getApiBase } from "./config.js";
+import { SITE_VERSION, resolveRoot, esc, fmtClock, getApiBase } from "./config.js";
 import { isSignedIn, getUserEmail, getAccessToken, signInWithPassword, signOut, onAuthChange } from "./auth.js";
 import { flushOfflineRecs } from "./audio-guard.js";
 import { getPreferredProvider, mountEngineSelect } from "./coach.js";
-import { mountFocusPodBar, startFocusBlock, stopFocusBlock } from "./focus.js";
+import { mountFocusPodBar, getActiveFocus, startFocusBlock, stopFocusBlock, toggleFocusZen, shrinkToFiveMin } from "./focus.js";
 import { trackStudyEvent } from "./v4.js";
 
 let toastTimer = null;
@@ -88,48 +88,122 @@ export function openFocusModal() {
   backdrop = document.createElement("div");
   backdrop.id = "alFocusModal";
   backdrop.className = "al-modal-backdrop";
-  const active = !!document.body.classList.contains("al-focus-active");
+
+  const active = getActiveFocus();
+  if (active) {
+    const remain = Math.max(0, (active.targetSec || 1200) - (active.focusedSec || 0));
+    const total = (active.focusedSec || 0) + (active.awaySec || 0);
+    const rate = total > 0 ? Math.round(((active.focusedSec || 0) / total) * 100) : 100;
+    const pct = Math.min(100, Math.round(((active.focusedSec || 0) / Math.max(1, active.targetSec || 1200)) * 100));
+    backdrop.innerHTML = `
+      <div class="al-modal">
+        <div class="card-head">
+          <h3>⏱️ 专注舱运行中</h3>
+          <button class="btn sm secondary" id="alFmClose" type="button">关闭</button>
+        </div>
+        <div style="padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#0f3d30,#16654e);color:#fff;margin-bottom:12px">
+          <div style="font-size:.76rem;opacity:.82">当前任务</div>
+          <div style="font-weight:750;font-size:.95rem;margin:2px 0 8px">${esc(active.title)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+            <span class="tabular" id="alFmLiveClock" style="font-size:1.55rem;font-weight:800">${fmtClock(remain)}</span>
+            <span class="tabular" id="alFmLiveRate" style="font-size:.8rem;opacity:.9">专注率 ${rate}%${active.distractions ? ` · 分心 ${active.distractions} 次` : ""}</span>
+          </div>
+          <div style="height:5px;border-radius:999px;background:rgba(255,255,255,.22);margin-top:8px;overflow:hidden">
+            <span id="alFmLiveProg" style="display:block;height:100%;width:${Math.max(2, pct)}%;background:#34d399;transition:width .35s"></span>
+          </div>
+        </div>
+        <p class="muted" style="margin:0 0 12px;font-size:.8rem;line-height:1.55">
+          提示：任一模块完成打卡时专注舱会自动收工；跨页切换绝不会重置倒计时。
+        </p>
+        <div class="grid-2" style="margin-bottom:8px">
+          <button type="button" class="btn sm secondary full" id="alFmZenBtn">${active.zen ? "✨ 退出免打扰" : "🌙 开启免打扰"}</button>
+          <button type="button" class="btn sm amber full" id="alFmShrink">🛟 降为 5 分钟</button>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn sm full" id="alFmDone">✅ 完成并记战绩</button>
+          <button type="button" class="btn sm danger full" id="alFmStop">⏹ 退出不记完成</button>
+        </div>
+      </div>`;
+    document.body.appendChild(backdrop);
+
+    const onTick = (e) => {
+      const d = e.detail;
+      if (!d || !document.getElementById("alFocusModal")) return;
+      const c = backdrop.querySelector("#alFmLiveClock");
+      const r = backdrop.querySelector("#alFmLiveRate");
+      const p = backdrop.querySelector("#alFmLiveProg");
+      const tot = (d.focusedSec || 0) + (d.awaySec || 0);
+      const rt = tot > 0 ? Math.round(((d.focusedSec || 0) / tot) * 100) : 100;
+      if (c) c.textContent = fmtClock(d.remain);
+      if (r) r.textContent = `专注率 ${rt}%${d.distractions ? ` · 分心 ${d.distractions} 次` : ""}`;
+      if (p) p.style.width = `${Math.max(2, d.pct)}%`;
+    };
+    window.addEventListener("ailearn:focus-tick", onTick);
+    const cleanup = () => { window.removeEventListener("ailearn:focus-tick", onTick); backdrop.remove(); };
+
+    backdrop.querySelector("#alFmClose").onclick = cleanup;
+    backdrop.onclick = (e) => { if (e.target === backdrop) cleanup(); };
+    backdrop.querySelector("#alFmZenBtn").onclick = () => {
+      const nowZen = toggleFocusZen();
+      backdrop.querySelector("#alFmZenBtn").textContent = nowZen ? "✨ 退出免打扰" : "🌙 开启免打扰";
+      showToast(nowZen ? "🌙 已开启免打扰柔化" : "已恢复正常显示");
+    };
+    backdrop.querySelector("#alFmShrink").onclick = () => {
+      shrinkToFiveMin();
+      cleanup();
+      showToast("🛟 已降为 5 分钟极简启动，先迈出第一步！");
+    };
+    backdrop.querySelector("#alFmDone").onclick = () => {
+      stopFocusBlock({ completed: true });
+      cleanup();
+      showToast("🎉 本轮专注已记入今日战绩！");
+    };
+    backdrop.querySelector("#alFmStop").onclick = () => {
+      stopFocusBlock({ completed: false });
+      cleanup();
+      showToast("已结束当前专注舱");
+    };
+    return;
+  }
+
+  let selectedMin = 20;
   backdrop.innerHTML = `
     <div class="al-modal">
       <div class="card-head">
-        <h3>🎯 反分心专注舱</h3>
+        <h3>🎯 开启反分心专注舱</h3>
         <button class="btn sm secondary" id="alFmClose" type="button">关闭</button>
       </div>
-      <p class="muted" style="margin:4px 0 12px;font-size:.84rem;line-height:1.55">
-        开启后顶部显示倒计时、实时专注率与切后台分心抓取（离开超过 5 秒自动暂停计时，绝不虚记时长），随时可切换「免打扰」柔化多余按钮。
+      <p class="muted" style="margin:4px 0 12px;font-size:.83rem;line-height:1.55">
+        开启后顶栏右上角会直接变身<b>实时绿色倒计时</b>（不遮挡屏幕），切后台超过 5 秒自动暂停；完成打卡时自动收工。
       </p>
-      <div class="grid-3" style="margin-bottom:10px">
-        <button type="button" class="btn sm secondary full" data-fmin="15">🛡️ 15m 保底</button>
-        <button type="button" class="btn sm full" data-fmin="20">🎯 20m 原子块</button>
-        <button type="button" class="btn sm secondary full" data-fmin="25">🚀 25m 深潜</button>
+      <div class="al-focus-picker" style="margin-bottom:12px">
+        <button type="button" class="al-focus-opt" data-fmin="15"><b>🛡️ 15m</b><span>保底红线</span></button>
+        <button type="button" class="al-focus-opt active" data-fmin="20"><b>🎯 20m</b><span>原子精听</span></button>
+        <button type="button" class="al-focus-opt" data-fmin="25"><b>🚀 25m</b><span>深潜加速</span></button>
       </div>
-      <label style="display:flex;align-items:center;gap:6px;font-size:.83rem;color:var(--ink-2);margin-bottom:12px;cursor:pointer">
+      <label class="al-check-row" style="margin-bottom:14px">
         <input type="checkbox" id="alFmZen">
-        <span>同时开启免打扰柔化（仍保留登录与返回按钮可点击）</span>
+        <span>同时开启免打扰柔化（仍保留顶栏与返回可点击）</span>
       </label>
-      ${active ? `<button type="button" class="btn danger sm full" id="alFmStop">⏹ 停止当前专注舱</button>` : ""}
+      <button type="button" class="btn full" id="alFmStartBtn">▶ 立即开启 20 分钟专注</button>
     </div>`;
   document.body.appendChild(backdrop);
   backdrop.querySelector("#alFmClose").onclick = () => backdrop.remove();
   backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
   backdrop.querySelectorAll("[data-fmin]").forEach((b) => {
     b.onclick = () => {
-      const min = Number(b.dataset.fmin) || 20;
-      const zen = !!backdrop.querySelector("#alFmZen").checked;
-      startFocusBlock({ id: `manual_${min}m`, title: `${min} 分钟深度专注`, minutes: min, zen });
-      trackStudyEvent("focus_start", { minutes: min, zen });
-      backdrop.remove();
-      showToast(`🎯 已开启 ${min} 分钟专注舱，切后台会自动抓分心！`);
+      selectedMin = Number(b.dataset.fmin) || 20;
+      backdrop.querySelectorAll("[data-fmin]").forEach((x) => x.classList.toggle("active", x === b));
+      backdrop.querySelector("#alFmStartBtn").textContent = `▶ 立即开启 ${selectedMin} 分钟专注`;
     };
   });
-  const stopBtn = backdrop.querySelector("#alFmStop");
-  if (stopBtn) {
-    stopBtn.onclick = () => {
-      stopFocusBlock({ completed: false });
-      backdrop.remove();
-      showToast("已关闭专注舱");
-    };
-  }
+  backdrop.querySelector("#alFmStartBtn").onclick = () => {
+    const zen = !!backdrop.querySelector("#alFmZen").checked;
+    startFocusBlock({ id: `manual_${selectedMin}m`, title: `${selectedMin} 分钟专注训练`, minutes: selectedMin, zen, force: true });
+    trackStudyEvent("focus_start", { minutes: selectedMin, zen });
+    backdrop.remove();
+    showToast(`🎯 已开启 ${selectedMin} 分钟专注！看右上角实时倒计时`, 3200);
+  };
 }
 
 export function openAuthModal(reason = "") {
@@ -492,6 +566,9 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   registerPwa();
   mountFocusPodBar();
   mountPullToRefresh();
+  window.addEventListener("ailearn:focus-auto-settled", () => {
+    showToast("✅ 打卡完成，专注舱已自动收工！", 3200);
+  });
 
   // 轻量记录高信号页面进入（仅登录且每页每次打开记 1 次，用于周报分析早晚开练时段习惯）
   trackStudyEvent("page_view", { page: active });
