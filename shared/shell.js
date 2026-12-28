@@ -4,7 +4,7 @@ import { isSignedIn, getUserEmail, getAccessToken, signInWithPassword, signOut, 
 import { flushOfflineRecs } from "./audio-guard.js";
 import { getPreferredProvider, mountEngineSelect } from "./coach.js";
 import { mountFocusPodBar, getActiveFocus, startFocusBlock, stopFocusBlock, toggleFocusZen, shrinkToFiveMin } from "./focus.js";
-import { trackStudyEvent } from "./v4.js";
+import { trackStudyEvent, loadTodayPendingSummary } from "./v4.js";
 
 let toastTimer = null;
 
@@ -553,6 +553,31 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   onAuthChange(renderAuthPill);
   document.getElementById("alAuthPill").onclick = () => { closeMoreSheet(); openAuthModal(); };
   document.getElementById("alFocusTrigger").onclick = () => { closeMoreSheet(); openFocusModal(); };
+
+  // 全站跨页主动提醒角标：在手机底栏「今日」与桌面顶栏「今日」实时显示今天还剩几项未闭环
+  function paintPendingBadge(summary) {
+    const info = summary || loadTodayPendingSummary();
+    const cnt = info ? (info.count + (info.locked ? 0 : 1)) : 0;
+    const mobToday = bottom.querySelector('a.al-tab[href]');
+    const deskToday = topbar.querySelector('.al-desktop-nav a.al-top-link');
+    [mobToday, deskToday].forEach((el, idx) => {
+      if (!el) return;
+      let b = el.querySelector(".al-pending-badge");
+      if (cnt > 0) {
+        if (!b) {
+          b = document.createElement("span");
+          b.className = idx === 0 ? "al-pending-badge mob" : "al-pending-badge desk";
+          el.appendChild(b);
+        }
+        b.textContent = String(Math.min(9, cnt));
+        b.title = info?.labels?.length ? `今日未闭环：${info.labels.join(" · ")}` : "今日还有待办未收口";
+      } else if (b) {
+        b.remove();
+      }
+    });
+  }
+  paintPendingBadge();
+  window.addEventListener("ailearn:pending-updated", (e) => paintPendingBadge(e.detail));
 
   let prompted = false;
   window.addEventListener("ailearn:auth-required", () => {

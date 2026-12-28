@@ -172,11 +172,15 @@
     </div>
     <h1 style="margin:5px 0 10px;font-size:1.25rem;line-height:1.3" id="heroHeadline">早安，先点亮今日绿灯</h1>
 
-    <!-- 3 档真实生活状态切换（保底 15m / 工作日铁面 / 陪产假周末充裕深潜） -->
+    <!-- 3 档真实生活状态切换（每日首次选定锁死，当天不可随意降档逃避） -->
     <div class="v4-segmented" id="modeSegment" role="tablist" aria-label="今日生活档位">
       <button type="button" class="v4-seg-btn" data-mode="fallback">🛡️ 15m 保底</button>
       <button type="button" class="v4-seg-btn active" data-mode="iron">🎯 工作日铁面</button>
       <button type="button" class="v4-seg-btn" data-mode="deep">🚀 充裕深潜</button>
+    </div>
+    <div class="mode-lock-bar" id="modeLockBar">
+      <span id="modeLockText">🔓 请选定今日档位，锁定后当天不可更改</span>
+      <button type="button" class="btn sm" id="btnLockMode" style="background:#fff;color:#0f4c3a;min-height:30px;padding:3px 10px;font-size:.76rem;white-space:nowrap">🔒 锁定今日档位</button>
     </div>
 
     <!-- 诚实双账本：绝不把保温打卡混算进核心提分！ -->
@@ -195,6 +199,12 @@
 
     <div class="week-dots" id="weekDots"></div>
   </section>
+
+  <!-- 1.5 置顶主动未完成提醒雷达（每次打开第一眼看到今天还差什么，绝不遗漏！） -->
+  <div class="radar-bar" id="pendingRadarBar">
+    <div style="min-width:0;flex:1" id="pendingRadarText">🔔 正在核验今日未完成项…</div>
+    <a class="btn sm amber" id="pendingRadarBtn" href="#routineSection" style="flex:none;min-height:30px;padding:4px 10px;font-size:.76rem">查看清单 ↓</a>
+  </div>
 
   <!-- 2. 第一执行区：今日铁面核心硬任务（行动优先，不让图表挡在前面！） -->
   <section class="card" id="missionSection">
@@ -367,7 +377,8 @@ import {
 import {
   BASELINE_STREAKS, STAGE1_NORTH_STAR, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
   loadDiaryEntries, computeGoldenSentenceDay, loadExternalBenchmarks, loadItalkiLessons,
-  loadStudyEvents, buildTodayIronSchedule, trackStudyEvent
+  loadStudyEvents, buildTodayIronSchedule, trackStudyEvent,
+  parseModeLock, setModeLockNote, clearModeLockNote, saveTodayPendingSummary
 } from "./shared/v4.js";
 import { isSignedIn } from "./shared/auth.js";
 import { sbGet } from "./shared/supabase.js";
@@ -390,7 +401,9 @@ if (params.get("quick") === "1") {
 
 const COACH_CACHE_KEY = "ailearn_coach_report_v1";
 let currentMode = "iron";
+let modeLockInfo = { locked: false, mode: "iron", lockedAt: "" };
 let userPickedMode = false;
+const MODE_NAMES = { fallback: "🛡️ 15m 保底档", iron: "🎯 工作日铁面档", deep: "🚀 充裕深潜档" };
 let habitsMap = {};
 let todayHabit = null;
 let diariesList = [];
@@ -444,9 +457,41 @@ function renderWeekDots(coreDateSet, todayPassedCnt = 0, todayTotalCnt = 2) {
 }
 
 function renderModeButtons() {
+  const locked = !!modeLockInfo.locked;
   document.querySelectorAll("#modeSegment .v4-seg-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.mode === currentMode);
+    const isAct = b.dataset.mode === currentMode;
+    b.classList.toggle("active", isAct);
+    b.classList.toggle("locked-out", locked && !isAct);
+    const baseLabel = { fallback: "🛡️ 15m 保底", iron: "🎯 工作日铁面", deep: "🚀 充裕深潜" }[b.dataset.mode] || "";
+    b.textContent = locked && !isAct ? `🔒 ${baseLabel.replace(/^[^\s]+\s*/, "")}` : baseLabel;
   });
+
+  const bar = document.getElementById("modeLockBar");
+  const txt = document.getElementById("modeLockText");
+  const btn = document.getElementById("btnLockMode");
+  if (!bar || !txt || !btn) return;
+  if (locked) {
+    bar.classList.add("locked");
+    txt.textContent = `🔒 今日已锁死「${MODE_NAMES[currentMode] || currentMode}」${modeLockInfo.lockedAt ? `（${modeLockInfo.lockedAt} 锁定）` : ""} · 特殊情况请找教练沟通解锁`;
+    btn.classList.add("hidden");
+  } else {
+    bar.classList.remove("locked");
+    txt.textContent = `🔓 晨间定档：预览下方任务后点右侧锁定，当天不可更改`;
+    btn.classList.remove("hidden");
+    btn.textContent = `🔒 锁定为「${(MODE_NAMES[currentMode] || "").replace(/^[^\s]+\s*/, "")}」`;
+  }
+}
+
+async function lockTodayMode(mode, { silent = false } = {}) {
+  const nextNote = setModeLockNote(todayHabit?.note || "", mode);
+  currentMode = mode;
+  todayHabit = await saveHabitLog({ day_mode: mode, note: nextNote }, today);
+  habitsMap[today] = todayHabit;
+  modeLockInfo = parseModeLock(todayHabit);
+  renderSchedule();
+  if (!silent) {
+    showToast(`🔒 已锁定今日为「${MODE_NAMES[mode]}」，当天不可随意降档！`, 3400);
+  }
 }
 
 function renderTaskCard(task, isExtra = false) {
@@ -513,6 +558,7 @@ function renderSchedule() {
     if (!t.passed) {
       pendingItems.push({
         icon: "🔥",
+        short: t.title.replace(/^[^\s]+\s*/, "").slice(0, 14),
         title: `核心任务：${t.title.replace(/^[^\s]+\s*/, "")}`,
         sub: t.passRule,
         actionHtml: `<a class="btn sm" href="${escAttr(t.href)}">去点亮 →</a>`
@@ -522,6 +568,7 @@ function renderSchedule() {
   if (!h.eudic_done) {
     pendingItems.push({
       icon: "🗂",
+      short: "欧路40词",
       title: `欧路 40 词听音（${wCounts.eudicTotal} 天连胜待续）`,
       sub: "刷完欧路「01_核心高频与实战词」后点右侧勾选",
       actionHtml: `<button type="button" class="btn sm secondary" data-quick-habit="eudic">✓ 我已刷完</button>`
@@ -530,6 +577,7 @@ function renderSchedule() {
   if (!h.listening_done) {
     pendingItems.push({
       icon: "🎧",
+      short: "每日听力",
       title: `每日英语听力 15–20m（${wCounts.listenTotal} 天连胜待续）`,
       sub: "通勤/洗漱泛听完成后点右侧勾选",
       actionHtml: `<button type="button" class="btn sm secondary" data-quick-habit="listening">✓ 我已听完</button>`
@@ -539,6 +587,7 @@ function renderSchedule() {
     const isDraftOnly = !!todayStatus.diaryDraftToday;
     pendingItems.push({
       icon: "📝",
+      short: isDraftOnly ? "微日记跟读" : "微日记金句",
       title: isDraftOnly
         ? `今日微日记还差第 3 步：真人跟读 ≥75 分`
         : `今日微日记 & 金句（续接第 ${goldenInfo.nextDayNum} 天）`,
@@ -547,6 +596,34 @@ function renderSchedule() {
         : "写 3 句真实生活 + 跟读 i+1，绝不断链",
       actionHtml: `<a class="btn sm secondary" href="diary/index.html">${isDraftOnly ? "去跟读 →" : "去写 3 句 →"}</a>`
     });
+  }
+
+  // 更新顶部主动提醒雷达 + 广播全站跨页角标
+  const radarBar = document.getElementById("pendingRadarBar");
+  const radarTxt = document.getElementById("pendingRadarText");
+  const radarBtn = document.getElementById("pendingRadarBtn");
+  saveTodayPendingSummary(pendingItems, { locked: modeLockInfo.locked, mode: currentMode });
+  if (radarBar && radarTxt && radarBtn) {
+    if (!modeLockInfo.locked) {
+      radarBar.classList.remove("done");
+      radarTxt.innerHTML = `🔒 <b>请先锁定今日模式！</b> 选好上方档位并点「锁定」后当天不可更改；今日待办共 <b>${pendingItems.length}</b> 项。`;
+      radarBtn.textContent = "去锁档 ↑";
+      radarBtn.href = "#heroCard";
+      radarBtn.className = "btn sm amber";
+    } else if (pendingItems.length > 0) {
+      radarBar.classList.remove("done");
+      const preview = pendingItems.map((it) => `${it.icon} ${it.short}`).join(" · ");
+      radarTxt.innerHTML = `🔔 <b>今日还差 ${pendingItems.length} 项未闭环</b>：${esc(preview)}`;
+      radarBtn.textContent = "去补齐 ↓";
+      radarBtn.href = "#routineSection";
+      radarBtn.className = "btn sm amber";
+    } else {
+      radarBar.classList.add("done");
+      radarTxt.innerHTML = `✅ <b>今日全部闭环！</b> 核心 ${passedCnt}/${totalCnt} · 保温 3/3（欧路/听力/金句），今晚安心休息。`;
+      radarBtn.textContent = "看周报 →";
+      radarBtn.href = "english/index.html";
+      radarBtn.className = "btn sm secondary";
+    }
   }
 
   const badgeEl = document.getElementById("closingStatusBadge");
@@ -650,31 +727,38 @@ document.querySelectorAll("#sleepBtns [data-sleep]").forEach((b) => {
   b.onclick = async () => {
     const lv = Number(b.dataset.sleep);
     const patch = { sleep_level: lv };
-    if (lv === 1 && currentMode !== "fallback") {
+    // 严格遵守锁档铁律：一旦今日已锁档，点“睡眠不足”只做记录，绝不偷偷绕过锁档降为保底！
+    if (lv === 1 && !modeLockInfo.locked && currentMode !== "fallback") {
       currentMode = "fallback";
       patch.day_mode = "fallback";
-      showToast("🛡️ 检测到睡眠不足 <6h，已自动为你切换「15m 保底红线」，保睡眠第一！");
+      showToast("🛡️ 检测到睡眠不足 <6h，已为你预选「15m 保底红线」，确认无误后点上方锁定！");
+    } else if (lv === 1 && modeLockInfo.locked) {
+      showToast("已记录睡眠不足 <6h（今日档位已锁定不变；如确需降档请先找教练沟通）", 3400);
     } else {
       showToast("已记录今日睡眠状态");
     }
     todayHabit = await saveHabitLog(patch, today);
+    habitsMap[today] = todayHabit;
     renderHabitChips();
     renderSchedule();
   };
 });
 
+document.getElementById("btnLockMode").onclick = () => lockTodayMode(currentMode);
+
 document.querySelectorAll("#modeSegment .v4-seg-btn").forEach((b) => {
   b.onclick = async () => {
+    const target = b.dataset.mode;
+    if (modeLockInfo.locked) {
+      if (target !== currentMode) {
+        showToast(`🔒 今日已锁死「${MODE_NAMES[currentMode]}」，当天不可随意更改！特殊情况请先找教练沟通解锁。`, 3800);
+      }
+      return;
+    }
     userPickedMode = true;
-    currentMode = b.dataset.mode;
-    todayHabit = await saveHabitLog({ day_mode: currentMode }, today);
+    currentMode = target;
     renderSchedule();
-    const tips = {
-      fallback: "🛡️ 已切换 15m 保底红线（香港出行 / 宝宝突发 / 缺觉专用）",
-      iron: "🎯 已切换工作日铁面档（起床第一件事 2 盏灯）",
-      deep: "🚀 已切换充裕深潜档（陪产假 / 周末整块时间专属）"
-    };
-    showToast(tips[currentMode] || "已切换档位");
+    showToast(`已预览「${MODE_NAMES[target]}」，确认今天按此执行请点下方「🔒 锁定」`);
   };
 });
 
@@ -847,7 +931,22 @@ async function init() {
 
   todayHabit = habitsMap[today] || { log_date: today, day_mode: "iron", sleep_level: 2 };
   habitsMap[today] = todayHabit;
-  if (!userPickedMode) currentMode = todayHabit.day_mode || "iron";
+
+  // 仅当通过教练特批链接 (?unlock_mode=coach_override) 进入时，才允许解除今日模式锁！
+  if (params.get("unlock_mode") === "coach_override") {
+    const unlockedNote = clearModeLockNote(todayHabit.note || "");
+    todayHabit = await saveHabitLog({ note: unlockedNote }, today);
+    habitsMap[today] = todayHabit;
+    history.replaceState({}, "", location.pathname);
+    showToast("🔓 教练特批解锁生效：请重新选定并锁定今日模式", 3800);
+  }
+
+  modeLockInfo = parseModeLock(todayHabit);
+  if (modeLockInfo.locked) {
+    currentMode = modeLockInfo.mode;
+  } else if (!userPickedMode) {
+    currentMode = todayHabit.day_mode || "iron";
+  }
 
   // 聚合本周核心提分达标日期（严格排除纯保温打卡！）
   const coreDates = new Set();
@@ -891,6 +990,16 @@ async function init() {
     italkiDoneToday: !!todayHabit.italki_done,
     reviewDoneToday: todayActs.includes("srs_review")
   };
+
+  // 若今天已经开始/完成了任一核心任务但早上忘了点「锁定」，自动锁定当前档位防止半路逃避降档！
+  const hasAnyCoreActivityToday = !!(
+    todayStatus.a2DoneToday || todayStatus.epDoneToday || todayStatus.drillDoneToday ||
+    todayStatus.readDoneToday || todayStatus.speakDoneToday || todayStatus.diaryDoneToday ||
+    todayStatus.diaryDraftToday || todayStatus.murphyDoneToday
+  );
+  if (!modeLockInfo.locked && hasAnyCoreActivityToday) {
+    await lockTodayMode(currentMode, { silent: true });
+  }
 
   // 本周统计渲染
   const mon = mondayOf(today);

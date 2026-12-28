@@ -341,6 +341,73 @@ button, input, textarea, select { font: inherit; max-width: 100%; }
   border-radius: 999px;
   white-space: nowrap;
   flex-shrink: 0;
+  position: relative;
+}
+.al-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(220, 38, 38, 0.35);
+}
+.al-pending-badge.mob {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 22px);
+}
+.al-pending-badge.desk {
+  margin-left: 4px;
+  vertical-align: middle;
+}
+/* 每日档位锁定条 & 首页顶部主动待办雷达 */
+.mode-lock-bar {
+  margin-top: 9px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.77rem;
+  color: rgba(255, 255, 255, 0.94);
+}
+.mode-lock-bar.locked {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(110, 231, 183, 0.42);
+}
+.v4-seg-btn.locked-out {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.radar-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: #fff7ed;
+  border: 1.5px solid #fb923c;
+  color: #9a3412;
+  margin-bottom: 12px;
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+.radar-bar.done {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
 }
 .al-top-link:hover { background: var(--surface-soft); color: var(--ink); }
 .al-top-link.active { background: var(--brand-soft); color: var(--brand-ink); font-weight: 650; }

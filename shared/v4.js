@@ -121,6 +121,52 @@ const LS_CAPSULES = "ailearn_v4_capsules_v1";
 const LS_BENCH = "ailearn_v4_benchmarks_v1";
 const LS_ITALKI = "ailearn_v41_italki_v1";
 const LS_EVENTS = "ailearn_v41_events_v1";
+const LS_PENDING = "ailearn_today_pending_v1";
+
+// ---------- 5.0 每日模式锁死协议（存在 daily_habit_logs.note 中，零改表跨端云同步） ----------
+export function parseModeLock(habit) {
+  const note = String(habit?.note || "");
+  const m = note.match(/\[MODE_LOCK:(fallback|iron|deep)(?:@([0-9:]+))?\]/);
+  if (!m) return { locked: false, mode: habit?.day_mode || "iron", lockedAt: "" };
+  return { locked: true, mode: m[1], lockedAt: m[2] || "" };
+}
+
+export function setModeLockNote(note, mode) {
+  const clean = String(note || "").replace(/\s*\[MODE_LOCK:[^\]]*\]/g, "").trim();
+  const hhmm = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Shanghai",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).format(new Date());
+  const tag = `[MODE_LOCK:${mode}@${hhmm}]`;
+  return clean ? `${clean} ${tag}` : tag;
+}
+
+export function clearModeLockNote(note) {
+  return String(note || "").replace(/\s*\[MODE_LOCK:[^\]]*\]/g, "").trim();
+}
+
+export function saveTodayPendingSummary(items = [], { locked = false, mode = "iron" } = {}) {
+  const payload = {
+    date: shanghaiToday(),
+    count: Array.isArray(items) ? items.length : 0,
+    labels: (items || []).slice(0, 6).map((x) => x.short || x.title || ""),
+    locked: !!locked,
+    mode
+  };
+  writeLs(LS_PENDING, payload);
+  try {
+    window.dispatchEvent(new CustomEvent("ailearn:pending-updated", { detail: payload }));
+  } catch {}
+  return payload;
+}
+
+export function loadTodayPendingSummary() {
+  const raw = readLs(LS_PENDING, null);
+  if (!raw || raw.date !== shanghaiToday()) return null;
+  return raw;
+}
 
 const missingTables = new Set();
 

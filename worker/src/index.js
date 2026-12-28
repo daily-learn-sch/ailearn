@@ -1894,10 +1894,13 @@ async function handleAnalyzeSentence(req, env) {
   });
 }
 
-// ---------- 晚间 21:00 严厉全项闭环核验提醒（核心提分 + 欧路 + 每日听力 + 今日微日记缺一即精确提醒） ----------
-async function runEveningReminder(env, { force = false } = {}) {
+// ---------- 三时段主动未完成提醒（北京 13:00 午间 / 19:00 傍晚 / 21:00 睡前；全部闭环自动静默） ----------
+async function runEveningReminder(env, { force = false, slot = "" } = {}) {
   const today = shanghaiToday();
-  const [checkins, drills, reads, sds, speaks, writes, ielts, diaries, habits] = await Promise.all([
+  const shHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date()));
+  const stage = slot || (shHour < 16 ? "midday" : shHour < 20 ? "evening" : "bedtime");
+
+  const [checkins, drills, reads, sds, speaks, writes, ielts, diaries, habits, currs] = await Promise.all([
     sbAdminGet(env, "daily_checkins", `checkin_date=eq.${today}&select=checkin_date,activities&limit=1`),
     sbAdminGet(env, "drill_sessions", `drill_date=eq.${today}&finished_at=not.is.null&select=id&limit=1`),
     sbAdminGet(env, "reading_sessions", `read_date=eq.${today}&passed=eq.true&select=id&limit=1`),
@@ -1906,43 +1909,76 @@ async function runEveningReminder(env, { force = false } = {}) {
     sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id&limit=1`),
     sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`),
     sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&select=id,shadow_score&limit=5`),
-    sbAdminGet(env, "daily_habit_logs", `log_date=eq.${today}&select=eudic_done,listening_done,italki_done,murphy_unit,day_mode&limit=1`)
+    sbAdminGet(env, "daily_habit_logs", `log_date=eq.${today}&select=eudic_done,listening_done,italki_done,murphy_unit,day_mode,note&limit=1`),
+    sbAdminGet(env, "curriculum_progress", `select=kind,status,updated_at&order=updated_at.desc&limit=20`)
   ]);
 
   const h = habits[0] || {};
-  const hasCore = !!(checkins.length || drills.length || reads.length || sds.length || speaks.length || writes.length || ielts.length || diaries.length || h.italki_done || h.murphy_unit);
-  const hasDiaryShadowed = diaries.some((d) => Number(d.shadow_score || 0) >= 75);
-  const hasDiaryAny = diaries.length > 0;
+  const lockMatch = String(h.note || "").match(/\[MODE_LOCK:(fallback|iron|deep)/);
+  const mode = lockMatch ? lockMatch[1] : (h.day_mode || "iron");
+  const modeLabel = mode === "fallback" ? "🛡️ 15m 保底档" : mode === "deep" ? "🚀 充裕深潜档" : "🎯 工作日铁面档";
+  const todayActs = Array.isArray(checkins[0]?.activities) ? checkins[0].activities : [];
+
+  const a2Today = (currs || []).some((c) => c.kind === "a2_listening" && String(c.updated_at || "").slice(0, 10) === today && c.status !== "todo");
+  const murphyToday = !!h.murphy_unit || (currs || []).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && String(c.updated_at || "").slice(0, 10) === today && c.status === "done");
+  const listenDone = !!(a2Today || drills.length || sds.length || todayActs.some((a) => String(a).startsWith("listening_") || a === "englishpod"));
+  const readDone = !!(reads.length || todayActs.includes("reading"));
+  const diaryShadowed = diaries.some((d) => Number(d.shadow_score || 0) >= 75);
+  const diaryAny = diaries.length > 0;
+  const outputDone = !!(speaks.length || writes.length || diaryShadowed || h.italki_done || todayActs.includes("speaking"));
+  const anyCore = !!(listenDone || readDone || outputDone || murphyToday || ielts.length || checkins.length);
+
   const missing = [];
-  if (!hasCore) missing.push("🔥 今日核心提分任务（至少点亮 1 盏绿灯）");
-  if (!h.eudic_done) missing.push("🗂 欧路词典 40 词听音（连胜待续，刷完记得在首页勾选）");
-  if (!h.listening_done) missing.push("🎧 每日英语听力 15–20m（连胜待续，听完记得在首页勾选）");
-  if (!hasDiaryAny) missing.push("📝 今日微日记 & 金句（3 句真实英语 + 跟读）");
-  else if (!hasDiaryShadowed) missing.push("🎙️ 今日微日记第 3 步：开口跟读拿 ≥75 分");
+  if (!lockMatch && !anyCore) missing.push("🔒 尚未锁定今日档位（打开首页选定并锁定，当天不可更改）");
+  if (mode === "fallback") {
+    if (!anyCore) missing.push("🔥 今日保底核心任务（15m 保底 1 盏绿灯）");
+  } else {
+    if (!listenDone && !readDone) missing.push("🔥 今日核心灯 ①（听力 A2 / EP / 5m 靶向听写或阅读）");
+    if (!outputDone && !murphyToday) missing.push("🔥 今日核心灯 ②（60s 口语复述 / 微日记跟读 / 蓝皮书语法）");
+  }
+  if (!h.eudic_done) missing.push("🗂 欧路词典 40 词听音（379+ 天连胜待续，刷完记得回首页勾选）");
+  if (stage !== "midday") {
+    if (!h.listening_done) missing.push("🎧 每日英语听力 15–20m（884+ 天连胜待续，听完回首页勾选）");
+    if (!diaryAny) missing.push("📝 今日微日记 & 金句（3 句真实英语 + 录音跟读）");
+    else if (!diaryShadowed) missing.push("🎙️ 今日微日记第 3 步：真人开口跟读拿 ≥75 分");
+  }
 
   if (!force && missing.length === 0) {
-    return { ok: true, skipped: true, reason: "all_closed_today", today };
+    return { ok: true, skipped: true, reason: `all_closed_${stage}`, today, mode };
   }
+
+  const stageTitle =
+    stage === "midday"
+      ? `☀️ ${today} 午间主动查漏：还有 ${missing.length} 项待推进`
+      : stage === "evening"
+      ? `🌙 ${today} 19:00 加班前收口提醒：还差 ${missing.length} 项未闭环`
+      : `🚨 ${today} 21:00 睡前防断链核验：还差 ${missing.length} 项`;
+  const stageLead =
+    stage === "midday"
+      ? `当前已定档「${modeLabel}」。抽烟/午休碎片正好把欧路或早间漏项清掉：`
+      : stage === "evening"
+      ? `当前已定档「${modeLabel}」。趁 19:00 加班前缓冲 15 分钟，把下面漏项一口气补齐勾选：`
+      : `当前已定档「${modeLabel}」。睡前最后 10 分钟防断链总核验，补齐以下项目今晚彻底安心休息：`;
 
   const homeUrl = `${env.SITE_URL}/`;
   const quickUrl = `${env.SITE_URL}/?quick=1`;
   const diaryUrl = `${env.SITE_URL}/diary/index.html`;
-  const results = { today, missing, email: "not_configured", telegram: "not_configured" };
+  const results = { today, stage, mode, missing, email: "not_configured", telegram: "not_configured", bark: "not_configured" };
   const listHtml = (missing.length ? missing : ["今日全项测试提醒"]).map((m) => `<li style="margin:6px 0">${m}</li>`).join("");
 
   if (env.RESEND_API_KEY && env.REMINDER_TO_EMAIL) {
     const html = `
       <div style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;max-width:540px;margin:0 auto;padding:20px;color:#171a18">
         <div style="background:#e8f5ef;color:#0f4c3a;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:14px">🎯 目标：${SYSTEM_MISSION}</div>
-        <h2 style="margin:0 0 8px;color:#16654e">⏳ ${today} 晚间 21:00 收官核验：还差 ${missing.length} 项</h2>
-        <p style="color:#4b534e;line-height:1.65;margin:0 0 10px">睡前花 3–10 分钟把下面漏项补齐勾选，连胜不断链，今晚彻底安心休息：</p>
-        <ul style="padding-left:20px;margin:0 0 16px;color:#171a18;line-height:1.6">${listHtml}</ul>
+        <h2 style="margin:0 0 8px;color:#16654e">${stageTitle}</h2>
+        <p style="color:#4b534e;line-height:1.65;margin:0 0 10px">${stageLead}</p>
+        <ul style="padding-left:20px;margin:0 0 16px;color:#171a18;line-height:1.65">${listHtml}</ul>
         <div style="margin:18px 0">
           <a href="${homeUrl}" style="display:inline-block;background:#16654e;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;margin:0 8px 8px 0">✅ 回首页勾选/补灯</a>
           <a href="${diaryUrl}" style="display:inline-block;background:#d97706;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;margin:0 8px 8px 0">📝 5m 微日记</a>
           <a href="${quickUrl}" style="display:inline-block;background:#f0f2ec;color:#171a18;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:600;margin:0 0 8px 0">⚡ 5m 靶向听写</a>
         </div>
-        <p style="color:#6f7872;font-size:12px">XHX Learn 私人英语教练（仅当核心 + 欧路 + 每日听力 + 微日记全部闭环时本提醒才会静默）</p>
+        <p style="color:#6f7872;font-size:12px">XHX Learn 主动督学（13:00 / 19:00 / 21:00 自动核验，全部闭环即静默）</p>
       </div>`;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -1953,15 +1989,25 @@ async function runEveningReminder(env, { force = false } = {}) {
       body: JSON.stringify({
         from: env.REMINDER_FROM || "XHX Learn Coach <coach@xiaohaixiong.com>",
         to: [env.REMINDER_TO_EMAIL],
-        subject: `⏳ ${today} 睡前收官核验：还差 ${missing.length} 项待闭环`,
+        subject: stageTitle,
         html
       })
     });
     results.email = r.ok ? "sent" : `error_${r.status}_${(await r.text().catch(() => "")).slice(0, 120)}`;
   }
 
+  if (env.BARK_KEY) {
+    const bodyTxt = missing.map((m) => `• ${m}`).join("\n");
+    const r = await fetch(`https://api.day.app/${encodeURIComponent(env.BARK_KEY)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: stageTitle, body: bodyTxt, url: homeUrl, group: "XHX Learn" })
+    }).catch(() => null);
+    results.bark = r && r.ok ? "sent" : "error";
+  }
+
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-    const text = `⏳ ${today} 晚间收官核验（还差 ${missing.length} 项）：\n${missing.map((m) => `• ${m}`).join("\n")}\n回首页勾选：${homeUrl}`;
+    const text = `${stageTitle}\n${missing.map((m) => `• ${m}`).join("\n")}\n回首页勾选：${homeUrl}`;
     const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -3162,8 +3208,8 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    if (controller.cron === "0 13 * * *") {
-      ctx.waitUntil(runGuardedCron(env, "evening_reminder", () => runEveningReminder(env)));
+    if (controller.cron === "0 5,11,13 * * *" || controller.cron === "0 13 * * *") {
+      ctx.waitUntil(runGuardedCron(env, "active_reminder", () => runEveningReminder(env)));
     } else if (controller.cron === "10 23 * * *" || controller.cron === "40 23 * * *") {
       const label = controller.cron === "10 23 * * *" ? "morning_content" : "morning_content_retry";
       ctx.waitUntil(runGuardedCron(env, label, () => runMorningContentPipeline(env)));
