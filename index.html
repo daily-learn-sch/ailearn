@@ -91,18 +91,43 @@
   margin: 0;
 }
 .evening-box {
-  padding: 12px 14px;
+  padding: 13px 14px;
   border-radius: 13px;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  color: #78350f;
   margin-top: 12px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   line-height: 1.6;
 }
 .evening-box.all-green {
   background: #f0fdf4;
-  border-color: #86efac;
+  border: 1.5px solid #86efac;
   color: #166534;
+}
+.pending-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 9px;
+}
+.pending-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #fde68a;
+  color: var(--ink);
+  font-size: 0.82rem;
+}
+.pending-item b { display: block; font-size: 0.84rem; color: var(--ink); }
+.pending-item small { display: block; font-size: 0.74rem; color: var(--muted); }
+.week-dot.partial {
+  background: rgba(251, 191, 36, 0.25);
+  color: #fef3c7;
+  font-weight: 700;
 }
 .drawer-grid {
   display: grid;
@@ -130,22 +155,22 @@
 </head>
 <body>
 <main class="al-main">
-  <!-- 0. 全站最醒目位置：现阶段唯一目标北极星（提醒你我一切优化与行动绝不偏离主航道） -->
-  <div class="north-star-bar" id="northStarBar">
-    <span style="font-size:1.1rem;line-height:1.2">🧭</span>
+  <!-- 0. 精炼单目标北极星（紧凑不占屏，始终提醒主航道） -->
+  <div class="north-star-bar" id="northStarBar" style="padding:9px 12px;margin-bottom:11px;font-size:.81rem">
+    <span style="font-size:1rem;line-height:1.2">🧭</span>
     <div>
-      <b id="northStarBadge">🎯 现阶段唯一目标（90 天 Stage 1）</b>：
-      <span id="northStarText">从 IELTS 4.25 → 5.5：清空外教 A2 12 课 · 每日微日记/开口激活 8,490 词 · 语法错密减半。凡不直接服务此目标的折腾，一律靠边。</span>
+      <b id="northStarBadge">Stage 1（90 天 4.25 → 5.5）</b>：
+      <span id="northStarText">清空外教 A2 12 课 · 每日微日记/开口激活 8,490 词 · 语法错密减半。</span>
     </div>
   </div>
 
-  <!-- 1. 顶部静谧主控 Hero：3 档生活状态 + 诚实双账本（核心提分 vs 保温连胜三项等权） -->
-  <section class="card hero" id="heroCard">
+  <!-- 1. 顶部静谧主控 Hero：3 档生活状态 + 诚实双账本（核心提分 vs 保温连胜三项等权实时跳动） -->
+  <section class="card hero" id="heroCard" style="padding:15px 16px">
     <div class="hero-meta-row">
-      <span class="muted" id="heroDate" style="font-size:.82rem">正在同步你的节奏…</span>
-      <span class="stage-pill" id="stagePill">🌱 Stage 1 · 4.25 → 5.5 激活输出</span>
+      <span class="muted" id="heroDate" style="font-size:.8rem">正在同步你的节奏…</span>
+      <span class="stage-pill" id="stagePill">🌱 Stage 1 · 4.25 → 5.5</span>
     </div>
-    <h1 style="margin:6px 0 12px;font-size:1.34rem;line-height:1.3" id="heroHeadline">早安，先点亮今日绿灯</h1>
+    <h1 style="margin:5px 0 10px;font-size:1.25rem;line-height:1.3" id="heroHeadline">早安，先点亮今日绿灯</h1>
 
     <!-- 3 档真实生活状态切换（保底 15m / 工作日铁面 / 陪产假周末充裕深潜） -->
     <div class="v4-segmented" id="modeSegment" role="tablist" aria-label="今日生活档位">
@@ -158,20 +183,90 @@
     <div class="v4-dual-ledger">
       <div class="v4-ledger-box core">
         <div style="font-size:.73rem;opacity:.85">🔥 本周核心提分（自动计）</div>
-        <div style="font-size:1.18rem;font-weight:800;margin-top:2px" class="tabular" id="coreScoreText">0 / 7 天达标</div>
-        <div style="font-size:.73rem;opacity:.82;margin-top:2px" id="coreSubText">A2 0/12 · 旧债 0/12 · 微日记 0</div>
+        <div style="font-size:1.14rem;font-weight:800;margin-top:2px" class="tabular" id="coreScoreText">0 / 7 天达标</div>
+        <div style="font-size:.72rem;opacity:.82;margin-top:2px" id="coreSubText">A2 0/12 · 旧债 0/12 · 微日记 0</div>
       </div>
       <div class="v4-ledger-box">
         <div style="font-size:.73rem;opacity:.85">🛡️ 保温连胜（三项等权 · 不断链）</div>
-        <div style="font-size:.98rem;font-weight:800;margin-top:3px" class="tabular" id="warmScoreText">欧路 379天 · 听力 884天 · 金句 417天</div>
-        <div style="font-size:.72rem;opacity:.82;margin-top:2px" id="warmSubText">仅作心理锚点保温，绝不混算核心提分</div>
+        <div style="font-size:.95rem;font-weight:800;margin-top:3px" class="tabular" id="warmScoreText">欧路 379天 · 听力 884天 · 金句 417天</div>
+        <div style="font-size:.71rem;opacity:.82;margin-top:2px" id="warmSubText">仅保温不断链 ≠ 核心提分</div>
       </div>
     </div>
 
     <div class="week-dots" id="weekDots"></div>
   </section>
 
-  <!-- 1.5 可视化目标距离 & 真实进步仪表卡（只认硬证据，绝不注水！） -->
+  <!-- 2. 第一执行区：今日铁面核心硬任务（行动优先，不让图表挡在前面！） -->
+  <section class="card" id="missionSection">
+    <div class="card-head">
+      <div>
+        <span class="badge" id="modeBadge">🎯 工作日铁面档</span>
+        <h2 style="margin-top:5px" id="missionHeading">🌅 今日核心提分（亮灯即通关）</h2>
+      </div>
+      <span class="badge gray tabular" id="lampCounter">0 / 2 盏灯</span>
+    </div>
+
+    <div class="first-thing-banner" id="protocolBanner">
+      <span>⚡</span>
+      <span id="protocolText">起床后碰任何杂事前，先点亮下面 2 盏绿灯。</span>
+    </div>
+
+    <div id="coreTasksBox"><div class="muted">正在加载今日铁面任务…</div></div>
+
+    <!-- 陪产假 / 周末充裕深潜块（切到 🚀 充裕深潜 才展开） -->
+    <div id="deepSection" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <b style="font-size:.94rem;color:#1d4ed8">🚀 充裕深潜加餐块（陪产假 / 周末 · 每块 25m 务必休息 5m）</b>
+        <span class="badge blue">防透支分块</span>
+      </div>
+      <div id="deepTasksBox"></div>
+    </div>
+  </section>
+
+  <!-- 3. 严厉收官总清单：站外保温连胜（欧路 + 每日听力 + 金句）+ 缺一不报收官！ -->
+  <section class="card" id="routineSection">
+    <div class="card-head">
+      <div>
+        <h2>✅ 今日收官核验 &amp; 站外保温</h2>
+        <div class="muted" style="font-size:.79rem;margin-top:2px">核心硬灯 + 欧路 + 每日听力 + 金句全部闭环，才算真正收官</div>
+      </div>
+      <span class="badge amber tabular" id="closingStatusBadge">核验中…</span>
+    </div>
+
+    <!-- 1 秒站外习惯轻记（勾选瞬间实时刷新顶部连胜与收官核验！） -->
+    <div class="btn-row" id="habitChips" style="gap:8px">
+      <button type="button" class="v4-habit-chip" id="chipEudic">🗂 欧路 40 词听音</button>
+      <button type="button" class="v4-habit-chip" id="chipExtListen">🎧 每日听力 15–20m</button>
+      <button type="button" class="v4-habit-chip" id="chipItalki">👩‍🏫 Andrea 1v1 课</button>
+    </div>
+
+    <!-- 严厉收官门禁（缺任何 1 项精准点名，绝不提前报已完成！） -->
+    <div class="evening-box" id="eveningBox">正在核验今日全项闭环状态…</div>
+
+    <!-- 抽烟后 15 分钟随身连播微条（播放你本周微日记升级句 & 金句） -->
+    <div class="portable-bar" style="margin-top:12px">
+      <div style="min-width:0;flex:1">
+        <div style="font-size:.76rem;color:#6ee7b7;font-weight:700">🎧 抽烟后 15m 随身连播（真人人声）</div>
+        <div id="portableTitle" style="font-size:.86rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">加载你最近的微日记与金句…</div>
+      </div>
+      <div class="btn-row" style="gap:6px;flex:none">
+        <button type="button" class="btn sm" id="btnPortablePlay" style="background:#10b981;color:#052e16">▶ 连播</button>
+        <a class="btn sm secondary" href="diary/index.html" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.18)">去写日记</a>
+      </div>
+    </div>
+
+    <!-- 精力/睡眠快速标定（驱动信号闸门与合法降档） -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:.81rem">
+      <span class="muted">昨夜睡眠（不足自动建议保底档）：</span>
+      <div class="btn-row" id="sleepBtns" style="gap:6px">
+        <button type="button" class="btn sm secondary" data-sleep="3">充沛</button>
+        <button type="button" class="btn sm" data-sleep="2">正常</button>
+        <button type="button" class="btn sm secondary" data-sleep="1">⚠️ 不足&lt;6h</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 可视化目标距离 & 真实进步趋势（紧随行动区后，不干扰开练，随时自查硬证据） -->
   <section class="card" id="progressGaugeCard">
     <div class="card-head">
       <div>
@@ -201,76 +296,6 @@
         <div><a class="btn sm ghost" href="speaking/index.html#andrea-capture" style="min-height:30px;padding:3px 10px;font-size:.76rem">📅 管理约课 / 课后复盘 →</a></div>
       </div>
     </div>
-  </section>
-
-  <!-- 2. 起床第一件事 · 今日铁面硬任务（零选择困难，写死通关线） -->
-  <section class="card" id="missionSection">
-    <div class="card-head">
-      <div>
-        <span class="badge" id="modeBadge">🎯 工作日铁面档</span>
-        <h2 style="margin-top:5px" id="missionHeading">🌅 起床第一件事（亮灯即通关）</h2>
-      </div>
-      <span class="badge gray tabular" id="lampCounter">0 / 2 盏灯</span>
-    </div>
-
-    <div class="first-thing-banner" id="protocolBanner">
-      <span>⚡</span>
-      <span id="protocolText">起床后碰任何杂事（Claude / 海外卡 / 投资系统 / 简历 / 工作群）前，先点亮下面 2 盏绿灯。</span>
-    </div>
-
-    <div id="coreTasksBox"><div class="muted">正在加载今日铁面任务…</div></div>
-
-    <!-- 陪产假 / 周末充裕深潜块（切到 🚀 充裕深潜 才展开） -->
-    <div id="deepSection" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <b style="font-size:.94rem;color:#1d4ed8">🚀 充裕深潜加餐块（陪产假 / 周末 · 每块 25m 务必休息 5m）</b>
-        <span class="badge blue">防透支分块</span>
-      </div>
-      <div id="deepTasksBox"></div>
-    </div>
-  </section>
-
-  <!-- 3. 午间抽烟碎片 & 晚间 15 分钟收口（欧路 + 随身连播 + 每日听力 + 外教轻记） -->
-  <section class="card" id="routineSection">
-    <div class="card-head">
-      <div>
-        <h2>☀️ 午间碎片 & 🌙 晚间 15 分钟收口</h2>
-        <div class="muted" style="font-size:.8rem;margin-top:2px">1 秒同步站外习惯（替代 Obsidian 手工表），绝不打断你 1 年连胜</div>
-      </div>
-      <a class="btn sm ghost" href="english/index.html#weekly-matrix">周矩阵 →</a>
-    </div>
-
-    <!-- 1 秒站外习惯轻记 -->
-    <div class="btn-row" id="habitChips" style="gap:8px">
-      <button type="button" class="v4-habit-chip" id="chipEudic">🗂 欧路 40 词听音</button>
-      <button type="button" class="v4-habit-chip" id="chipExtListen">🎧 每日听力 15–20m</button>
-      <button type="button" class="v4-habit-chip" id="chipItalki">👩‍🏫 Andrea 1v1 课</button>
-    </div>
-
-    <!-- 精力/睡眠快速标定（驱动信号闸门与合法降档） -->
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:.82rem">
-      <span class="muted">昨夜睡眠状态（连续不足自动触发减负信号）：</span>
-      <div class="btn-row" id="sleepBtns" style="gap:6px">
-        <button type="button" class="btn sm secondary" data-sleep="3">充沛</button>
-        <button type="button" class="btn sm" data-sleep="2">正常</button>
-        <button type="button" class="btn sm secondary" data-sleep="1">⚠️ 不足&lt;6h</button>
-      </div>
-    </div>
-
-    <!-- 抽烟后 15 分钟随身连播微条（播放你本周微日记升级句 & 金句） -->
-    <div class="portable-bar" style="margin-top:12px">
-      <div style="min-width:0;flex:1">
-        <div style="font-size:.76rem;color:#6ee7b7;font-weight:700">🎧 抽烟后 15m 随身连播（真人人声）</div>
-        <div id="portableTitle" style="font-size:.86rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">加载你最近的微日记与金句…</div>
-      </div>
-      <div class="btn-row" style="gap:6px;flex:none">
-        <button type="button" class="btn sm" id="btnPortablePlay" style="background:#10b981;color:#052e16">▶ 连播</button>
-        <a class="btn sm secondary" href="diary/index.html" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.18)">去写日记</a>
-      </div>
-    </div>
-
-    <!-- 晚间智能分流提示（防加班累刷短视频） -->
-    <div class="evening-box" id="eveningBox">正在判断今日通关状态…</div>
   </section>
 
   <!-- 4. AI 私人教练（内置《学习路线校验机制》信号闸门，精简不喧宾夺主） -->
@@ -366,7 +391,11 @@ if (params.get("quick") === "1") {
 const COACH_CACHE_KEY = "ailearn_coach_report_v1";
 let currentMode = "iron";
 let userPickedMode = false;
+let habitsMap = {};
 let todayHabit = null;
+let diariesList = [];
+let goldenInfo = { totalDays: BASELINE_STREAKS.goldenSentenceDays, nextDayNum: BASELINE_STREAKS.goldenSentenceDays + 1, doneToday: false };
+let coreDatesSet = new Set();
 let currMap = {};
 let todayStatus = {};
 let upcomingItalki = null;
@@ -379,19 +408,37 @@ function greetingHeadline() {
   if (h < 11) return "早安，先点亮今日绿灯再碰其它事";
   if (h < 14) return "午安，抽烟 10m 欧路 + 15m 随身听句";
   if (h < 18) return "下午好，稳步推进今日节奏";
-  return "晚上好，15 分钟轻松收口，不透支休息";
+  return "晚上好，核验未完成项后安心休息";
 }
 
-function renderWeekDots(coreDateSet) {
+function getWarmCounts() {
+  const extraEudic = Object.values(habitsMap).filter((h) => h && h.eudic_done && h.log_date > BASELINE_STREAKS.baseDate).length;
+  const extraListen = Object.values(habitsMap).filter((h) => h && h.listening_done && h.log_date > BASELINE_STREAKS.baseDate).length;
+  return {
+    eudicTotal: BASELINE_STREAKS.eudicDays + extraEudic,
+    listenTotal: BASELINE_STREAKS.listeningTotalDays + extraListen,
+    goldenTotal: goldenInfo.totalDays
+  };
+}
+
+function renderWarmStreaks() {
+  const w = getWarmCounts();
+  document.getElementById("warmScoreText").textContent = `欧路 ${w.eudicTotal}天 · 听力 ${w.listenTotal}天 · 金句 ${w.goldenTotal}天`;
+  document.getElementById("warmSubText").textContent = `仅保温不断链 ≠ 核心提分`;
+}
+
+function renderWeekDots(coreDateSet, todayPassedCnt = 0, todayTotalCnt = 2) {
   const mon = mondayOf(today);
   const labels = ["一", "二", "三", "四", "五", "六", "日"];
   document.getElementById("weekDots").innerHTML = labels.map((lbl, idx) => {
     const d = addDays(mon, idx);
-    const done = coreDateSet.has(d);
     const isToday = d === today;
-    return `<div class="week-dot${done ? " done" : ""}${isToday ? " today" : ""}">
+    const fullDone = isToday ? (todayTotalCnt > 0 && todayPassedCnt >= todayTotalCnt) : coreDateSet.has(d);
+    const partial = isToday && !fullDone && todayPassedCnt > 0;
+    const sym = fullDone ? "✓" : (partial ? "◐" : (d > today ? "·" : "○"));
+    return `<div class="week-dot${fullDone ? " done" : ""}${partial ? " partial" : ""}${isToday ? " today" : ""}">
       <div>${lbl}</div>
-      <div style="margin-top:2px;font-size:.82rem">${done ? "✓" : (d > today ? "·" : "○")}</div>
+      <div style="margin-top:2px;font-size:.82rem">${sym}</div>
     </div>`;
   }).join("");
 }
@@ -456,17 +503,109 @@ function renderSchedule() {
     });
   });
 
-  // 晚间智能分流盒
+  // 严厉收官门禁：必须同时核验「核心硬灯 + 欧路 40 词 + 每日听力 + 微日记金句(含跟读)」，缺任意 1 项绝不报收官！
+  const h = todayHabit || {};
+  const wCounts = getWarmCounts();
+  const warmDoneCnt = (h.eudic_done ? 1 : 0) + (h.listening_done ? 1 : 0) + (todayStatus.diaryDoneToday ? 1 : 0);
+  const pendingItems = [];
+
+  for (const t of plan.coreTasks) {
+    if (!t.passed) {
+      pendingItems.push({
+        icon: "🔥",
+        title: `核心任务：${t.title.replace(/^[^\s]+\s*/, "")}`,
+        sub: t.passRule,
+        actionHtml: `<a class="btn sm" href="${escAttr(t.href)}">去点亮 →</a>`
+      });
+    }
+  }
+  if (!h.eudic_done) {
+    pendingItems.push({
+      icon: "🗂",
+      title: `欧路 40 词听音（${wCounts.eudicTotal} 天连胜待续）`,
+      sub: "刷完欧路「01_核心高频与实战词」后点右侧勾选",
+      actionHtml: `<button type="button" class="btn sm secondary" data-quick-habit="eudic">✓ 我已刷完</button>`
+    });
+  }
+  if (!h.listening_done) {
+    pendingItems.push({
+      icon: "🎧",
+      title: `每日英语听力 15–20m（${wCounts.listenTotal} 天连胜待续）`,
+      sub: "通勤/洗漱泛听完成后点右侧勾选",
+      actionHtml: `<button type="button" class="btn sm secondary" data-quick-habit="listening">✓ 我已听完</button>`
+    });
+  }
+  if (!todayStatus.diaryDoneToday) {
+    const isDraftOnly = !!todayStatus.diaryDraftToday;
+    pendingItems.push({
+      icon: "📝",
+      title: isDraftOnly
+        ? `今日微日记还差第 3 步：真人跟读 ≥75 分`
+        : `今日微日记 & 金句（续接第 ${goldenInfo.nextDayNum} 天）`,
+      sub: isDraftOnly
+        ? "你已提交微日记批改，开口跟读拿 ≥75 分才算闭环"
+        : "写 3 句真实生活 + 跟读 i+1，绝不断链",
+      actionHtml: `<a class="btn sm secondary" href="diary/index.html">${isDraftOnly ? "去跟读 →" : "去写 3 句 →"}</a>`
+    });
+  }
+
+  const badgeEl = document.getElementById("closingStatusBadge");
   const evBox = document.getElementById("eveningBox");
-  if (passedCnt >= totalCnt) {
+  if (pendingItems.length === 0) {
+    if (badgeEl) {
+      badgeEl.textContent = `✅ 核心 ${passedCnt}/${totalCnt} · 保温 3/3`;
+      badgeEl.className = "badge ok tabular";
+    }
     evBox.className = "evening-box all-green";
-    evBox.innerHTML = todayStatus.diaryDoneToday
-      ? `🎉 <b>今日核心任务 + 微日记已全部收官！</b> 剩下的时间彻底休息、陪家人或准备休息，严禁内疚。`
-      : `🎉 <b>早间核心绿灯已全亮！</b> 晚间 18:30 只需花 5 分钟写 3 句真实英语微日记（续接第 418 天金句），写完立刻关机休息：<div style="margin-top:8px"><a class="btn sm" href="diary/index.html">📝 写 3 句微日记收口 →</a></div>`;
+    evBox.innerHTML = `🎉 <b>今日核心提分（${passedCnt}/${totalCnt}）+ 保温连胜（欧路 / 每日听力 / 金句 3/3）已 100% 闭环收官！</b> 剩下的时间彻底安心陪家人休息，严禁内疚。`;
   } else {
-    const firstPending = plan.coreTasks.find((t) => !t.passed) || plan.coreTasks[0];
+    if (badgeEl) {
+      badgeEl.textContent = `⏳ 核心 ${passedCnt}/${totalCnt} · 保温 ${warmDoneCnt}/3`;
+      badgeEl.className = "badge amber tabular";
+    }
     evBox.className = "evening-box";
-    evBox.innerHTML = `🌙 <b>晚间 18:30 手机 15 分钟补灯通道</b>：今天还有 <b>${totalCnt - passedCnt}</b> 盏主灯未亮。加班前别硬扛 1 小时，点下面任一轻闭环快速把绿灯补齐后立刻吃饭休息：<div class="btn-row" style="margin-top:8px"><a class="btn sm" href="${escAttr(firstPending.href)}">补亮主灯 →</a><a class="btn sm secondary" href="diary/index.html">📝 5m 微日记</a><a class="btn sm secondary" href="listening/practice.html?mode=quick">⚡ 5m 靶向听写</a></div>`;
+    const headMsg = passedCnt >= totalCnt
+      ? `⏳ <b>今日核心主灯已全亮（${passedCnt}/${totalCnt}），但还有 ${pendingItems.length} 项保温/金句未收口</b>（全部完成才算真正收官，绝不误报！）：`
+      : `⏳ <b>今日还差 ${pendingItems.length} 项未闭环</b>（核心 ${passedCnt}/${totalCnt} · 保温 ${warmDoneCnt}/3），逐项清完再安心休息：`;
+    evBox.innerHTML = `
+      <div>${headMsg}</div>
+      <div class="pending-list">
+        ${pendingItems.map((it) => `
+          <div class="pending-item">
+            <div style="min-width:0;flex:1">
+              <b>${it.icon} ${esc(it.title)}</b>
+              <small>${esc(it.sub)}</small>
+            </div>
+            <div style="flex:none">${it.actionHtml}</div>
+          </div>`).join("")}
+      </div>`;
+    evBox.querySelectorAll("[data-quick-habit]").forEach((btn) => {
+      btn.onclick = () => {
+        if (btn.dataset.quickHabit === "eudic") toggleHabitField("eudic_done", { eudic_words: 40 });
+        else if (btn.dataset.quickHabit === "listening") toggleHabitField("listening_done", { listening_min: 20 });
+      };
+    });
+  }
+
+  renderWeekDots(coreDatesSet, passedCnt, totalCnt);
+
+  // 同步刷新本周达标天数（今日仅在核心主灯全亮时才计入「达标天」，绝不自相矛盾！）
+  const mon = mondayOf(today);
+  let weekCoreDays = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(mon, i);
+    if (d === today) {
+      if (totalCnt > 0 && passedCnt >= totalCnt) weekCoreDays++;
+    } else if (coreDatesSet.has(d)) {
+      weekCoreDays++;
+    }
+  }
+  const coreScoreEl = document.getElementById("coreScoreText");
+  if (coreScoreEl) {
+    coreScoreEl.textContent =
+      passedCnt > 0 && passedCnt < totalCnt
+        ? `${weekCoreDays} / 7 天达标 · 今日 ${passedCnt}/${totalCnt}`
+        : `${weekCoreDays} / 7 天达标`;
   }
 }
 
@@ -493,12 +632,14 @@ async function toggleHabitField(field, extra = {}) {
   const cur = !!(todayHabit && todayHabit[field]);
   const nextVal = !cur;
   todayHabit = await saveHabitLog({ [field]: nextVal, ...extra }, today);
+  habitsMap[today] = todayHabit;
   if (field === "italki_done") {
     todayStatus.italkiDoneToday = nextVal;
-    renderSchedule();
   }
   renderHabitChips();
-  showToast(nextVal ? "✅ 已 1 秒同步至云端总账" : "已取消勾选");
+  renderWarmStreaks();
+  renderSchedule();
+  showToast(nextVal ? "✅ 已 1 秒同步云端总账并刷新今日收官核验" : "已取消勾选，收官核验已更新");
 }
 
 document.getElementById("chipEudic").onclick = () => toggleHabitField("eudic_done", { eudic_words: todayHabit?.eudic_done ? 0 : 40 });
@@ -686,9 +827,10 @@ async function init() {
     loadStudyEvents(14)
   ]);
 
-  const habitsMap = habitsRes.status === "fulfilled" ? habitsRes.value : {};
+  habitsMap = habitsRes.status === "fulfilled" ? habitsRes.value : {};
   currMap = currRes.status === "fulfilled" ? currRes.value : {};
-  const diaries = diaryRes.status === "fulfilled" ? diaryRes.value : [];
+  diariesList = diaryRes.status === "fulfilled" ? diaryRes.value : [];
+  const diaries = diariesList;
   const drillsDone = drillsRes.status === "fulfilled" && Array.isArray(drillsRes.value) ? drillsRes.value : [];
   const readSess = readRes.status === "fulfilled" && Array.isArray(readRes.value) ? readRes.value : [];
   const epDone = epRes.status === "fulfilled" && Array.isArray(epRes.value) ? epRes.value : [];
@@ -704,6 +846,7 @@ async function init() {
     .sort((a, b) => String(a.lesson_date).localeCompare(String(b.lesson_date)))[0] || null;
 
   todayHabit = habitsMap[today] || { log_date: today, day_mode: "iron", sleep_level: 2 };
+  habitsMap[today] = todayHabit;
   if (!userPickedMode) currentMode = todayHabit.day_mode || "iron";
 
   // 聚合本周核心提分达标日期（严格排除纯保温打卡！）
@@ -724,20 +867,26 @@ async function init() {
   Object.entries(checkins || {}).forEach(([d, c]) => {
     if (c && Array.isArray(c.activities) && c.activities.length) coreDates.add(d);
   });
+  coreDatesSet = coreDates;
 
-  // 今日各项真实完成态（同步兼容 5m 靶向听写、Murphy 旧债销账、跨日刷往期题，绝不割裂！）
+  // 今日各项真实完成态（同步兼容 5m 靶向听写、Murphy 旧债销账、微日记严格第 3 步跟读验证！）
   const todayActs = Array.isArray(checkins[today]?.activities) ? checkins[today].activities : [];
   const a2Today = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.updated_at) === today && (c.status === "done" || (c.steps_json && c.steps_json.quiz)));
   const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.updated_at) === today && c.status === "done");
   const drillDoneToday = drillsDone.some((r) => r.drill_date === today || shanghaiYMD(r.finished_at) === today)
     || todayActs.some((a) => String(a).startsWith("listening_"));
+  const todayDiaries = diaries.filter((r) => r.entry_date === today);
+  const diaryFullDoneToday = todayDiaries.some((r) => Number(r.shadow_score || 0) >= 75 || r.shadowed === true);
+  const diaryDraftToday = todayDiaries.length > 0 && !diaryFullDoneToday;
+
   todayStatus = {
     a2DoneToday: a2Today,
     epDoneToday: epDone.some((r) => shanghaiYMD(r.completed_at) === today) || todayActs.includes("englishpod"),
     drillDoneToday,
     readDoneToday: readSess.some((r) => r.read_date === today && r.passed) || todayActs.includes("reading"),
     speakDoneToday: speakRows.some((r) => r.speak_date === today) || todayActs.includes("speaking"),
-    diaryDoneToday: diaries.some((r) => r.entry_date === today),
+    diaryDoneToday: diaryFullDoneToday,
+    diaryDraftToday,
     murphyDoneToday: murphyToday,
     italkiDoneToday: !!todayHabit.italki_done,
     reviewDoneToday: todayActs.includes("srs_review")
@@ -754,17 +903,14 @@ async function init() {
   const murphyDebtDone = Object.values(currMap).filter((c) => c.kind === "murphy_debt" && c.status === "done").length;
   const diaryWeek = diaries.filter((d) => d.entry_date && d.entry_date >= mon).length;
 
-  document.getElementById("northStarBadge").textContent = STAGE1_NORTH_STAR.badge;
-  document.getElementById("northStarText").textContent = STAGE1_NORTH_STAR.text;
+  document.getElementById("northStarBadge").textContent = "Stage 1（90 天 4.25 → 5.5）";
+  document.getElementById("northStarText").textContent = "清空外教 A2 12 课 · 每日微日记/开口激活 8,490 词 · 语法错密减半。";
   document.getElementById("coreScoreText").textContent = `${weekCoreDays} / 7 天达标`;
   document.getElementById("coreSubText").textContent = `A2 ${a2Done}/12 · 旧债 ${murphyDebtDone}/12 · 新蓝皮 +${murphyDone} · 微日记 ${diaryWeek}`;
 
-  // 保温连胜（三项等权：无缝承接 379天欧路 / 884天每日听力 / 417天金句）
-  const extraEudic = Object.values(habitsMap).filter((h) => h.eudic_done && h.log_date > BASELINE_STREAKS.baseDate).length;
-  const extraListen = Object.values(habitsMap).filter((h) => h.listening_done && h.log_date > BASELINE_STREAKS.baseDate).length;
-  const goldenInfo = computeGoldenSentenceDay(diaries);
-  document.getElementById("warmScoreText").textContent = `欧路 ${BASELINE_STREAKS.eudicDays + extraEudic}天 · 听力 ${BASELINE_STREAKS.listeningTotalDays + extraListen}天 · 金句 ${goldenInfo.totalDays}天`;
-  document.getElementById("warmSubText").textContent = `仅保温不断链 ≠ 核心提分`;
+  // 保温连胜（三项等权：无缝承接 379天欧路 / 884天每日听力 / 417天金句，勾选实时刷新）
+  goldenInfo = computeGoldenSentenceDay(diaries);
+  renderWarmStreaks();
 
   // 可视化目标距离仪表（仅由不可自欺硬指标驱动：A2 40% + 旧债清仓 25% + 真实输出次数 35%）
   const realOutputs = diaries.length + speakRows.length + italkiLessons.filter((l) => l.status === "completed").length;
@@ -835,7 +981,6 @@ async function init() {
     ? `已备好 ${portableQueue.length} 句你的专属微日记/金句音频（点击循环跟读）`
     : "写完第 1 篇 5 分钟微日记，这里自动生成你的抽烟随身跟读播单";
 
-  renderWeekDots(coreDates);
   renderHabitChips();
   renderSchedule();
 

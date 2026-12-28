@@ -1894,42 +1894,55 @@ async function handleAnalyzeSentence(req, env) {
   });
 }
 
-// ---------- 晚间 21:00 智能保底提醒 ----------
+// ---------- 晚间 21:00 严厉全项闭环核验提醒（核心提分 + 欧路 + 每日听力 + 今日微日记缺一即精确提醒） ----------
 async function runEveningReminder(env, { force = false } = {}) {
   const today = shanghaiToday();
-  if (!force) {
-    const [checkins, drills, reads, sds, speaks, writes, ielts, diaries] = await Promise.all([
-      sbAdminGet(env, "daily_checkins", `checkin_date=eq.${today}&select=checkin_date&limit=1`),
-      sbAdminGet(env, "drill_sessions", `drill_date=eq.${today}&finished_at=not.is.null&select=id&limit=1`),
-      sbAdminGet(env, "reading_sessions", `read_date=eq.${today}&passed=eq.true&select=id&limit=1`),
-      sbAdminGet(env, "sentence_dictations", `drill_date=eq.${today}&select=id&limit=1`),
-      sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id&limit=1`),
-      sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id&limit=1`),
-      sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`),
-      sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&select=id&limit=1`)
-    ]);
-    if (checkins.length || drills.length || reads.length || sds.length || speaks.length || writes.length || ielts.length || diaries.length) {
-      return { ok: true, skipped: true, reason: "already_checked_in_today", today };
-    }
+  const [checkins, drills, reads, sds, speaks, writes, ielts, diaries, habits] = await Promise.all([
+    sbAdminGet(env, "daily_checkins", `checkin_date=eq.${today}&select=checkin_date,activities&limit=1`),
+    sbAdminGet(env, "drill_sessions", `drill_date=eq.${today}&finished_at=not.is.null&select=id&limit=1`),
+    sbAdminGet(env, "reading_sessions", `read_date=eq.${today}&passed=eq.true&select=id&limit=1`),
+    sbAdminGet(env, "sentence_dictations", `drill_date=eq.${today}&select=id&limit=1`),
+    sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id&limit=1`),
+    sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id&limit=1`),
+    sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`),
+    sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&select=id,shadow_score&limit=5`),
+    sbAdminGet(env, "daily_habit_logs", `log_date=eq.${today}&select=eudic_done,listening_done,italki_done,murphy_unit,day_mode&limit=1`)
+  ]);
+
+  const h = habits[0] || {};
+  const hasCore = !!(checkins.length || drills.length || reads.length || sds.length || speaks.length || writes.length || ielts.length || diaries.length || h.italki_done || h.murphy_unit);
+  const hasDiaryShadowed = diaries.some((d) => Number(d.shadow_score || 0) >= 75);
+  const hasDiaryAny = diaries.length > 0;
+  const missing = [];
+  if (!hasCore) missing.push("🔥 今日核心提分任务（至少点亮 1 盏绿灯）");
+  if (!h.eudic_done) missing.push("🗂 欧路词典 40 词听音（连胜待续，刷完记得在首页勾选）");
+  if (!h.listening_done) missing.push("🎧 每日英语听力 15–20m（连胜待续，听完记得在首页勾选）");
+  if (!hasDiaryAny) missing.push("📝 今日微日记 & 金句（3 句真实英语 + 跟读）");
+  else if (!hasDiaryShadowed) missing.push("🎙️ 今日微日记第 3 步：开口跟读拿 ≥75 分");
+
+  if (!force && missing.length === 0) {
+    return { ok: true, skipped: true, reason: "all_closed_today", today };
   }
 
+  const homeUrl = `${env.SITE_URL}/`;
   const quickUrl = `${env.SITE_URL}/?quick=1`;
-  const speakUrl = `${env.SITE_URL}/speaking/index.html`;
-  const reviewUrl = `${env.SITE_URL}/review/index.html?mode=quick`;
-  const results = { today, email: "not_configured", telegram: "not_configured" };
+  const diaryUrl = `${env.SITE_URL}/diary/index.html`;
+  const results = { today, missing, email: "not_configured", telegram: "not_configured" };
+  const listHtml = (missing.length ? missing : ["今日全项测试提醒"]).map((m) => `<li style="margin:6px 0">${m}</li>`).join("");
 
   if (env.RESEND_API_KEY && env.REMINDER_TO_EMAIL) {
     const html = `
       <div style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;max-width:540px;margin:0 auto;padding:20px;color:#171a18">
-        <div style="background:#e8f5ef;color:#0f4c3a;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:14px">🎯 使命：${SYSTEM_MISSION}</div>
-        <h2 style="margin:0 0 8px;color:#16654e">⚡ 睡前 3 分钟，保住今天的英语连胜</h2>
-        <p style="color:#4b534e;line-height:1.7;margin:0 0 16px">今天（${today}）还没打卡，哪怕今天很忙也没关系——点下面任一入口，花 2–3 分钟就能稳住节奏：</p>
+        <div style="background:#e8f5ef;color:#0f4c3a;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:700;margin-bottom:14px">🎯 目标：${SYSTEM_MISSION}</div>
+        <h2 style="margin:0 0 8px;color:#16654e">⏳ ${today} 晚间 21:00 收官核验：还差 ${missing.length} 项</h2>
+        <p style="color:#4b534e;line-height:1.65;margin:0 0 10px">睡前花 3–10 分钟把下面漏项补齐勾选，连胜不断链，今晚彻底安心休息：</p>
+        <ul style="padding-left:20px;margin:0 0 16px;color:#171a18;line-height:1.6">${listHtml}</ul>
         <div style="margin:18px 0">
-          <a href="${quickUrl}" style="display:inline-block;background:#16654e;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;margin:0 8px 8px 0">⚡ 3 句智能挖空</a>
-          <a href="${speakUrl}" style="display:inline-block;background:#d97706;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;margin:0 8px 8px 0">🎙️ 60 秒微口语</a>
-          <a href="${reviewUrl}" style="display:inline-block;background:#f0f2ec;color:#171a18;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:600;margin:0 0 8px 0">🧠 复习 5 词</a>
+          <a href="${homeUrl}" style="display:inline-block;background:#16654e;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;margin:0 8px 8px 0">✅ 回首页勾选/补灯</a>
+          <a href="${diaryUrl}" style="display:inline-block;background:#d97706;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:700;margin:0 8px 8px 0">📝 5m 微日记</a>
+          <a href="${quickUrl}" style="display:inline-block;background:#f0f2ec;color:#171a18;text-decoration:none;padding:11px 16px;border-radius:10px;font-weight:600;margin:0 0 8px 0">⚡ 5m 靶向听写</a>
         </div>
-        <p style="color:#6f7872;font-size:12px">XHX Learn 私人英语教练（完成当日打卡后本提醒会自动静默）</p>
+        <p style="color:#6f7872;font-size:12px">XHX Learn 私人英语教练（仅当核心 + 欧路 + 每日听力 + 微日记全部闭环时本提醒才会静默）</p>
       </div>`;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -1940,7 +1953,7 @@ async function runEveningReminder(env, { force = false } = {}) {
       body: JSON.stringify({
         from: env.REMINDER_FROM || "XHX Learn Coach <coach@xiaohaixiong.com>",
         to: [env.REMINDER_TO_EMAIL],
-        subject: `⚡ ${today} 睡前 3 分钟英语保底提醒`,
+        subject: `⏳ ${today} 睡前收官核验：还差 ${missing.length} 项待闭环`,
         html
       })
     });
@@ -1948,7 +1961,7 @@ async function runEveningReminder(env, { force = false } = {}) {
   }
 
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-    const text = `⚡ ${today} 英语保底提醒\n今天还没打卡，花 3 分钟续签：\n• 3 句智能挖空：${quickUrl}\n• 60 秒微口语：${speakUrl}\n• 5 词复习：${reviewUrl}`;
+    const text = `⏳ ${today} 晚间收官核验（还差 ${missing.length} 项）：\n${missing.map((m) => `• ${m}`).join("\n")}\n回首页勾选：${homeUrl}`;
     const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
