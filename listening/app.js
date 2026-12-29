@@ -32,9 +32,19 @@ async function fetchCloudSessions() {
   return map;
 }
 
+function checkFactAnswer(q, rawInput) {
+  const txt = String(rawInput || "").trim().toLowerCase();
+  if (txt.length < 1) return false;
+  return (q.keywords || []).some((kw) => txt.includes(String(kw).toLowerCase()));
+}
+
 function renderA2Row(l, { isNext = false, isDone = false } = {}) {
   const rec = currMap[l.key] || {};
   const st = rec.steps_json || {};
+  const factQs = Array.isArray(l.fact_questions) ? l.fact_questions.slice(0, 2) : [];
+  const hasFacts = factQs.length >= 2;
+  const factPassed = !!st.fact_passed || (!hasFacts && isDone);
+  const retellPassed = !!st.retell || (!hasFacts && isDone);
   const retellPayload = encodeURIComponent(JSON.stringify({
     a2_key: l.key,
     a2_num: l.num,
@@ -44,28 +54,56 @@ function renderA2Row(l, { isNext = false, isDone = false } = {}) {
     key_facts_en: l.key_facts_en || "",
     cues: ["先用 1 句话交代听力场景和人物", "讲 2 个听到的关键细节", "加 1 句你自己的真实观点或经历"]
   }));
+
+  const statusTag = isDone
+    ? (hasFacts ? "✅ 听懂 + 复述双通关" : "✅ 课堂已练")
+    : (factPassed && !retellPassed ? "🎧 已听懂 · 待英语复述" : (!factPassed && retellPassed ? "🎙️ 已复述 · 待核事实" : (isNext ? "🎯 当前主攻 · 今日必做" : `第 ${l.num} 课`)));
+
+  const factPanel = hasFacts ? `
+    <details style="margin-top:9px;padding:9px 11px;border-radius:11px;background:${factPassed ? "#f0fdf4" : "#fffbeb"};border:1px solid ${factPassed ? "#86efac" : "#fde68a"}"${isNext && !factPassed ? " open" : ""}>
+      <summary style="cursor:pointer;font-weight:700;font-size:.81rem;color:${factPassed ? "#166534" : "#92400e"}">
+        ${factPassed ? `✅ 第 1 关·事实理解已验真（答对 ${st.fact_score || "2/2"}）· 点此查看答案 ▾` : "🔍 第 1 关·事实理解核验（听完答 2 题，允许中文，区分“没听懂 vs 说不出”）▾"}
+      </summary>
+      <div style="margin-top:8px;display:grid;gap:8px" data-fact-box="${l.key}">
+        ${factQs.map((q, qi) => {
+          const prevAns = (st.fact_first_answers && st.fact_first_answers[qi]) || "";
+          return `
+            <div style="font-size:.81rem">
+              <div style="font-weight:650;color:var(--ink);margin-bottom:4px">${qi + 1}. ${esc(q.q_cn)}</div>
+              <input class="input" type="text" data-fq="${l.key}:${qi}" value="${escAttr(prevAns)}" placeholder="用中文或英文写出听到的关键事实…" style="font-size:.82rem;padding:7px 10px">
+              ${factPassed ? `<div class="muted" style="font-size:.74rem;margin-top:3px">核定事实：${esc(q.answer_cn)}</div>` : ""}
+            </div>`;
+        }).join("")}
+        <div class="btn-row" style="gap:8px;align-items:center">
+          <button type="button" class="btn sm${factPassed ? " secondary" : ""}" data-check-facts="${l.key}">${factPassed ? "🔄 重新核验事实" : "✅ 提交 2 道事实首答"}</button>
+          <span class="muted" style="font-size:.74rem" data-fact-msg="${l.key}">${factPassed ? "已证明听懂内容！继续第 2 关英语复述即结课" : "提交先保存你的首答，再显示核定事实"}</span>
+        </div>
+      </div>
+    </details>` : "";
+
   return `
     <div class="a2-row${isDone ? " done" : ""}${isNext ? " next" : ""}" id="a2-${l.num}">
       <div class="a2-row-top">
         <div style="min-width:0;flex:1">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="badge ${isDone ? "ok" : (isNext ? "amber" : "gray")}">${isDone ? "✅ 已复述验真通关" : (isNext ? "🎯 当前主攻 · 今日必做" : `第 ${l.num} 课`)}</span>
+            <span class="badge ${isDone ? "ok" : (factPassed || retellPassed ? "blue" : (isNext ? "amber" : "gray"))}">${statusTag}</span>
             <b style="font-size:.96rem">${l.num}. ${esc(l.title)}</b>
           </div>
-          <div class="muted" style="font-size:.8rem;margin-top:3px">${esc(l.title_cn)}${rec.accuracy != null ? ` · 官网正确率 ${rec.accuracy}%` : ""}${st.retell_band ? ` · 复述 Band ${st.retell_band}` : ""}</div>
+          <div class="muted" style="font-size:.8rem;margin-top:3px">${esc(l.title_cn)}${rec.accuracy != null ? ` · 外站自报 ${rec.accuracy}%` : ""}${st.retell_band ? ` · 复述 Band ${st.retell_band}` : ""}</div>
         </div>
       </div>
       <div class="btn-row" style="gap:7px;margin-top:9px">
         <a class="btn sm${isNext ? "" : " secondary"}" href="${escAttr(l.url)}" target="_blank" rel="noopener" data-open-a2="${l.key}">① 打开原题盲听 ↗</a>
-        <a class="btn sm ${isDone ? "secondary" : (isNext ? "" : "ghost")}" href="../speaking/index.html?retell=${retellPayload}">${isDone ? "🔄 再练 60s 复述" : "② 60s 复述验真（通关必做）→"}</a>
+        <a class="btn sm ${isDone ? "secondary" : (factPassed ? "" : "ghost")}" href="../speaking/index.html?retell=${retellPayload}">${retellPassed ? "🔄 再练英语复述" : "② 60s 英语复述（第 2 关）→"}</a>
       </div>
+      ${factPanel}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)">
         <div class="btn-row" style="gap:6px;font-size:.75rem">
-          <span class="badge ${st.opened ? "ok" : "gray"}">${st.opened ? "✓ 已打开原题" : "○ 待打开原题"}</span>
-          <span class="badge ${st.retell || isDone ? "ok" : "amber"}">${st.retell || isDone ? `✓ 复述验真通过${st.retell_band ? ` (Band ${st.retell_band})` : ""}` : "🔒 待 60s 复述验真自动通关"}</span>
+          <span class="badge ${factPassed ? "ok" : "amber"}">${factPassed ? "✓ 听懂事实已核" : (hasFacts ? "○ 事实理解待核" : "✓ 课堂已练")}</span>
+          <span class="badge ${retellPassed ? "ok" : "amber"}">${retellPassed ? `✓ 英语复述通过${st.retell_band ? ` (Band ${st.retell_band})` : ""}` : "🔒 英语复述待验真"}</span>
         </div>
         <label style="font-size:.78rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px">
-          原题正确率 <input class="acc-input" type="number" min="0" max="100" placeholder="如 80" value="${rec.accuracy ?? ""}" data-acc="${l.key}">%
+          外站自报正确率 <input class="acc-input" type="number" min="0" max="100" placeholder="如 80" value="${rec.accuracy ?? ""}" data-acc="${l.key}">%
         </label>
       </div>
     </div>`;
@@ -131,6 +169,58 @@ function renderA2List() {
     });
   });
 
+  box.querySelectorAll("[data-check-facts]").forEach((btn) => {
+    btn.onclick = async () => {
+      const key = btn.dataset.checkFacts;
+      const lesson = A2_LISTENING_LESSONS.find((x) => x.key === key);
+      const factQs = Array.isArray(lesson?.fact_questions) ? lesson.fact_questions.slice(0, 2) : [];
+      if (!lesson || factQs.length < 2) return;
+      const answers = factQs.map((_, qi) => (box.querySelector(`[data-fq="${key}:${qi}"]`)?.value || "").trim());
+      if (answers.some((a) => !a)) {
+        showToast("请先写完 2 道事实短答再提交（允许中文）");
+        return;
+      }
+      const hits = factQs.map((q, qi) => checkFactAnswer(q, answers[qi]));
+      const right = hits.filter(Boolean).length;
+      const passedFacts = right >= 2;
+      const prev = currMap[key] || { steps_json: {} };
+      const prevSteps = prev.steps_json || {};
+      // 保留首次独立作答，不被后续重做覆盖！
+      const firstAnswers = Array.isArray(prevSteps.fact_first_answers) && prevSteps.fact_first_answers.length
+        ? prevSteps.fact_first_answers
+        : answers;
+      const retellDone = !!prevSteps.retell;
+      const bothDone = passedFacts && retellDone;
+      const nextSteps = {
+        ...prevSteps,
+        opened: true,
+        fact_first_answers: firstAnswers,
+        fact_latest_answers: answers,
+        fact_passed: passedFacts || !!prevSteps.fact_passed,
+        fact_score: `${right}/${factQs.length}`
+      };
+      const finalDone = (nextSteps.fact_passed && retellDone) || prev.status === "done";
+      currMap[key] = await saveCurriculumItem({
+        item_key: key,
+        kind: "a2_listening",
+        title: lesson.title,
+        accuracy: prev.accuracy ?? null,
+        status: finalDone ? "done" : "in_progress",
+        steps_json: nextSteps
+      });
+      if (bothDone) lastJustFinishedKey = key;
+      renderA2List();
+      if (passedFacts) {
+        showToast(retellDone
+          ? `🎉 事实核验 ${right}/${factQs.length} + 英语复述双通关！第 ${lesson.num} 课正式结课！`
+          : `✅ 听懂事实核验通过 (${right}/${factQs.length})！再点「② 60s 英语复述」即可正式结课`, 4000);
+      } else {
+        const missIdx = hits.map((ok, i) => (ok ? null : i + 1)).filter(Boolean).join("、");
+        showToast(`⚠️ 事实核验 ${right}/${factQs.length}（第 ${missIdx} 题未命中核心事实），请回听原音频再补答！`, 4200);
+      }
+    };
+  });
+
   box.querySelectorAll("[data-acc]").forEach((inp) => {
     inp.onchange = async () => {
       const key = inp.dataset.acc;
@@ -148,7 +238,7 @@ function renderA2List() {
         status: isAlreadyDone ? "done" : "in_progress"
       });
       renderA2List();
-      showToast(val != null ? `已记录第 ${lesson?.num} 课正确率 ${val}%（完成 60s 复述验真后自动通关）` : "已清空正确率");
+      showToast(val != null ? `已记录第 ${lesson?.num} 课外站自报正确率 ${val}%` : "已清空正确率");
     };
   });
 }

@@ -27,14 +27,94 @@ export const A2_LISTENING_LESSONS = [
   { key: "a2_02", num: 2, title: "Checking into a hotel", title_cn: "酒店入住与问路（Andrea 8/14 课上已练）", url: "https://test-english.com/listening/a2/checking-into-a-hotel-a2-english-listening-test/", retell_en: "Summarize the hotel check-in conversation, and tell a short story about a hotel you stayed at recently.", key_facts_en: "Andrea Lesson 3 (2026-08-14) material. Receptionist & guest check-in, wake-up call, check-out time, nearby pharmacy ('There's one not far from here'). Strictly check 'stay at a hotel' (NOT 'live at a hotel')." },
   { key: "a2_03", num: 3, title: "Do your kids help with household chores?", title_cn: "家务分工（Andrea 8/22 课上已练）", url: "https://test-english.com/listening/a2/do-your-kids-help-with-household-chores-a2-english-listening-test/", retell_en: "Summarize what the parents said about kids doing household chores, and share how chores and daily routines work in your home.", key_facts_en: "Andrea Lesson 4 (2026-08-22) material. Household chores (washing the dishes, sweeping, mopping, making the bed, laundry). Strictly check present simple for daily routines (NOT 'will' for habits!)." },
   { key: "a2_04", num: 4, title: "What do you have to do at home?", title_cn: "家里必须做的事（Andrea 8/28 课上已练）", url: "https://test-english.com/listening/a2/what-do-you-have-to-do-at-home-a2-english-listening-test/", retell_en: "Summarize what the teenagers have to do at home, and mention 2 responsibilities you have every week or every other week.", key_facts_en: "Andrea Lesson 5 (2026-08-28) material. Teenagers discussing obligations at home ('have to'), frequency ('every other week'). Check 'have to', 'used to' for past habits, and avoiding 'will' for routines." },
-  { key: "a2_05", num: 5, title: "Have you ever…? (Experiences) ⭐ Andrea 9/7 留的作业", title_cn: "人生经历（现在完成时 vs 过去时 · Andrea 待检查作业！）", url: "https://test-english.com/listening/a2/have-you-ever-experiences-a2-english-listening-test/", retell_en: "Give a short 60-second oral summary of the 'Have you ever...?' dialogue (Andrea's Sep 7 homework!), then share one memorable experience of your own using present perfect + past simple.", key_facts_en: "Andrea's exact Sep 7, 2026 pending homework! Dialogue focuses on life experiences using 'Have you ever + past participle' followed by past simple for specific details (when/where/what happened). Check present perfect vs past simple switch and 2-3 sentence fluency." },
-  { key: "a2_06", num: 6, title: "Shopping for clothes", title_cn: "买衣服对话", url: "https://test-english.com/listening/a2/shopping-for-clothes-a2-english-listening-test/", retell_en: "Summarize what happened in the 'Shopping for clothes' listening lesson in 45-60 seconds, and mention how you usually shop for clothes.", key_facts_en: "Clothing store conversation between shop assistant and customer buying clothes/a jacket. Check past simple verb chain (wanted/gave/talked/decided/paid) AND check that learner also adds 2 sentences about their own shopping habits." },
-  { key: "a2_07", num: 7, title: "New Year's resolutions (Be going to)", title_cn: "新年计划（be going to）", url: "https://test-english.com/listening/a2/new-years-resolutions-a2-english-listening-test/", retell_en: "Retell the New Year's resolutions mentioned in the audio, then share 2 real plans you are going to follow this year.", key_facts_en: "Speakers sharing New Year's resolutions using 'be going to' (health, study, habits). Check accurate 'be going to' form and 2 personal resolutions." },
-  { key: "a2_08", num: 8, title: "Talking about films", title_cn: "聊电影与观后感", url: "https://test-english.com/listening/a2/talking-about-films-a2-english-listening-test/", retell_en: "Summarize the films discussed in the audio, and briefly describe one movie or show you watched recently.", key_facts_en: "Speakers comparing genres, plots, acting, and recommendations. Check past simple for describing a film watched recently and -ed/-ing adjectives (interested/interesting, bored/boring)." },
-  { key: "a2_09", num: 9, title: "Future plans", title_cn: "未来打算与安排", url: "https://test-english.com/listening/a2/future-plans-a2-english-listening-test/", retell_en: "Retell the speakers' future plans from the lesson, and share your own plan for the next few months.", key_facts_en: "People describing upcoming travel, work, study, or personal arrangements using 'going to' and present continuous for fixed arrangements." },
-  { key: "a2_10", num: 10, title: "If I were a millionaire (Second conditional)", title_cn: "如果我是百万富翁（虚拟条件）", url: "https://test-english.com/listening/a2/if-i-was-a-millionaire-second-conditional-a2-english-listening-test/", retell_en: "Summarize what the speakers would do if they were millionaires, and answer what you would do with two clear 'If I had..., I would...' sentences.", key_facts_en: "Hypothetical wishes if the speakers had a million dollars. Strictly verify second conditional: If + past simple, ... would + base verb." },
-  { key: "a2_11", num: 11, title: "The city where I live", title_cn: "我居住的城市", url: "https://test-english.com/listening/a2/the-city-where-i-live-a2-english-listening-test/", retell_en: "Retell what the speaker said about their city, then describe one thing you like and one thing you dislike about your city (Hefei).", key_facts_en: "Pros and cons of living in a city (transport, parks, cost, traffic, things to do). Verify balanced contrast (one like + one dislike) and present simple for facts." },
-  { key: "a2_12", num: 12, title: "What were you doing at the time of the murder?", title_cn: "案发时你在做什么（过去进行时）", url: "https://test-english.com/listening/a2/what-were-you-doing-at-the-time-of-the-murder-past-tenses-a2-english-listening-test/", retell_en: "Retell the mystery story using past simple and past continuous ('was doing... when...').", key_facts_en: "Detective questioning suspects about alibis at the time of a crime. Strictly check past continuous (was/were doing) for background actions vs past simple for sudden events." }
+  {
+    key: "a2_05", num: 5, title: "Have you ever…? (Experiences) ⭐ Andrea 9/7 留的作业", title_cn: "人生经历（现在完成时 vs 过去时 · Andrea 待检查作业！）",
+    url: "https://test-english.com/listening/a2/have-you-ever-experiences-a2-english-listening-test/",
+    retell_en: "Give a short 60-second oral summary of the 'Have you ever...?' dialogue (Andrea's Sep 7 homework!), then share one memorable experience of your own using present perfect + past simple.",
+    key_facts_en: "Sally quizzes John with 'Have you ever...?': (1) John was on TV last year watching a football match with his dad, cheering after a goal; (2) He met actor Nicholas Cage at a shopping mall ~3 years ago who was friendly and took a selfie with him; (3) He broke his leg at age 10 falling off his bike onto stones; (4) Favorite mountain is Snowdon in Wales (warm & sunny; Scottish mountains were in the rain; never climbed an English mountain); (5) Sent Valentine's Day cards this year and last year.",
+    fact_questions: [
+      { id: "f1", q_cn: "John 是在做什么的时候上电视的？（可中文简答）", keywords: ["足球", "football", "match", "game", "看球", "爸", "dad", "欢呼", "cheer"], answer_cn: "去年和爸爸看足球比赛时被镜头拍到（进球后欢呼）" },
+      { id: "f2", q_cn: "John 偶遇了哪位名人？合影时对方态度怎么样？", keywords: ["尼古拉斯", "凯奇", "nicholas", "nicolas", "cage", "友善", "友好", "nice", "friendly", "自拍", "selfie", "合影", "拍"], answer_cn: "演员 Nicholas Cage，在商场非常友善并停下来和他拍了自拍" },
+      { id: "f3", q_cn: "John 最喜欢爬哪座山？为什么喜欢它？", keywords: ["snowdon", "斯诺登", "威尔士", "wales", "晴", "太阳", "暖", "warm", "sunny"], answer_cn: "威尔士的 Snowdon，因为那天温暖晴朗（苏格兰的山都在下雨）" }
+    ]
+  },
+  {
+    key: "a2_06", num: 6, title: "Shopping for clothes", title_cn: "买衣服对话",
+    url: "https://test-english.com/listening/a2/shopping-for-clothes-a2-english-listening-test/",
+    retell_en: "Summarize what happened in the 'Shopping for clothes' listening lesson in 45-60 seconds, and mention how you usually shop for clothes.",
+    key_facts_en: "Customer Doris wants a jacket: tries a medium blue jacket (too small), ends up taking a large black jacket; grey cardigan doesn't have her size so she takes a brown cardigan; total after discount is £76 paid in cash.",
+    fact_questions: [
+      { id: "f1", q_cn: "顾客 Doris 试穿蓝色中号夹克后，最后选了什么颜色和尺码的夹克？", keywords: ["黑", "black", "大", "large", "l"], answer_cn: "大号黑色夹克（large black jacket，蓝色中号太小）" },
+      { id: "f2", q_cn: "灰色开衫没尺码后，她最终买了什么颜色的开衫（cardigan）？", keywords: ["棕", "褐", "咖", "brown"], answer_cn: "棕色开衫（brown cardigan）" },
+      { id: "f3", q_cn: "打折后一共付了多少钱，用什么方式付款？", keywords: ["76", "现金", "cash"], answer_cn: "折后 £76，用现金（cash）付款" }
+    ]
+  },
+  {
+    key: "a2_07", num: 7, title: "New Year's resolutions (Be going to)", title_cn: "新年计划（be going to）",
+    url: "https://test-english.com/listening/a2/new-years-resolutions-a2-english-listening-test/",
+    retell_en: "Retell the New Year's resolutions mentioned in the audio, then share 2 real plans you are going to follow this year.",
+    key_facts_en: "Three speakers' New Year's resolutions: Sally will go to parent-and-baby swimming every morning and make new friends; John will tidy/work in the garden to keep fit and stop eating burgers to eat more vegetables; Darren got a new bike for Christmas to cycle 100 miles/week and start photography classes at local college.",
+    fact_questions: [
+      { id: "f1", q_cn: "谁打算每天早上去游泳并顺便结交新朋友？（Sally / John / Darren）", keywords: ["sally", "莎莉"], answer_cn: "Sally（参加亲子早泳班顺便认识新朋友）" },
+      { id: "f2", q_cn: "John 打算通过哪两件事保持健康？", keywords: ["花园", "园艺", "garden", "汉堡", "burger", "蔬菜", "vegetable", "健康"], answer_cn: "整理花园锻炼身体，并戒掉汉堡多吃蔬菜" },
+      { id: "f3", q_cn: "Darren 圣诞节收到了什么礼物，并打算在当地学院报什么课？", keywords: ["自行车", "单车", "bike", "cycle", "骑", "摄影", "拍照", "photo"], answer_cn: "收到新自行车打算多骑行，并报摄影课（photography classes）" }
+    ]
+  },
+  {
+    key: "a2_08", num: 8, title: "Talking about films", title_cn: "聊电影与观后感",
+    url: "https://test-english.com/listening/a2/talking-about-films-listening-test/",
+    retell_en: "Summarize the films discussed in the audio, and briefly describe one movie or show you watched recently.",
+    key_facts_en: "Speaker discusses movie genres: admits there are terrible sci-fi films; prefers older action films with real stunts over modern CGI; does not like watching horror films alone; enjoys documentaries about important topics.",
+    fact_questions: [
+      { id: "f1", q_cn: "说话人为什么更喜欢老动作片而不是现代动作片？", keywords: ["特效", "电脑", "cg", "computer", "graphic", "特技", "实拍", "stunt", "老"], answer_cn: "更喜欢老动作片的实拍特技，觉得现代电脑特效（CG）太多" },
+      { id: "f2", q_cn: "他对科幻片（sci-fi）的看法是不是「从没看过烂片」？", keywords: ["不是", "烂", "差", "糟", "terrible", "bad", "也有"], answer_cn: "不是，他明确提到市面上有不少拍得很糟（terrible）的科幻片" },
+      { id: "f3", q_cn: "他喜欢独自看恐怖片还是和别人一起看？", keywords: ["一起", "别人", "朋友", "不独自", "not alone", "with"], answer_cn: "不喜欢独自看恐怖片，更愿意和别人一起看" }
+    ]
+  },
+  {
+    key: "a2_09", num: 9, title: "Future plans", title_cn: "未来打算与安排",
+    url: "https://test-english.com/listening/a2/future-plans-listening-test/",
+    retell_en: "Retell the speakers' future plans from the lesson, and share your own plan for the next few months.",
+    key_facts_en: "Speakers (Rebecca, Sarah, Paul, Greg) discuss post-lockdown future plans: Rebecca and Greg will study drama; Sarah will study care work at the local college while keeping her current job; Paul will continue his job and work with computers in the future.",
+    fact_questions: [
+      { id: "f1", q_cn: "哪两位说话人打算去学戏剧（drama）？（Rebecca / Sarah / Paul / Greg）", keywords: ["rebecca", "greg"], answer_cn: "Rebecca 和 Greg" },
+      { id: "f2", q_cn: "Sarah 打算在当地学院学什么专业？", keywords: ["护理", "护工", "照护", "care"], answer_cn: "护理工作（care work），并继续做现有工作" },
+      { id: "f3", q_cn: "Paul 未来打算从事和什么相关的工作？", keywords: ["电脑", "计算机", "it", "computer"], answer_cn: "与电脑/计算机相关的工作（work with computers）" }
+    ]
+  },
+  {
+    key: "a2_10", num: 10, title: "If I were a millionaire (Second conditional)", title_cn: "如果我是百万富翁（虚拟条件）",
+    url: "https://test-english.com/listening/a2/if-i-were-a-millionaire-second-conditional-a2-english-listening-test/",
+    retell_en: "Summarize what the speakers would do if they were millionaires, and answer what you would do with two clear 'If I had..., I would...' sentences.",
+    key_facts_en: "Emma, Louise, and Duncan answer 'If I were a millionaire': Emma would give money to charity and buy a big country house; Louise would stop working and study something creative (jewelry/fashion design); Duncan would go travelling around the world, give money to family, buy a horse, and save some for later.",
+    fact_questions: [
+      { id: "f1", q_cn: "Emma 如果成为百万富翁会做哪两件事？", keywords: ["慈善", "捐", "charity", "乡下", "乡村", "大房", "house", "country"], answer_cn: "捐钱给慈善机构，并在乡下买栋大房子" },
+      { id: "f2", q_cn: "Louise 辞职后打算去学什么方向的课程？", keywords: ["珠宝", "首饰", "服装", "时尚", "设计", "创意", "jewel", "fashion", "creative"], answer_cn: "学珠宝制作或服装设计等有创意的专业" },
+      { id: "f3", q_cn: "Duncan 除了把钱分给家人和存一部分，还打算做什么？", keywords: ["旅行", "旅游", "环游", "马", "travel", "horse", "喜马拉雅"], answer_cn: "环游世界旅行，还会买一匹马" }
+    ]
+  },
+  {
+    key: "a2_11", num: 11, title: "The city where I live", title_cn: "我居住的城市",
+    url: "https://test-english.com/listening/a2/the-city-where-i-live-listening-test/",
+    retell_en: "Retell what the speaker said about their city, then describe one thing you like and one thing you dislike about your city (Hefei).",
+    key_facts_en: "Tom talks about living in Brighton for 3 years (1 year shared house + 2 years own flat): likes the events (festivals, shows, sports); dislikes crime/theft (bikes, bag, phones stolen); gets around by skateboard and bus after his bike was stolen; favourite place to eat is a little café on the beach by the sea (coffee & bacon roll).",
+    fact_questions: [
+      { id: "f1", q_cn: "Tom 在 Brighton 一共住了几年？他最喜欢这座城市的什么？", keywords: ["3", "三", "活动", "节日", "演出", "赛事", "event", "festival", "show"], answer_cn: "一共住了 3 年（合租 1 年 + 公寓 2 年）；最喜欢丰富的节日、演出和体育活动" },
+      { id: "f2", q_cn: "Tom 最讨厌这座城市的什么问题？自行车被偷后他现在怎么出行？", keywords: ["偷", "盗", "犯罪", "治安", "crime", "stolen", "滑板", "公交", "skateboard", "bus"], answer_cn: "讨厌盗窃/治安问题；现在改用滑板（有时带滑板上公交车）" },
+      { id: "f3", q_cn: "他最喜欢去哪里吃早餐/喝咖啡？", keywords: ["海边", "海滩", "咖啡", "cafe", "café", "beach", "sea", "培根", "bacon"], answer_cn: "海边海滩上的小咖啡馆（上班前喝咖啡吃培根卷）" }
+    ]
+  },
+  {
+    key: "a2_12", num: 12, title: "What were you doing at the time of the murder?", title_cn: "案发时你在做什么（过去进行时）",
+    url: "https://test-english.com/listening/a2/what-were-you-doing-at-the-time-of-the-murder-past-tenses-a2-english-listening-test/",
+    retell_en: "Retell the mystery story using past simple and past continuous ('was doing... when...').",
+    key_facts_en: "Detective interviews Mrs Lucille Carrington about her husband James's murder: killed with a knife while sleeping; Lucille says she was staying with her friend Joanna and went out alone on June 5 afternoon to buy medicine; neighbour Mrs Box saw a woman in a brown coat arguing with a man in the house; Lucille claims it was James's lover who killed him.",
+    fact_questions: [
+      { id: "f1", q_cn: "James Carrington 是被什么凶器杀害的？", keywords: ["刀", "knife"], answer_cn: "一把刀（knife，刺中心脏，当时他吃了安眠药正在睡觉）" },
+      { id: "f2", q_cn: "邻居 Mrs Box 看到屋里穿棕色外套的女子和男子当时在干什么？", keywords: ["吵", "争吵", "argu"], answer_cn: "正在争吵（arguing）" },
+      { id: "f3", q_cn: "Lucille 声称案发时她和谁在一起，并怀疑谁是凶手？", keywords: ["朋友", "joanna", "情人", "小三", "lover"], answer_cn: "声称和朋友 Joanna 在一起，怀疑是丈夫的情人（James's lover）杀了她丈夫" }
+    ]
+  }
 ];
 
 // ---------- 2.5 Murphy 蓝皮书 Units 1–43 旧债重灾 12 单元快测销账清单（来自真实红笔扫描记录） ----------
@@ -65,7 +145,7 @@ export const MURPHY_TOP_9_RULES = [
   { id: 8, title: "虚拟语气与 wish 时态回退", sample: "if I knew / if I had known / I wish I knew" },
   { id: 9, title: "冠词与完整句书写纪律", sample: "a/an/the 别吞掉，句首大写、完整主谓" },
   { id: 10, title: "【Andrea实测】严禁 be + 动词原形", sample: "绝不说 I'm feel / I am work → I feel / We get along well" },
-  { id: 11, title: "【Andrea实测】日常习惯绝不用 will", sample: "I work 13 hours every day（日常）/ I used to rent a car（过去习惯），will 只表将来" },
+  { id: 11, title: "【Andrea实测】描述个人日常作息默认用一般现在时", sample: "I work 13 hours every day（日常作息）/ I used to rent a car（过去习惯），勿习惯性乱加 will" },
   { id: 12, title: "【Andrea实测】高频直译词对与 -ed/-ing", sample: "stay at vs live at a hotel · rent vs lease · tired(人累) vs tiring(事累 Work is tiring)" }
 ];
 
@@ -363,9 +443,10 @@ export async function loadExternalBenchmarks(limit = 20) {
     id: "seed-425",
     test_date: BASELINE_STREAKS.officialBaselineDate,
     kind: "ielts_blind",
-    source: "IELTS 官方机考熟悉测试 (Listening + Reading)",
+    source: "IELTS 官方机考熟悉测试（仅听+读两科均分，非四科总分）",
+    scope: "LR_mean",
     overall_band: BASELINE_STREAKS.officialBaselineBand,
-    notes: "历史起点基线：高输入零输出时期实测"
+    notes: "历史起点基线（仅测 Listening + Reading 两科均分，口语/写作待补基线）"
   };
   let list = readLs(LS_BENCH, [baseline]);
   if (isSignedIn() && !missingTables.has("external_benchmarks")) {
@@ -598,48 +679,55 @@ export async function fetchEudicCoreWords(limit = 30) {
   }
 }
 
-// ---------- 7. 铁面单指令排课引擎（支持 3 档真实生活状态：保底 15m / 工作日铁面 / 陪产假周末充裕深潜） ----------
+// ---------- 7. 铁面单指令排课引擎（支持 3 档生活状态：保底 15m / 工作日 2 盏灯 / 充裕精力加餐） ----------
 export function getNextTodoA2(currMap = {}) {
-  return A2_LISTENING_LESSONS.find((l) => currMap[l.key]?.status !== "done") || A2_LISTENING_LESSONS[0];
+  return A2_LISTENING_LESSONS.find((l) => currMap[l.key]?.status !== "done") || null;
+}
+
+export function getNextTodoDebt(currMap = {}) {
+  return MURPHY_DEBT_12_UNITS.find((u) => currMap[`murphy_debt_${u.unit}`]?.status !== "done") || null;
 }
 
 export function getNextTodoMurphy(currMap = {}) {
-  return MURPHY_HIGH_VALUE_UNITS.find((u) => currMap[`murphy_${u.unit}`]?.status !== "done") || MURPHY_HIGH_VALUE_UNITS[0];
+  return MURPHY_HIGH_VALUE_UNITS.find((u) => currMap[`murphy_${u.unit}`]?.status !== "done") || null;
 }
 
 export function buildTodayIronSchedule({
   today = shanghaiToday(),
   mode = "iron", // 'fallback' | 'iron' | 'deep'
   currMap = {},
-  status = {}, // { a2DoneToday, epDoneToday, drillDoneToday, readDoneToday, speakDoneToday, diaryDoneToday, murphyDoneToday, italkiDoneToday, reviewDoneToday }
+  status = {}, // { a2DoneToday, epDoneToday, drillDoneToday, readDoneToday, speakDoneToday, diaryDoneToday, murphyDoneToday, italkiDoneToday, reviewDoneToday, writeDoneToday }
   upcomingItalki = null
 } = {}) {
   const wd = weekdayMon0(today); // 0=Mon ... 6=Sun
   const nextA2 = getNextTodoA2(currMap);
+  const nextDebt = getNextTodoDebt(currMap);
   const nextMurphy = getNextTodoMurphy(currMap);
-  const a2RetellPayload = encodeURIComponent(JSON.stringify({
-    a2_key: nextA2.key,
-    a2_num: nextA2.num,
-    source: `外教 A2 第 ${nextA2.num} 课`,
-    title: `${nextA2.title} (${nextA2.title_cn})`,
-    prompt_en: nextA2.retell_en,
-    key_facts_en: nextA2.key_facts_en || "",
-    cues: ["先用 1 句话交代听力场景和人物", "讲 2 个你听到的具体细节", "加 1 句你自己的真实观点或经历"]
-  }));
+  const a2RetellPayload = nextA2
+    ? encodeURIComponent(JSON.stringify({
+        a2_key: nextA2.key,
+        a2_num: nextA2.num,
+        source: `外教 A2 第 ${nextA2.num} 课`,
+        title: `${nextA2.title} (${nextA2.title_cn})`,
+        prompt_en: nextA2.retell_en,
+        key_facts_en: nextA2.key_facts_en || "",
+        cues: ["先用 1 句话交代听力场景和人物", "讲 2 个你听到的具体细节", "加 1 句你自己的真实观点或经历"]
+      }))
+    : "";
   const hasItalkiToday = !!(upcomingItalki && upcomingItalki.status === "scheduled" && upcomingItalki.lesson_date === today);
 
   if (mode === "fallback") {
     return {
       mode: "fallback",
       modeLabel: "🛡️ 15 分钟保底红线（香港出行 / 宝宝突发 / 睡眠<6h）",
-      headline: "今天只守 1 条最小输出底线，做完立刻安心休息，绝不内疚",
+      headline: "今天只守 1 条最小输出底线，点亮即今日安心收官，绝不追债、绝不内疚",
       coreTasks: [
         {
           id: "fb_diary_or_drill",
           slot: "今日唯一红线（二选一 · 5–10m）",
-          title: "📝 写 3 句真实英语微日记（或 5 分钟靶向听写）",
-          desc: "记录今天哪怕 3 句真实感受（卡词写 [中文]），让 AI 3 秒红笔改错并跟读 1 遍；不方便打字就点右侧进 5 分钟听写补刀。",
-          passRule: "通关线：提交 1 篇微日记拿到 i+1 改写，或完成 1 次靶向听写即亮绿灯",
+          title: "📝 写 3 句微日记并跟读 ≥75 分（或 5m 靶向听写）",
+          desc: "记录今天哪怕 3 句真实感受（卡词写 [中文]），红笔改错后跟读 1 遍；不方便打字就点右侧进 5 分钟听写补刀。",
+          passRule: "通关线：完成微日记跟读 ≥75 分，或 5m 靶向听写 ≥60 分（或 1 轮口语）即今日收官",
           minutes: 10,
           href: "diary/index.html",
           altHref: "listening/practice.html?mode=quick",
@@ -652,12 +740,36 @@ export function buildTodayIronSchedule({
     };
   }
 
-  // 工作日铁面固定 2 项硬任务（按周一到周日排死，且同类真实完成实时点亮绿灯，绝不割裂惩罚真实学习！）
+  // 工作日 2 盏核心硬灯（聚焦 4 周核心：A2 剩余课 + 核心旧债 + 陌生听写/阅读 + 独立输出；EP365 与 U44+ 留在资料库不抢主灯）
+  // 严格区分「原技能通关」与「当日保底替代」，绝不冒充原课已完成！
   const anyListenToday = !!(status.a2DoneToday || status.drillDoneToday || status.epDoneToday);
   const anyOutputToday = !!(status.speakDoneToday || status.diaryDoneToday || status.italkiDoneToday);
-  const listenAltPassNote = !status.a2DoneToday && (status.drillDoneToday || status.epDoneToday)
-    ? `✅ 今日听力绿灯已由「${status.drillDoneToday ? "5m 靶向听写" : "EP 精听"}」点亮！如精力够可顺手攻克外教 A2 第 ${nextA2.num} 课`
-    : "";
+  const a2Substituted = !status.a2DoneToday && (status.drillDoneToday || status.epDoneToday);
+  const a2ListenTitle = nextA2
+    ? `🎧 外教 A2 第 ${nextA2.num} 课：${nextA2.title}`
+    : "🎧 外教 A2 12 课已全清！转入陌生 B1 听力实战";
+  const a2ListenDesc = nextA2
+    ? `打开原题盲听 → 回站答 2 道中文/英文事实核验题（证明听懂）→ 再 60s 英语独立复述（${nextA2.title_cn}）。`
+    : "A2 12 课已全部清空，不再循环旧课！今天直接做 1 套未见过的 B1 靶向精听 + 事实口头复述。";
+  const a2ListenHref = nextA2 ? `listening/index.html#a2-${nextA2.num}` : "listening/practice.html";
+  const a2ListenCta = nextA2 ? "去攻克本课 A2 →" : "进入陌生 B1 精听 →";
+  const a2ListenRule = a2Substituted
+    ? `⚡ 今日听力灯已由「${status.drillDoneToday ? "5m 靶向听写" : "EP 精听"}」代为保底（注意：${nextA2 ? `外教 A2 第 ${nextA2.num} 课仍待结课` : "今日 B1 听写已达标"}，绝不代填 A2 进度）`
+    : (nextA2
+        ? "通关线：答对本课 2 道事实核验题（听懂）+ 60s 英语复述（≥25 词 & Band ≥4.5）；忙时可用右侧 5m 听写仅保今日灯"
+        : "通关线：完成 1 套陌生听写 ≥75 分 + 至少 1 句真实跟读打分");
+
+  const grammarLampTitle = nextDebt
+    ? `📘 核心旧债清仓 · Unit ${nextDebt.unit}（${nextDebt.group}）`
+    : (nextMurphy ? `📘 蓝皮书新单元 · Unit ${nextMurphy.unit}` : "📘 蓝皮书旧债全清 · 5m 无提示微日记");
+  const grammarLampDesc = nextDebt
+    ? `先死磕基础旧债（暂停 U44+ 顺推）：1 分钟看懂 Unit ${nextDebt.unit}（${nextDebt.title}）左页卡 → 6 题快测 ≥5/6 识别通关，再写 3 句微日记练迁移！`
+    : (nextMurphy
+        ? `旧债已全部销账！现在正式推进 Unit ${nextMurphy.unit}（${nextMurphy.title}）8 题真考 ≥6/8。`
+        : "全部旧债与进阶单元已清仓！直接去写微日记检验无提示输出。");
+  const grammarLampHref = nextDebt
+    ? `grammar/index.html#debt-${nextDebt.unit}`
+    : (nextMurphy ? `grammar/index.html#unit-${nextMurphy.unit}` : "diary/index.html");
 
   const byWeekday = [
     // Mon (0)
@@ -665,58 +777,65 @@ export function buildTodayIronSchedule({
       {
         id: "mon_a2",
         slot: "硬任务 ① · 起床第一件事（20m）",
-        title: `🎧 外教 A2 第 ${nextA2.num} 课：${nextA2.title}`,
-        desc: `听真人录音做题 + 对原文重听 1 遍并标出听不清的连读点（${nextA2.title_cn}）。`,
-        passRule: listenAltPassNote || "通关线：打开原题盲听并完成 60s 复述验真自动打绿勾（或完成 ≥60 分 5m 靶向听写 / EP 3 句听写）",
+        title: a2ListenTitle,
+        desc: a2ListenDesc,
+        passRule: a2ListenRule,
+        substituted: a2Substituted,
         minutes: 20,
-        href: `listening/index.html#a2-${nextA2.num}`,
+        href: a2ListenHref,
         altHref: "listening/practice.html?mode=quick",
         altLabel: "⚡ 5m 靶向听写",
-        cta: "去攻克本课 A2 →",
+        cta: a2ListenCta,
         passed: anyListenToday
       },
       {
         id: "mon_retell",
-        slot: "硬任务 ② · 输出激活（15m）",
-        title: `🎙️ A2 第 ${nextA2.num} 课 · 60 秒 AI 复述预演`,
-        desc: "合上原文把刚听的 A2 课用 45–60 秒讲给 AI 听，拿 i+1（Band 5.5–6.0）纠错并跟读 1 遍。",
+        slot: "硬任务 ② · 独立输出激活（15m）",
+        title: nextA2 ? `🎙️ A2 第 ${nextA2.num} 课 · 60 秒无稿复述` : "🎙️ 60 秒无稿实战口语 + 事实复述",
+        desc: nextA2
+          ? "合上原文用 45–60 秒讲出刚听到的事实与你自己的真实经历，再拿 Whisper 跟读验真。"
+          : "合上材料用 60 秒独立讲清今天听到的内容或最近工作里的一个真实问题。",
         passRule: status.diaryDoneToday && !status.speakDoneToday
-          ? "✅ 今日输出绿灯已由「微日记」点亮！也可顺手开麦复述 60 秒"
-          : "通关线：完成 1 轮口语录音拿 AI 纠错（或不方便说话时写 1 篇微日记即可点亮）",
+          ? "⚡ 今日输出灯已由「微日记跟读」代为保底（口语无稿复述仍可补练，绝不代填 A2 复述）"
+          : "通关线：完成 1 轮 ≥12 词口语评估（Band ≥4.0）；或写 1 篇微日记跟读 ≥75 分保今日灯",
+        substituted: !status.speakDoneToday && !!status.diaryDoneToday,
         minutes: 15,
-        href: `speaking/index.html?retell=${a2RetellPayload}`,
+        href: nextA2 ? `speaking/index.html?retell=${a2RetellPayload}` : "speaking/index.html",
         altHref: "diary/index.html",
         altLabel: "📝 改写微日记",
-        cta: "开麦复述 A2 →",
+        cta: nextA2 ? "开麦复述 A2 →" : "开麦练口语 →",
         passed: anyOutputToday
       }
     ],
     // Tue (1)
     [
       {
-        id: "tue_ep",
-        slot: "硬任务 ① · 起床第一件事（20m）",
-        title: "📻 EnglishPod365 · 20 分钟原子精听",
-        desc: "只啃核心 4–5 句真人对话（废除 1 小时重仪式！），标出 B 类“认识但听不出”词并跟读 3 句。",
-        passRule: "通关线：完成盲听 + 精听核心句标错（或完成 5 分钟靶向听写 / 外教 A2）",
-        minutes: 20,
-        href: "listening/englishpod.html",
+        id: "tue_dict",
+        slot: "硬任务 ① · 起床第一件事（15m）",
+        title: "⚡ 陌生靶向精听 · 3 句听写 + 真人跟读",
+        desc: "专练「第一次听陌生材料抓漏音」：基于欧路核心词与你的真实错词动态生成，按实际空数严判（EP365 留资料库按需加餐）。",
+        passRule: "通关线：听写 ≥75 分（挖空只按空判）+ 至少 1 句真实跟读录音打分（或完成外教 A2）",
+        minutes: 15,
+        href: "listening/practice.html",
         altHref: "listening/practice.html?mode=quick",
-        altLabel: "⚡ 5m 靶向补刀",
-        cta: "进入 20m 原子精听 →",
+        altLabel: "⚡ 5m 极速版",
+        cta: "开始陌生精听 →",
         passed: anyListenToday
       },
       {
         id: "tue_murphy",
         slot: "硬任务 ② · 桌旁地基（20m）",
-        title: `📘 Murphy 蓝皮书 Unit ${nextMurphy.unit} + 5m 微日记`,
-        desc: `看 1 分钟内置蓝皮书左页精讲（Unit ${nextMurphy.unit}：${nextMurphy.title}）→ 8 题真考 ≥75% 自动通关（或先 6 题快测 ≥83% 销账 1 个旧债）+ 写微日记。`,
-        passRule: "通关线：语法页真考销账 1 个旧债(≥83%) / 通关新 Unit(≥75%)，或完成微日记跟读 ≥75 分",
+        title: grammarLampTitle,
+        desc: grammarLampDesc,
+        passRule: status.diaryDoneToday && !status.murphyDoneToday
+          ? "⚡ 今日第 2 灯已由「微日记跟读」保底（语法旧债单元仍待实测销账）"
+          : "通关线：旧债 6 题答对 ≥5 题自动识别通关，或完成 1 篇微日记跟读 ≥75 分",
+        substituted: !status.murphyDoneToday && !!status.diaryDoneToday,
         minutes: 20,
-        href: `grammar/index.html#unit-${nextMurphy.unit}`,
+        href: grammarLampHref,
         altHref: "diary/index.html",
         altLabel: "📝 写 3 句微日记",
-        cta: "去蓝皮书销账/打卡 →",
+        cta: nextDebt ? `去清 Unit ${nextDebt.unit} 旧债 →` : "去推进蓝皮书 →",
         passed: !!(status.murphyDoneToday || status.diaryDoneToday)
       }
     ],
@@ -725,24 +844,24 @@ export function buildTodayIronSchedule({
       {
         id: "wed_read",
         slot: "硬任务 ① · 起床第一件事（20m）",
-        title: "📖 主动短阅读 · 主干拆解 + 同义替换题",
-        desc: "专治你的阅读 B+C 痛点：读完 1 篇短文，点 1 句长难句主干染色拆解 + 做完雅思同义替换理解题。",
-        passRule: "通关线：阅读理解测验 ≥70 分 + 拆解至少 1 句长难句主干",
+        title: "📖 陌生短阅读 · 原文定位 + 同义替换",
+        desc: "首答独立做完理解与同义替换题，错题再点长难句主干染色拆解，不逼已读懂的人瞎点按钮。",
+        passRule: "通关线：站内阅读测验首次得分 ≥70 分（外链仅记阅读暴露，不送假分）",
         minutes: 20,
         href: "reading/reading.html",
-        cta: "开始 15m 精读 →",
+        cta: "开始陌生短阅读 →",
         passed: !!status.readDoneToday
       },
       {
         id: "wed_andrea",
-        slot: "硬任务 ② · 真人/实战开口（20–30m）",
+        slot: "硬任务 ② · 真人/实战开口（20m）",
         title: hasItalkiToday
           ? `👩‍🏫 今日已约 Andrea 课 (${upcomingItalki.lesson_time || ""})：${upcomingItalki.prep_topic || "课前预演与复盘"}`
-          : "🎙️ Stage 1 实战口语 1 轮（含 A2 复述 / 外教排期）",
+          : "🎙️ 60 秒无稿日常 / 极简工作站会口语",
         desc: hasItalkiToday
-          ? "上完 Andrea 课立刻花 3 分钟贴入老师总结/纠错，AI 自动拆解并带例句推送欧路核心本。"
-          : "当前未预约今日外教课：先用站内 Stage 1 口语练 1 轮保持开口手感，随时可点右侧去排下次 Andrea 课。",
-        passRule: "通关线：完成 1 轮 AI 实时口语批改 / 微日记，或保存今日 Andrea 课后复盘",
+          ? "上完 Andrea 课花 3 分钟贴入老师总结/纠错，AI 自动拆解并带例句推送欧路核心本。"
+          : "不背稿！直接回答 1 个生活或后端站会短题，重点盯住过去式 -ed 与严禁 be+原形。",
+        passRule: "通关线：完成 1 轮口语评估（≥12 词 & Band ≥4.0）或保存今日 Andrea 复盘",
         minutes: 20,
         href: hasItalkiToday ? "speaking/index.html#andrea-capture" : "speaking/index.html",
         altHref: "speaking/index.html#andrea-capture",
@@ -756,51 +875,55 @@ export function buildTodayIronSchedule({
       {
         id: "thu_a2",
         slot: "硬任务 ① · 起床第一件事（20m）",
-        title: `🎧 外教 A2 第 ${nextA2.num} 课：${nextA2.title}`,
-        desc: `继续推进 A2 12 课主线（${nextA2.title_cn}），做完题立刻对原文听 1 遍抓连读。`,
-        passRule: listenAltPassNote || "通关线：听完本课并完成 60s 复述验真自动通关（或完成 ≥60 分 5m 靶向听写）",
+        title: a2ListenTitle,
+        desc: a2ListenDesc,
+        passRule: a2ListenRule,
+        substituted: a2Substituted,
         minutes: 20,
-        href: `listening/index.html#a2-${nextA2.num}`,
+        href: a2ListenHref,
         altHref: "listening/practice.html?mode=quick",
         altLabel: "⚡ 5m 靶向听写",
-        cta: "去攻克本课 A2 →",
+        cta: a2ListenCta,
         passed: anyListenToday
       },
       {
         id: "thu_murphy",
         slot: "硬任务 ② · 桌旁地基（20m）",
-        title: `📘 Murphy 蓝皮书 Unit ${nextMurphy.unit} + 靶向销账`,
-        desc: `内置 1 分钟精讲卡啃下 Unit ${nextMurphy.unit}（${nextMurphy.group}）并 8 题真考 ≥75%，或 6 题快测 ≥83% 销账 1 个旧债重灾单元。`,
-        passRule: "通关线：语法页真考过线自动通关，或完成 1 篇微日记跟读 ≥75 分",
+        title: grammarLampTitle,
+        desc: grammarLampDesc,
+        passRule: status.diaryDoneToday && !status.murphyDoneToday
+          ? "⚡ 今日第 2 灯已由「微日记跟读」保底（语法旧债单元仍待实测销账）"
+          : "通关线：旧债 6 题答对 ≥5 题自动识别通关，或完成 1 篇微日记跟读 ≥75 分",
+        substituted: !status.murphyDoneToday && !!status.diaryDoneToday,
         minutes: 20,
-        href: `grammar/index.html#unit-${nextMurphy.unit}`,
+        href: grammarLampHref,
         altHref: "diary/index.html",
         altLabel: "📝 写微日记",
-        cta: "去推进蓝皮书 →",
+        cta: nextDebt ? `去清 Unit ${nextDebt.unit} 旧债 →` : "去推进蓝皮书 →",
         passed: !!(status.murphyDoneToday || status.diaryDoneToday)
       }
     ],
     // Fri (4)
     [
       {
-        id: "fri_ep",
-        slot: "硬任务 ① · 起床第一件事（20m）",
-        title: "📻 EnglishPod365 精听（或 5 分钟靶向听写）",
-        desc: "攻克本周积累的欧路核心词与 B 类连读点，听写后必看至少 1 条 AI 错因拆解 + 跟读 3 句。",
-        passRule: "通关线：听写 ≥75 分 + 3 句跟读拿 Whisper 实时分（或 EP / A2 打卡）",
+        id: "fri_dict",
+        slot: "硬任务 ① · 起床第一件事（15–20m）",
+        title: "⚡ 陌生靶向听写 + 真人跟读验真",
+        desc: "攻克本周积累的欧路核心词与漏听词尾，挖空/手写严判 + 至少 1 句真人跟读拿 Whisper 实测分。",
+        passRule: "通关线：听写 ≥75 分 + 真实跟读打分（或 5m 极速 ≥60 分保底）",
         minutes: 20,
         href: "listening/practice.html",
         altHref: "listening/englishpod.html",
-        altLabel: "刷 EnglishPod",
-        cta: "进入精听闭环 →",
+        altLabel: "资料库：EP365",
+        cta: "进入陌生精听 →",
         passed: anyListenToday
       },
       {
         id: "fri_speak",
         slot: "硬任务 ② · 输出激活（15m）",
-        title: "🎙️ Stage 1 日常 + 极简站会口语",
-        desc: "用 3–5 句简单准确的英文讲清昨天做了啥/今天干啥，拿到 i+1 纠错并跟读 1 遍真人示范。",
-        passRule: "通关线：完成录音 + AI 纠错 + 跟读示范句（或写 1 篇微日记）",
+        title: "🎙️ 60 秒无稿日常 / 极简 Java 站会",
+        desc: "用 3–5 句简单准确的英文讲清昨天干了啥、今天干啥，拿红笔纠错并用 Whisper 跟读 i+1 版过 ≥75 分。",
+        passRule: "通关线：完成 ≥12 词口语评估（Band ≥4.0）或微日记跟读 ≥75 分",
         minutes: 15,
         href: "speaking/index.html",
         altHref: "diary/index.html",
@@ -814,20 +937,20 @@ export function buildTodayIronSchedule({
       {
         id: "sat_read",
         slot: "硬任务 ① · 起床第一件事（20m）",
-        title: "📖 主动短阅读 · 主干拆解 + 同义替换题",
-        desc: "攻克长难句主干抓不住的痛点，练出雅思同义替换眼力，标星词自动推送欧路核心本。",
-        passRule: "通关线：阅读测试 ≥70 分 + 拆解 1 句长难句",
+        title: "📖 陌生短阅读 · 同义替换 + 证据定位",
+        desc: "专治长难句与同义替换，答错再拆句，标星生词自动带原句推送欧路核心本。",
+        passRule: "通关线：站内阅读测验首次得分 ≥70 分",
         minutes: 20,
         href: "reading/reading.html",
-        cta: "去练长难句阅读 →",
+        cta: "去练陌生短阅读 →",
         passed: !!status.readDoneToday
       },
       {
         id: "sat_diary",
         slot: "硬任务 ② · 真实输出（15m）",
-        title: "📝 5 分钟真实英语微日记 + 今日金句",
-        desc: "用英语写 4–6 句这周真实发生的事（允许 [中文] 占位），AI 红笔治时态错并跟读自己的真故事。",
-        passRule: "通关线：提交微日记拿到红笔纠错 + 跟读 i+1 版本（或完成 1 轮口语）",
+        title: "📝 5 分钟真实英语微日记 + Whisper 跟读",
+        desc: "写 4–6 句这周真实发生的事（允许 [中文] 占位），AI 红笔治时态错并完成 ≥75 分真人跟读。",
+        passRule: "通关线：提交微日记并完成第 3 步 Whisper 跟读 ≥75 分（或完成 1 轮口语）",
         minutes: 15,
         href: "diary/index.html",
         altHref: "speaking/index.html",
@@ -836,97 +959,100 @@ export function buildTodayIronSchedule({
         passed: anyOutputToday
       }
     ],
-    // Sun (6)
+    // Sun (6) — 严禁 1 篇微日记同时点亮两盏周日灯！清仓归清仓，独立开口/周报归开口！
     [
       {
         id: "sun_review",
-        slot: "硬任务 ① · 清零消化（20m，不加新量！）",
-        title: "🧠 本周错词 / 微日记 / 外教纠错句清零",
-        desc: "把这周攒下的错词听音清仓 + 循环跟读本周微日记金句，绝不让错题沉底。",
-        passRule: "通关线：完成一轮错词 SRS 复习，或完成 1 篇周复盘微日记",
+        slot: "硬任务 ① · 错词与微写作清零（20m）",
+        title: "🧠 本周到期错词清仓 + 靶向造句",
+        desc: "把这周攒下的错词听音清仓或用 3 个到期词造句（只有首稿真正用对的词才推进 SRS）。",
+        passRule: "通关线：完成一轮错词 SRS 复习或微写作 ≥60 分（日记不代替错词清仓）",
         minutes: 20,
         href: "review/index.html",
-        altHref: "diary/index.html",
-        altLabel: "听本周金句",
+        altHref: "review/index.html?tab=write",
+        altLabel: "✍️ 靶向微写作",
         cta: "开始周日清仓 →",
-        passed: !!(status.reviewDoneToday || status.diaryDoneToday)
+        passed: !!(status.reviewDoneToday || status.writeDoneToday)
       },
       {
         id: "sun_andrea_report",
-        slot: "硬任务 ② · 周报复盘与校准（15–30m）",
+        slot: "硬任务 ② · 独立开口校准 + 周报（15–25m）",
         title: hasItalkiToday
           ? `👩‍🏫 今日 Andrea 课 (${upcomingItalki.lesson_time || ""}) + AI 铁面周报`
-          : "📊 生成本周 AI 铁面周报 + 1 轮口语校准",
+          : "🎙️ 1 轮独立口语校准 + 本周铁面战报",
         desc: hasItalkiToday
-          ? "上完 Andrea 课沉淀老师纠错并推欧路；顺手进「战报页」一键生成本周行为与进步周报。"
-          : "进「战报页」让 AI 结合本周行为轨迹生成铁面周报（支持双旗舰严审），再练 1 轮口语收尾；随时可安排下周 Andrea 约课。",
-        passRule: "通关线：完成 1 轮口语/外教复盘或微日记，并查看本周铁面执行矩阵",
+          ? "上完 Andrea 课沉淀老师纠错并推欧路；顺手进战报页生成本周铁面周报。"
+          : "不看稿录 1 段 60 秒周总结口语（留真实样本），再去战报页核验本周唯一杠杆调整。",
+        passRule: "通关线：完成 1 轮独立口语评估（≥12 词 & Band ≥4.0）或今日 Andrea 课复盘",
         minutes: 20,
-        href: "english/index.html#weekly-matrix",
-        altHref: "speaking/index.html#andrea-capture",
-        altLabel: hasItalkiToday ? "Andrea 复盘" : "约课 / 练口语",
-        cta: "生成本周 AI 战报 →",
-        passed: anyOutputToday
+        href: hasItalkiToday ? "speaking/index.html#andrea-capture" : "speaking/index.html",
+        altHref: "english/index.html#weekly-matrix",
+        altLabel: "📊 看本周战报",
+        cta: hasItalkiToday ? "进入 Andrea 复盘 →" : "录本周口语样本 →",
+        passed: !!(status.speakDoneToday || status.italkiDoneToday)
       }
     ]
   ];
 
   const coreTasks = (byWeekday[wd] || byWeekday[0]).map((t) => ({ ...t }));
-  // 如果今天（非周三/周日）也约了 Andrea 课，自动把第 2 盏主灯切换为今日外教课闭环！
   if (hasItalkiToday && wd !== 2 && wd !== 6 && coreTasks.length >= 2) {
     coreTasks[1] = {
       id: "today_italki_booked",
       slot: `硬任务 ② · 今日已约外教课 (${upcomingItalki.lesson_time || ""})`,
       title: `👩‍🏫 Andrea 1v1 课：${upcomingItalki.prep_topic || "课前预演与课后复盘"}`,
       desc: "系统已识别你今天的约课排期：课前可做 60s 复述热身，下课花 3 分钟贴入老师总结一键入欧路！",
-      passRule: "通关线：保存今日 Andrea 课后复盘或勾选外教完成",
+      passRule: "通关线：保存今日 Andrea 课后复盘或勾选外教出席",
       minutes: 30,
       href: "speaking/index.html#andrea-capture",
-      altHref: `speaking/index.html?retell=${a2RetellPayload}`,
+      altHref: nextA2 ? `speaking/index.html?retell=${a2RetellPayload}` : "speaking/index.html",
       altLabel: "课前 60s 预演",
       cta: "进入 Andrea 复盘 →",
       passed: !!status.italkiDoneToday
     };
   }
 
-  // 🚀 充裕深潜档（陪产假 / 周末大块时间专属：2–3 小时科学分块，绝不透支睡眠！）
-  const nextA2Second = A2_LISTENING_LESSONS.find((l) => l.key !== nextA2.key && currMap[l.key]?.status !== "done") || nextA2;
+  // 🚀 充裕精力加餐档（周末/精力好可选；陪产假绝不默认高强度深潜！）
+  const nextA2Second = nextA2
+    ? (A2_LISTENING_LESSONS.find((l) => l.key !== nextA2.key && currMap[l.key]?.status !== "done") || null)
+    : null;
   const deepTasks = mode === "deep"
     ? [
-        {
-          id: "deep_a2_sprint",
-          slot: "🚀 充裕深潜块 ①（25m · 做完强制休息 5m）",
-          title: `🎧 加速清 A2：再拿 1 课（第 ${nextA2Second.num} 课 ${nextA2Second.title}）`,
-          desc: "陪产假/周末黄金窗口：趁整块精力多拿下 1 课外教 A2 并做 60 秒复述，加速清空 12 课。",
-          passRule: "深潜目标：录入正确率 + 完成 60s 复述预演",
-          minutes: 25,
-          href: `listening/index.html#a2-${nextA2Second.num}`,
-          cta: "再冲 1 课 A2 →",
-          passed: false
-        },
+        ...(nextA2Second
+          ? [{
+              id: "deep_a2_sprint",
+              slot: "🚀 充裕加餐块 ①（25m · 精力好可选，做完必休 5m）",
+              title: `🎧 加速清 A2：再拿 1 课（第 ${nextA2Second.num} 课 ${nextA2Second.title}）`,
+              desc: "趁整块精力多拿下 1 课外教 A2（2 道事实核验 + 60 秒独立复述），加速清空剩余课。",
+              passRule: "加餐目标：答对 2 道事实核验 + 完成 60s 独立复述",
+              minutes: 25,
+              href: `listening/index.html#a2-${nextA2Second.num}`,
+              cta: "再冲 1 课 A2 →",
+              passed: false
+            }]
+          : []),
         {
           id: "deep_read_grammar",
-          slot: "🚀 充裕深潜块 ②（30m · 切换模态防疲劳）",
-          title: "📖 加餐精读 1 篇 + 拆解 3 句长难句 + Murphy 靶向 8 题",
-          desc: "在阅读页点「➕ 加餐再来 1 篇」练同义替换题感，再回语法页刷 1 组 9 大错点 AI 靶向题。",
-          passRule: "深潜目标：阅读测验 ≥70 分 + 语法 8 题复盘",
-          minutes: 30,
+          slot: "🚀 充裕加餐块 ②（25m · 切换模态防疲劳）",
+          title: nextDebt ? `📖 加餐精读 1 篇 + 再销 1 个旧债（Unit ${nextDebt.unit}）` : "📖 加餐精读 1 篇 + 语法靶向 8 题",
+          desc: "做 1 篇陌生短文理解与同义替换，再清 1 个高频红笔旧债单元。",
+          passRule: "加餐目标：阅读测验 ≥70 分 + 语法旧债 ≥5/6",
+          minutes: 25,
           href: "reading/reading.html",
-          altHref: "grammar/index.html",
-          altLabel: "去刷语法 8 题",
-          cta: "开始深潜阅读 →",
+          altHref: nextDebt ? `grammar/index.html#debt-${nextDebt.unit}` : "grammar/index.html",
+          altLabel: "去清旧债",
+          cta: "开始加餐阅读 →",
           passed: false
         },
         {
           id: "deep_capsule_or_ep",
-          slot: "🚀 充裕深潜块 ③（25m · 输出/声音胶囊）",
-          title: "⏳ 录 1 条「30 天声音时间胶囊」或深度啃 1 集 EnglishPod",
-          desc: "趁安静整块时间录下本月 60 秒基准口语存进时间胶囊（下月同屏 A/B 对比听进步），或完整吃透 1 集 EnglishPod。",
-          passRule: "深潜目标：存档 1 条声音胶囊，或完成 1 集 EP 精听",
-          minutes: 25,
+          slot: "🚀 充裕加餐块 ③（20m · 输出/资料库）",
+          title: "⏳ 录 1 条「30 天声音时间胶囊」或资料库 EnglishPod",
+          desc: "趁安静整块时间录下本月 60 秒无稿基准口语存进时间胶囊（下月同屏 A/B 对比听进步），或按需刷 1 集 EP。",
+          passRule: "加餐目标：存档 1 条声音胶囊，或完成 1 集 EP 3 句听写",
+          minutes: 20,
           href: "speaking/index.html?capsule=1",
           altHref: "listening/englishpod.html",
-          altLabel: "深度啃 1 集 EP",
+          altLabel: "资料库 EP365",
           cta: "录声音时间胶囊 →",
           passed: false
         }
@@ -936,10 +1062,10 @@ export function buildTodayIronSchedule({
   return {
     mode,
     modeLabel: mode === "deep"
-      ? "🚀 充裕深潜档（陪产假 / 周末 · 2–3 小时科学分块）"
-      : "🎯 工作日铁面档（起床第一件事 2 盏灯 · 35–45 分钟）",
+      ? "🚀 充裕精力加餐档（精力好可选 · 每块 25m 必休 5m · 陪产不强制）"
+      : "🎯 工作日铁面档（2 盏核心灯 · 35–45 分钟）",
     headline: mode === "deep"
-      ? "整块充裕时间：先拿完早上 2 盏主灯，再按 25m/块节奏解锁深潜加速（块间务必站起休息 5 分钟）"
+      ? "精力充沛日：先稳稳点亮 2 盏核心主灯，有余力再按需挑下方 1–2 个加餐块"
       : "起床后碰任何杂事（Claude/海外卡/投资系统/工作群）前，先点亮下面 2 盏绿灯",
     coreTasks,
     deepTasks

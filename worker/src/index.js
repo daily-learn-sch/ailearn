@@ -75,6 +75,18 @@ function shanghaiToday() {
   }).format(new Date());
 }
 
+function shanghaiYMD(iso) {
+  if (!iso) return "";
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return String(iso).slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(dt);
+}
+
 function addDaysYmd(ymd, n) {
   const [y, m, d] = ymd.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
@@ -992,18 +1004,17 @@ async function collectLearnerProfile(env) {
   for (const h of habitRows || []) if (h.log_date && h.log_date >= d14 && (h.italki_done || h.murphy_unit)) activeDates14d.add(h.log_date);
   for (const a of ieltsRows || []) if (a.attempt_date && a.attempt_date >= d14) activeDates14d.add(a.attempt_date);
 
-  // 动态难度与语速决策引擎（以证据为准！）
+  // 仅动态调节听写材料难度/语速，绝不再靠 6 次短听写自动宣称晋级 Stage 2 或捏造伪 IELTS 5.5！
   let targetLevel = "B1";
   let targetSpeed = 85;
   let shadowLevel = "A2";
-  let stage = "Stage 1 (A2→B1 / 5.5)";
+  const stage = "Stage 1 (4.25→5.5 · 以 A2 12 课与独立盲测为准)";
 
   if (avg10 != null) {
     if (recent10.length >= 6 && avg10 >= 86 && edErrors7d <= 2) {
       targetLevel = "B2";
       targetSpeed = 95;
       shadowLevel = "B1";
-      stage = "Stage 2 (B1→B2 / 6.5 雅思专项)";
     } else if (recent10.length >= 4 && avg10 >= 80) {
       targetLevel = "B1+";
       targetSpeed = 90;
@@ -1015,7 +1026,7 @@ async function collectLearnerProfile(env) {
     }
   }
 
-  const ieltsEst = avg10 != null ? Math.min(6.0, Math.round((4.5 + Math.max(0, avg10 - 70) * 0.05) * 10) / 10) : 4.5;
+  const ieltsEst = null;
 
   const evidence = {
     stage,
@@ -1638,10 +1649,13 @@ ${transcript}`;
   }
 
   const fb = out.json || {};
-  let bandEst = Number.isFinite(Number(fb.band_est)) ? Math.max(3.5, Math.min(9.0, Number(fb.band_est))) : 5.0;
-  if (secondOpinion && secondOpinion.band_est != null) {
-    // 双旗舰严审取均值并四舍五入至 0.5 档
-    bandEst = Math.round(((bandEst + secondOpinion.band_est) / 2) * 2) / 2;
+  // 模型漏返 band_est 时诚实留 null（待重评），绝不硬塞默认 5.0 混过门禁！
+  const rawBand = fb.band_est != null && fb.band_est !== "" ? Number(fb.band_est) : NaN;
+  let bandEst = Number.isFinite(rawBand) ? Math.max(3.5, Math.min(9.0, rawBand)) : null;
+  if (secondOpinion && secondOpinion.band_est != null && Number.isFinite(Number(secondOpinion.band_est))) {
+    bandEst = bandEst != null
+      ? Math.round(((bandEst + Number(secondOpinion.band_est)) / 2) * 2) / 2
+      : Math.round(Number(secondOpinion.band_est) * 2) / 2;
     fb.band_est = bandEst;
     fb.second_opinion = secondOpinion;
   }
@@ -1681,7 +1695,7 @@ ${transcript}`;
     capsuleSaved = !!capRes?.ok;
   }
 
-  if (spokenWords >= 12 && bandEst >= 4.0) {
+  if (spokenWords >= 12 && bandEst != null && bandEst >= 4.0) {
     await recordServerCheckin(env, {
       activity: capsuleMode ? "voice_capsule" : "speaking_60s",
       seconds: Math.max(60, seconds),
@@ -1882,11 +1896,7 @@ ${MURPHY_TOP_9_RULES}
     if (ins.ok && Array.isArray(ins.data) && ins.data[0]) savedRow = ins.data[0];
   } catch {}
 
-  await recordServerCheckin(env, {
-    activity: "micro_diary",
-    seconds: 180,
-    score: Math.max(60, Math.round(100 - Math.min(40, errorDensity * 2)))
-  });
+  // 严格门禁：第 2 步批改只存档草稿，绝不提前写入 daily_checkins！只有第 3 步真人跟读 ≥75 分才记打卡！
 
   return jsonResp(req, {
     ok: true,
@@ -1926,8 +1936,10 @@ async function handleDiaryShadow(req, env) {
       }
     }
   } catch {}
-  await recordServerCheckin(env, { activity: "diary_shadowing", seconds: 90, score: shadowScore });
-  return jsonResp(req, { ok: true, updated, shadow_score: shadowScore, shadow_audio_url: shadowAudioUrl });
+  if (shadowScore >= 75) {
+    await recordServerCheckin(env, { activity: "diary_shadowing", seconds: 90, score: shadowScore });
+  }
+  return jsonResp(req, { ok: true, updated, passed: shadowScore >= 75, shadow_score: shadowScore, shadow_audio_url: shadowAudioUrl });
 }
 
 // ---------- v4.1 Andrea 外教课后总结 AI 一键拆解（提炼纠错句 + 带例句推欧路） ----------
@@ -2236,7 +2248,9 @@ ${userText}`;
   });
 
   const fb = out.json || {};
-  const score = Number.isFinite(Number(fb.score)) ? Math.max(0, Math.min(100, Math.round(Number(fb.score)))) : 75;
+  // 模型漏返分数时留 null（待重评），绝不硬塞 75 分自动过线！
+  const rawScore = fb.score != null && fb.score !== "" ? Number(fb.score) : NaN;
+  const score = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : null;
   const modelUsed = `${out.provider}/${out.model}`;
 
   await sbAdminInsert(env, "writing_drills", {
@@ -2249,7 +2263,7 @@ ${userText}`;
     model_used: modelUsed
   }).catch(() => {});
 
-  if (score >= 60) {
+  if (score != null && score >= 60) {
     await recordServerCheckin(env, {
       activity: "micro_writing",
       seconds: 120,
@@ -2348,40 +2362,46 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
     sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`),
     sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&select=id,shadow_score&limit=5`),
     sbAdminGet(env, "daily_habit_logs", `log_date=eq.${today}&select=eudic_done,listening_done,italki_done,murphy_unit,day_mode,note&limit=1`),
-    sbAdminGet(env, "curriculum_progress", `select=kind,status,updated_at&order=updated_at.desc&limit=20`)
+    sbAdminGet(env, "curriculum_progress", `select=kind,status,completed_at,updated_at&order=updated_at.desc&limit=20`)
   ]);
 
   const h = habits[0] || {};
   const lockMatch = String(h.note || "").match(/\[MODE_LOCK:(fallback|iron|deep)/);
   const mode = lockMatch ? lockMatch[1] : (h.day_mode || "iron");
-  const modeLabel = mode === "fallback" ? "🛡️ 15m 保底档" : mode === "deep" ? "🚀 充裕深潜档" : "🎯 工作日铁面档";
+  const modeLabel = mode === "fallback" ? "🛡️ 15m 保底档" : mode === "deep" ? "🚀 充裕精力加餐档" : "🎯 工作日铁面档";
   const todayActs = Array.isArray(checkins[0]?.activities) ? checkins[0].activities : [];
 
-  const realActs = todayActs.filter((a) => !String(a).startsWith("focus_"));
-  const a2Today = (currs || []).some((c) => c.kind === "a2_listening" && String(c.updated_at || "").slice(0, 10) === today && c.status === "done");
-  const murphyToday = !!h.murphy_unit || (currs || []).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && String(c.updated_at || "").slice(0, 10) === today && c.status === "done");
+  // 严格排除历史假专注与未跟读草稿预打卡，并全部采用上海学习日（修补早 07:30 UTC 差一天 Bug！）
+  const realActs = todayActs.filter((a) => !String(a).startsWith("focus_") && String(a) !== "micro_diary");
+  const a2Today = (currs || []).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
+  const murphyToday = !!h.murphy_unit || (currs || []).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const listenDone = !!(a2Today || drills.length || realActs.some((a) => String(a).startsWith("listening_") || String(a).startsWith("englishpod")));
   const readDone = !!(reads.length || realActs.includes("reading"));
   const diaryShadowed = diaries.some((d) => Number(d.shadow_score || 0) >= 75);
   const diaryAny = diaries.length > 0;
-  const validSpeaks = (speaks || []).filter((s) => s.band_est == null ? true : Number(s.band_est) >= 4.0);
-  const validWrites = (writes || []).filter((w) => w.score == null ? true : Number(w.score) >= 60);
-  const outputDone = !!(validSpeaks.length || validWrites.length || diaryShadowed || h.italki_done || realActs.includes("speaking") || realActs.includes("speaking_60s") || realActs.includes("micro_writing"));
+  const validSpeaks = (speaks || []).filter((s) => s.band_est != null && Number(s.band_est) >= 4.0);
+  const validWrites = (writes || []).filter((w) => w.score != null && Number(w.score) >= 60);
+  const outputDone = !!(validSpeaks.length || validWrites.length || diaryShadowed || h.italki_done || realActs.includes("speaking") || realActs.includes("speaking_60s") || realActs.includes("micro_writing") || realActs.includes("diary_shadowing"));
   const anyCore = !!(listenDone || readDone || outputDone || murphyToday || ielts.length || realActs.length);
+
+  // 保底日真正兑现承诺：一旦保底 1 盏核心灯点亮，今日即安心收官，不再追债欧路/听力/日记！
+  if (!force && mode === "fallback" && anyCore) {
+    return { ok: true, skipped: true, reason: `fallback_closed_${stage}`, today, mode };
+  }
 
   const missing = [];
   if (!lockMatch && !anyCore) missing.push("🔒 尚未锁定今日档位（打开首页选定并锁定，当天不可更改）");
   if (mode === "fallback") {
-    if (!anyCore) missing.push("🔥 今日保底核心任务（15m 保底 1 盏绿灯）");
+    if (!anyCore) missing.push("🔥 今日保底核心任务（15m 保底 1 盏绿灯，完成即收官）");
   } else {
-    if (!listenDone && !readDone) missing.push("🔥 今日核心灯 ①（听力 A2 / EP / 5m 靶向听写或阅读）");
-    if (!outputDone && !murphyToday) missing.push("🔥 今日核心灯 ②（60s 口语复述 / 微日记跟读 / 蓝皮书语法）");
-  }
-  if (!h.eudic_done) missing.push("🗂 欧路词典 40 词听音（379+ 天连胜待续，刷完记得回首页勾选）");
-  if (stage !== "midday") {
-    if (!h.listening_done) missing.push("🎧 每日英语听力 15–20m（884+ 天连胜待续，听完回首页勾选）");
-    if (!diaryAny) missing.push("📝 今日微日记 & 金句（3 句真实英语 + 录音跟读）");
-    else if (!diaryShadowed) missing.push("🎙️ 今日微日记第 3 步：真人开口跟读拿 ≥75 分");
+    if (!listenDone && !readDone) missing.push("🔥 今日核心灯 ①（外教 A2 / 陌生靶向听写 / 短阅读）");
+    if (!outputDone && !murphyToday) missing.push("🔥 今日核心灯 ②（60s 无稿口语 / 微日记跟读 / 语法旧债）");
+    if (!h.eudic_done) missing.push("🗂 欧路词典 40 词听音（历史累计 379+ 天，刷完回首页勾选）");
+    if (stage !== "midday") {
+      if (!h.listening_done) missing.push("🎧 每日英语听力 15–20m（历史累计 884+ 天，听完回首页勾选）");
+      if (!diaryAny) missing.push("📝 今日微日记 & 金句（3 句真实英语 + 录音跟读）");
+      else if (!diaryShadowed) missing.push("🎙️ 今日微日记第 3 步：真人开口跟读拿 ≥75 分");
+    }
   }
 
   if (!force && missing.length === 0) {
@@ -3261,15 +3281,16 @@ ${MURPHY_TOP_9_RULES}
           };
         })
     : [];
-  if (items.length < 4) {
-    return jsonResp(req, { ok: false, error: "AI 语法题目生成不完整，请重试" }, 500);
+  if (items.length < qCount) {
+    return jsonResp(req, { ok: false, error: `AI 仅返回 ${items.length}/${qCount} 道完整题目，为保证考评严谨已拦截，请重试` }, 500);
   }
+  const exactItems = items.slice(0, qCount);
 
   return jsonResp(req, {
     ok: true,
     trackName: data.trackName || "AI 靶向语法特训",
     focusNoteCn: data.focusNoteCn || "",
-    items,
+    items: exactItems,
     provider: out.provider,
     model: out.model,
     latencyMs: out.latencyMs
@@ -3541,7 +3562,7 @@ export default {
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v4.5",
+        version: "v4.6",
         defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
         focus: SYSTEM_MISSION,
         today: shanghaiToday(),

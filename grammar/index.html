@@ -85,23 +85,24 @@
     <div id="debtList"></div>
   </section>
 
-  <!-- 1. 轨 2 · 新学推进（Unit 44–120 雅思高价值顺序） -->
+  <!-- 1. 轨 2 · U44–120 进阶库（当前 4 周主攻旧债，默认静谧折叠防分散精力，点开即用） -->
   <section class="card">
-    <div class="card-head">
-      <div>
-        <span class="badge">📘 轨 2 · 新学推进（Unit 44–120 雅思高价值顺序）</span>
-        <h2 style="margin-top:5px">English Grammar in Use 新单元推进</h2>
-      </div>
-      <span class="badge tabular" id="murphyBadge">0 / 28 单元</span>
-    </div>
-    <div class="progress-bar" style="margin-bottom:10px"><span id="murphyBar" style="width:0%"></span></div>
-    <p class="muted" style="margin:0 0 12px;font-size:.83rem">每个单元已直接提炼自你本机《English Grammar in Use (5th Ed.)》左页精华：<b>先花 1 分钟看懂本单元精讲卡 → 点「✨ 8 题真考通关」考过 ≥75%（6/8）系统自动打绿勾并点亮首页绿灯</b>，彻底杜绝空点勾选！</p>
+    <details id="u44Drawer">
+      <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <span class="badge gray">📦 轨 2 · 进阶库（建议清完核心旧债后再顺推）</span>
+          <h2 style="margin-top:5px">Unit 44–120 雅思高价值新单元 ▾</h2>
+        </div>
+        <span class="badge tabular" id="murphyBadge">0 / 28 单元</span>
+      </summary>
+      <div class="progress-bar" style="margin:10px 0"><span id="murphyBar" style="width:0%"></span></div>
+      <p class="muted" style="margin:0 0 12px;font-size:.82rem">当前 4 周优先清完上方 U3/U5/U10/U13/U14 核心旧债再全面开启 U44+。每单元内置 1 分钟蓝皮书左页精讲，8 题真考 ≥6/8（75%）自动记为识别通关：</p>
+      <div id="murphyList"></div>
+    </details>
 
-    <div id="murphyList"></div>
-
-    <!-- 折叠：你 Units 1-43 真实提炼的 9 条高频错点基线 -->
-    <details style="margin-top:12px">
-      <summary style="cursor:pointer;font-size:.86rem;font-weight:700;color:var(--brand)">⚠️ 查看你 Units 1–43 真实提炼的 9 条高频错点基线（已注入 AI 出题引擎） ▾</summary>
+    <!-- 折叠：你 Units 1-43 真实提炼的 12 条高频错点基线 -->
+    <details style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+      <summary style="cursor:pointer;font-size:.86rem;font-weight:700;color:var(--brand)">⚠️ 查看你 Units 1–43 + Andrea 真实提炼的 12 条高频错点基线（已注入 AI 出题引擎） ▾</summary>
       <div id="rulesBox" style="margin-top:8px"></div>
     </details>
   </section>
@@ -288,7 +289,11 @@ function renderDebtList() {
 function renderMurphyList() {
   const hashUnitMatch = location.hash.match(/^#unit-(\d+)$/);
   const targetNewUnit = hashUnitMatch ? Number(hashUnitMatch[1]) : null;
-  if (targetNewUnit) showAllUnits = true;
+  if (targetNewUnit) {
+    showAllUnits = true;
+    const dr = document.getElementById("u44Drawer");
+    if (dr) dr.open = true;
+  }
 
   const doneList = MURPHY_HIGH_VALUE_UNITS.filter((u) => currMap[`murphy_${u.unit}`]?.status === "done");
   const todoList = MURPHY_HIGH_VALUE_UNITS.filter((u) => currMap[`murphy_${u.unit}`]?.status !== "done");
@@ -380,7 +385,7 @@ async function runAiDebtQuiz(u) {
       count: 6
     }, { timeoutMs: 68000 });
     if (Array.isArray(res.items) && res.items.length) {
-      meta.innerHTML = `🧹 <b>Unit ${u.unit} 旧债销账快测（≥85% 自动销账）</b> · ${esc(res.focusNoteCn || "")} <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>`;
+      meta.innerHTML = `🧹 <b>Unit ${u.unit} 旧债销账快测（6 题对 ≥5 题 / ≥83% 自动识别通关）</b> · ${esc(res.focusNoteCn || "")} <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>`;
       renderQuiz(`murphy_debt_${u.unit}`, `旧债销账 Unit ${u.unit}`, res.items, { debtUnit: u });
       showToast(`✅ Unit ${u.unit} 销账 6 题已就绪（对 5/6 即自动销账）`);
     }
@@ -494,7 +499,7 @@ async function submitGrammar() {
       });
       await saveHabitLog({ murphy_unit: u.unit });
       renderDebtList();
-      debtMsg = `<div class="badge ok" style="margin-top:6px">🎉 实测 ${pct}% ≥ 83%（${score}/${total}），Unit ${u.unit} 旧债已自动销账并点亮首页绿灯！</div>`;
+      debtMsg = `<div class="badge ok" style="margin-top:6px">🎉 识别通关！实测 ${pct}%（${score}/${total} ≥ 5/6），Unit ${u.unit} 已销账——建议顺手去微日记/口语无提示用出 1 句验证迁移！</div>`;
     } else {
       currMap[key] = await saveCurriculumItem({
         item_key: key,
@@ -519,7 +524,7 @@ async function submitGrammar() {
       });
       await saveHabitLog({ murphy_unit: u.unit });
       renderMurphyList();
-      debtMsg = `<div class="badge ok" style="margin-top:6px">🎉 实测 ${pct}% ≥ 75%（${score}/${total}），蓝皮书 Unit ${u.unit} 已自动通关并点亮首页绿灯！</div>`;
+      debtMsg = `<div class="badge ok" style="margin-top:6px">🎉 识别通关！实测 ${pct}%（${score}/${total} ≥ 6/8），Unit ${u.unit} 已记入进度——建议在微日记/口语里无提示用出 1 句！</div>`;
     } else {
       currMap[key] = await saveCurriculumItem({
         item_key: key,

@@ -243,7 +243,8 @@ function cleanupShadowMic() {
 window.addEventListener("pagehide", cleanupShadowMic);
 
 // 微日记 i+1 真人录音跟读 + Whisper 实时对比打分 + 云端回听存档
-async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl) {
+async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, targetEntry = null) {
+  const entryObj = targetEntry || activeEntry;
   if (shadowRec.recording) {
     if (shadowRec.recStart && Date.now() - shadowRec.recStart < REC_STOP_GUARD_MS) return;
     shadowRec.recording = false;
@@ -337,9 +338,10 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl) {
       }
       const graded = scoreText(expectedText, transText);
       const passed = graded.score >= 75;
+      const extraHint = graded.extraCount > 0 ? `（检测到多读 ${graded.extraCount} 个词，如怀疑识别误判可先回听上方原音）` : "";
       statusEl.textContent = passed
-        ? `🎉 跟读通关！得分 ${graded.score} 分（≥75 分），已存档可随时回听。`
-        : `💪 这次 ${graded.score} 分（目标 ≥75 分），对照下方红标词再读 1 遍立刻过！`;
+        ? `🎉 跟读通关！得分 ${graded.score} 分（≥75 分），已存档可随时回听。${extraHint}`
+        : `💪 这次 ${graded.score} 分（目标 ≥75 分）${extraHint}，对照下方红标词再读 1 遍立刻过！`;
       scoreBoxEl.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 6px">
           <span class="badge ${passed ? "ok" : "amber"}">Whisper 跟读得分 ${graded.score} 分</span>
@@ -348,21 +350,22 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl) {
         <audio controls src="${escAttr(cloudUrl || shadowRec.localUrl)}" style="width:100%;height:34px;margin-bottom:8px"></audio>
         <div class="diff-box" style="font-size:.9rem">${graded.html}</div>`;
 
-      // 同步写入云端 diary_entries & 本地时间线
+      // 同步写入云端 diary_entries & 本地时间线（支持从历史区直接补录任意旧日记，绝不重花 AI 批改费！）
       try {
         await callCoachApi("/api/diary/shadow", {
-          entry_id: activeEntry?.id || null,
+          entry_id: entryObj?.id || null,
           shadow_score: graded.score,
           shadow_audio_url: cloudUrl || null,
           shadow_transcript: transText
         }, { timeoutMs: 25000 });
       } catch {}
-      if (activeEntry) {
-        activeEntry.shadow_score = graded.score;
-        activeEntry.shadow_audio_url = cloudUrl || shadowRec.localUrl;
-        activeEntry.shadow_transcript = transText;
-        cacheLocalDiaryEntry(activeEntry);
+      if (entryObj) {
+        entryObj.shadow_score = graded.score;
+        entryObj.shadow_audio_url = cloudUrl || shadowRec.localUrl;
+        entryObj.shadow_transcript = transText;
+        cacheLocalDiaryEntry(entryObj);
         renderHistory();
+        refreshGoldenBanner();
       }
       if (passed) {
         stepState.shadow = true;
@@ -628,23 +631,28 @@ function renderHistory() {
     box.innerHTML = `<div class="muted" style="padding:10px 0">还没有微日记记录——现在就写下你的第 1 篇（3 句话就行），无缝接棒你的 417 天金句连胜！</div>`;
     return;
   }
-  box.innerHTML = entries.slice(0, 20).map((e, idx) => `
+  box.innerHTML = entries.slice(0, 20).map((e, idx) => {
+    const needShadow = e.shadow_score == null || Number(e.shadow_score) < 75;
+    return `
     <div class="diary-hist-item">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span class="badge">${esc(e.entry_date || "")} · ${esc(e.golden_source || "#微日记")}</span>
-          ${e.shadow_score != null ? `<span class="badge ${e.shadow_score >= 75 ? "ok" : "amber"}">🎙️ 跟读 ${e.shadow_score} 分</span>` : `<span class="badge gray">待补跟读</span>`}
+          ${e.shadow_score != null ? `<span class="badge ${e.shadow_score >= 75 ? "ok" : "amber"}">🎙️ 跟读 ${e.shadow_score} 分</span>` : `<span class="badge amber">⏳ 待补第 3 步跟读</span>`}
         </div>
         <div class="btn-row" style="gap:6px">
           ${e.error_density != null ? `<span class="badge gray">错密 ${e.error_density}/百词</span>` : ""}
           <button type="button" class="btn sm secondary" data-hplay="${idx}">🔊 听示范</button>
+          ${needShadow ? `<button type="button" class="btn sm" data-hshadow="${idx}">🎤 补录跟读</button>` : ""}
         </div>
       </div>
       ${e.golden_sentence ? `<div style="font-weight:700;color:var(--brand-ink);margin-bottom:5px">⭐ ${esc(e.golden_sentence)}</div>` : ""}
       <div style="font-size:.9rem;line-height:1.65;color:var(--ink)">${esc(e.i_plus_1_text || e.corrected_text || e.raw_text)}</div>
+      ${needShadow ? `<div class="muted" id="hShadowSt_${idx}" style="font-size:.77rem;margin-top:5px"></div><div id="hShadowRes_${idx}"></div>` : ""}
       ${e.shadow_audio_url ? `<div style="margin-top:8px"><div class="muted" style="font-size:.74rem;margin-bottom:3px">🎧 回听我当时的跟读录音：</div><audio controls preload="none" src="${escAttr(e.shadow_audio_url)}" style="width:100%;height:34px"></audio></div>` : ""}
       <div class="muted" style="font-size:.78rem;margin-top:5px">原稿：${esc(String(e.raw_text || "").slice(0, 140))}</div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 
   box.querySelectorAll("[data-hplay]").forEach((b) => {
     b.onclick = () => {
@@ -657,6 +665,21 @@ function renderHistory() {
           b.textContent = st === "playing" ? "⏹ 停止" : (st === "loading" ? "⏳" : "🔊 听示范");
         }
       });
+    };
+  });
+  box.querySelectorAll("[data-hshadow]").forEach((b) => {
+    b.onclick = () => {
+      const idx = Number(b.dataset.hshadow);
+      const e = entries[idx];
+      if (!e) return;
+      const targetText = e.i_plus_1_text || e.corrected_text || e.golden_sentence || e.raw_text || "";
+      toggleDiaryShadowRec(
+        targetText,
+        b,
+        document.getElementById(`hShadowSt_${idx}`),
+        document.getElementById(`hShadowRes_${idx}`),
+        e
+      );
     };
   });
 }

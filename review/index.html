@@ -449,7 +449,7 @@ document.getElementById("btnSubmitWrite").onclick = async () => {
     out.innerHTML = `
       <div class="ai-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <span class="badge ${res.score >= 80 ? "ok" : "amber"}">✍️ 微写作得分 ${esc(res.score)} 分</span>
+          <span class="badge ${res.score != null && res.score >= 80 ? "ok" : "amber"}">${res.score != null ? `✍️ 微写作得分 ${esc(res.score)} 分` : "⏳ 评分待重评"}</span>
           <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
         </div>
         ${fb.corrected ? `<div style="margin-bottom:8px"><b>✅ 语法修正版：</b><br>${esc(fb.corrected)}</div>` : ""}
@@ -469,18 +469,32 @@ document.getElementById("btnSubmitWrite").onclick = async () => {
     const playBtn = document.getElementById("btnPlayWriteUp");
     if (playBtn && fb.band7_upgrade) playBtn.onclick = () => playCoachTts(fb.band7_upgrade, { rate: 0.95 });
 
-    if (Number(res.score || 0) >= 60) {
-      // 仅 ≥60 分达标造句才推进 SRS 复习并计入今日微写作打卡！
+    const scoreVal = res.score != null && Number.isFinite(Number(res.score)) ? Number(res.score) : null;
+    if (scoreVal != null && scoreVal >= 60) {
+      // 严格逐词推进 SRS：仅推进「首稿中实际出现」且后端明确标 used_well === true 的目标词！漏用或用错的绝不顺手毕业！
+      const rawLower = userText.toLowerCase();
+      const usageMap = new Map(usage.map((u) => [String(u.word || "").toLowerCase().trim(), !!u.used_well]));
+      let advancedCnt = 0;
       for (const w of writeTargets) {
-        if (w && w.term && fullDeck.some((c) => c.term === w.term)) {
+        if (!w || !w.term) continue;
+        const termLower = String(w.term).toLowerCase().trim();
+        const stem = termLower.split(/\s+/)[0].replace(/(ed|ing|es|s)$/, "");
+        const appearedInDraft = rawLower.includes(termLower) || (stem.length >= 3 && rawLower.includes(stem));
+        const usedWell = usageMap.has(termLower) ? usageMap.get(termLower) : false;
+        if (appearedInDraft && usedWell) {
           const card = fullDeck.find((c) => c.term === w.term);
-          if (card) saveSrsCard(scheduleNext(card, 4)).catch(() => {});
+          if (card) {
+            saveSrsCard(scheduleNext(card, 4)).catch(() => {});
+            advancedCnt++;
+          }
         }
       }
-      await recordDailyCheckin({ mode: "quick_3min", activity: "micro_writing", seconds: 120, score: res.score });
-      showToast(`✅ 微写作 ${res.score} 分达标，已计入今日打卡！`);
+      await recordDailyCheckin({ mode: "quick_3min", activity: "micro_writing", seconds: 120, score: scoreVal });
+      showToast(`✅ 微写作 ${scoreVal} 分达标，推进 ${advancedCnt}/${writeTargets.length} 个独立用对词！`);
+    } else if (scoreVal == null) {
+      showToast("⚠️ 本次模型未返回有效评分（已记待重评），不计入打卡与词汇推进，请换引擎重试", 4000);
     } else {
-      showToast(`⚠️ 本次微写作 ${res.score} 分（需 ≥60 分才算通关），对照红笔修正再改写一遍！`, 4000);
+      showToast(`⚠️ 本次微写作 ${scoreVal} 分（需 ≥60 分才算通关），对照红笔修正再改写一遍！`, 4000);
     }
   } catch (e) {
     out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;

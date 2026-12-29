@@ -1,5 +1,5 @@
 // AI Learn 全局共享配置与纯函数工具（单一数据源）
-export const SITE_VERSION = "20261229-1600";
+export const SITE_VERSION = "20261229-2200";
 export const CURRENT_GOAL_FOCUS =
   "根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。";
 export const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
@@ -204,6 +204,9 @@ export function scoreText(expected, actual) {
   const got = normWords(actual);
   const ops = alignWords(exp, got);
   let correct = 0;
+  let extraCount = 0;
+  let missCount = 0;
+  let subCount = 0;
   const mistakes = [];
   let html = "";
   for (const op of ops) {
@@ -211,18 +214,22 @@ export function scoreText(expected, actual) {
       correct++;
       html += `<span class="diff-ok">${esc(op.e)}</span> `;
     } else if (op.t === "sub") {
+      subCount++;
       html += `<span class="diff-miss">${esc(op.e)}</span><span class="diff-extra">${esc(op.g)}</span> `;
       mistakes.push({ expected: op.e, actual: op.g });
     } else if (op.t === "miss") {
+      missCount++;
       html += `<span class="diff-miss">${esc(op.e)}</span> `;
       mistakes.push({ expected: op.e, actual: "(未写)" });
     } else {
+      extraCount++;
       html += `<span class="diff-extra">${esc(op.g)}</span> `;
       mistakes.push({ expected: "(多写)", actual: op.g });
     }
   }
-  const score = exp.length ? Math.round((correct / exp.length) * 100) : 0;
-  return { score, mistakes, html };
+  // 标准 WER 准确率口径：多说/多写的插入词(extraCount)必须扣分，防止 "I am feel tired" 拿 100 分！
+  const score = exp.length ? Math.max(0, Math.round(((correct - extraCount) / exp.length) * 100)) : 0;
+  return { score, mistakes, html, correct, extraCount, missCount, subCount, total: exp.length };
 }
 
 // ---------- 错题薄弱点分类 & IELTS 里程碑粗估 ----------
@@ -247,11 +254,18 @@ export const WK_CATS = [
   { key: "content", name: "实词听错 / 漏听", tip: "记下声音再查释义，加入错词本按间隔听音复现。" }
 ];
 
+export const WK_ED_ADJ = new Set([
+  "tired", "bored", "excited", "interested", "worried", "surprised", "confused", "scared",
+  "married", "crowded", "pleased", "relaxed", "amazed", "stressed", "frustrated",
+  "satisfied", "disappointed", "ashamed", "embarrassed", "used", "supposed", "related",
+  "based", "located", "united", "naked", "wicked", "red", "bed", "fed", "led", "hundred", "speed", "need"
+]);
+
 export function wkClassify(word) {
   const w = String(word || "").toLowerCase().replace(/[^a-z']/g, "");
   if (!w) return null;
   if (WK_ARTICLES.has(w)) return "articles";
-  if (WK_IRREG.has(w) || (w.endsWith("ed") && w.length > 3)) return "ed";
+  if (WK_IRREG.has(w) || (w.endsWith("ed") && w.length > 3 && !WK_ED_ADJ.has(w))) return "ed";
   if (WK_PREPS.has(w)) return "prep";
   if (w.endsWith("s") && w.length > 2) return "s";
   return "content";
@@ -297,17 +311,9 @@ export function ieltsEstimate(sessions) {
       if (scores.length >= 7) break;
     }
   }
-  if (scores.length < 3) {
-    return {
-      enough: false,
-      n: scores.length,
-      band: 4.5,
-      avg: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null
-    };
-  }
-  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-  const band = Math.min(6.0, 4.5 + Math.max(0, avg - 70) * 0.05);
-  return { enough: true, n: scores.length, band, avg };
+  const avg = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
+  // 严禁把日常短听写换算成伪 IELTS Band：仅返回真实听写均分与样本数，band 保持 null！
+  return { enough: scores.length >= 3, n: scores.length, band: null, avg };
 }
 
 export function computeStage1Evidence(drillsDone, sdRows, speakingRows = [], writingRows = [], today = shanghaiToday()) {
@@ -569,72 +575,55 @@ export function computeStrictDualTracks(drillsDone, sdRows, readSess, speakRows,
     return sl.length ? sl.reduce((x, y) => x + y, 0) / sl.length : 0;
   };
 
-  // 1) 听力维度（0 或 4.5–7.5，融合日常精听 + IELTS Section 1-4 模考实绩）
-  let listenBand = 0;
-  if (ev.dictAvg != null && ev.dictSamples >= 3) {
-    listenBand = 4.5 + Math.max(0, ev.dictAvg - 70) * 0.06;
-    if (!ev.edPassed) listenBand = Math.min(listenBand, 5.5);
-    listenBand = Math.round(Math.min(7.0, Math.max(4.5, listenBand)) * 2) / 2;
-  }
+  // 严格拒绝跨题型伪 Band 换算：
+  // 短听写、外链阅读、微写作均只报告真实原始数据；仅实际 IELTS 模考/考官写作/口语评估才计入对应维度 Band！
+  // 1) 听力维度（仅认雅思完整听力模考成绩；日常听写单独显示原始均分）
   const ieltsL = avgTop(ieltsByMod.listening);
-  if (ieltsL > 0) {
-    listenBand = Math.round(Math.max(listenBand, Math.min(8.0, ieltsL)) * 2) / 2;
-  }
+  const listenBand = ieltsL > 0 ? Math.round(Math.min(8.5, ieltsL) * 2) / 2 : 0;
 
-  // 2) 阅读维度（0 或 4.5–7.5，融合联动阅读 + IELTS TFNG 冲刺实绩）
+  // 2) 阅读维度（绝不用外链 60 秒阅读换算 6.5！仅认雅思阅读成绩；站内阅读单独显示篇数与站内均分）
   const passedReads = (readSess || []).filter((r) => r.passed);
-  let readBand = 0;
-  if (passedReads.length > 0) {
-    const rScores = passedReads.slice(0, 10).map((r) => Number(r.quiz_score ?? 80)).filter(Number.isFinite);
-    const rAvg = rScores.length ? rScores.reduce((a, b) => a + b, 0) / rScores.length : 75;
-    readBand = 4.5 + Math.min(1.0, passedReads.length * 0.2) + Math.max(0, rAvg - 65) * 0.03;
-    readBand = Math.round(Math.min(7.0, Math.max(4.5, readBand)) * 2) / 2;
-  }
+  const gradedReads = passedReads.filter((r) => r.quiz_score != null && Number.isFinite(Number(r.quiz_score)));
+  const gradedReadAvg = gradedReads.length
+    ? Math.round(gradedReads.slice(0, 10).reduce((a, b) => a + Number(b.quiz_score), 0) / Math.min(10, gradedReads.length))
+    : null;
   const ieltsR = avgTop(ieltsByMod.reading);
-  if (ieltsR > 0) {
-    readBand = Math.round(Math.max(readBand, Math.min(8.0, ieltsR)) * 2) / 2;
-  }
+  const readBand = ieltsR > 0 ? Math.round(Math.min(8.5, ieltsR) * 2) / 2 : 0;
 
-  // 3) 口语维度（0 或真实 AI 考官 Band）
-  const validSpeaks = (speakRows || []).filter((s) => s.band_est != null).slice(0, 6);
+  // 3) 口语维度（AI 口语估算或雅思口语记录，明确标非官方）
+  const validSpeaks = (speakRows || []).filter((s) => s.band_est != null && Number(s.band_est) >= 4.0).slice(0, 6);
   let speakBand = 0;
   if (validSpeaks.length > 0) {
     const avg = validSpeaks.reduce((a, b) => a + Number(b.band_est), 0) / validSpeaks.length;
     speakBand = Math.round(Math.min(7.5, Math.max(4.0, avg)) * 2) / 2;
   }
   const ieltsS = avgTop(ieltsByMod.speaking);
-  if (ieltsS > 0) speakBand = Math.round(Math.max(speakBand, Math.min(8.0, ieltsS)) * 2) / 2;
+  if (ieltsS > 0) {
+    speakBand = Math.round(Math.max(speakBand, Math.min(8.5, ieltsS)) * 2) / 2;
+  }
 
-  // 4) 写作维度（优先采用 IELTS Task 1/2 真实考官四维评定，兼容微写作换算）
-  const validWrites = (writeRows || []).filter((w) => w.score != null).slice(0, 6);
-  let writeBand = 0;
-  if (validWrites.length > 0) {
-    const avg = validWrites.reduce((a, b) => a + Number(b.score), 0) / validWrites.length;
-    writeBand = 4.0 + Math.max(0, avg - 50) * 0.065;
-    writeBand = Math.round(Math.min(7.0, Math.max(4.0, writeBand)) * 2) / 2;
-  }
+  // 4) 写作维度（仅认 IELTS Task 1/2 考官作文实绩；微写作不换算为雅思 Band）
+  const validWrites = (writeRows || []).filter((w) => w.score != null && Number(w.score) >= 60).slice(0, 6);
+  const writeRawAvg = validWrites.length
+    ? Math.round(validWrites.reduce((a, b) => a + Number(b.score), 0) / validWrites.length)
+    : null;
   const ieltsW = avgTop(ieltsByMod.writing);
-  if (ieltsW > 0) {
-    writeBand = Math.round(Math.max(writeBand, Math.min(8.0, ieltsW)) * 2) / 2;
-  }
+  const writeBand = ieltsW > 0 ? Math.round(Math.min(8.5, ieltsW) * 2) / 2 : 0;
 
   const skills = [
-    { key: "listening", icon: "🎧", name: "听力", band: listenBand, note: ieltsL > 0 ? `含雅思模考 ${ieltsByMod.listening.length} 次` : (ev.dictAvg != null ? `均分 ${ev.dictAvg}${ev.edPassed ? "" : " · 待清-ed"}` : "待满 3 次") },
-    { key: "reading", icon: "📖", name: "阅读", band: readBand, note: ieltsR > 0 ? `含雅思冲刺 ${ieltsByMod.reading.length} 次` : (passedReads.length ? `已通过 ${passedReads.length} 篇` : "尚未通关") },
-    { key: "speaking", icon: "🎙️", name: "口语", band: speakBand, note: validSpeaks.length ? `近 ${validSpeaks.length} 次实测` : "未开练（卡关）" },
-    { key: "writing", icon: "✍️", name: "写作", band: writeBand, note: ieltsW > 0 ? `含雅思作文 ${ieltsByMod.writing.length} 篇` : (validWrites.length ? `近 ${validWrites.length} 次微写` : "未开练（卡关）") }
+    { key: "listening", icon: "🎧", name: "听力", band: listenBand, note: ieltsL > 0 ? `雅思模考 ${ieltsByMod.listening.length} 次` : (ev.dictAvg != null ? `听写均分 ${ev.dictAvg}（非整卷）` : "待整卷实测") },
+    { key: "reading", icon: "📖", name: "阅读", band: readBand, note: ieltsR > 0 ? `雅思冲刺 ${ieltsByMod.reading.length} 次` : (gradedReadAvg != null ? `站内测验均分 ${gradedReadAvg}` : (passedReads.length ? `已读 ${passedReads.length} 篇（非整卷）` : "待整卷实测")) },
+    { key: "speaking", icon: "🎙️", name: "口语", band: speakBand, note: ieltsS > 0 ? `雅思口语 ${ieltsByMod.speaking.length} 次` : (validSpeaks.length ? `AI 估算 · 近 ${validSpeaks.length} 次` : "待实测") },
+    { key: "writing", icon: "✍️", name: "写作", band: writeBand, note: ieltsW > 0 ? `雅思作文 ${ieltsByMod.writing.length} 篇` : (writeRawAvg != null ? `微写作均分 ${writeRawAvg}（非大作文）` : "待作文实测") }
   ];
 
-  // 严格木桶原理总评
+  // 四科均有真实实绩时才算严格总分；任一科缺失时绝不拿 0 分拉平均或硬编总分！
   const activeSkills = skills.filter((s) => s.band > 0);
-  const rawAvg = activeSkills.length ? activeSkills.reduce((a, b) => a + b.band, 0) / 4 : 0;
   const minBand = Math.min(...skills.map((s) => s.band));
-  let strictBand = Math.round(Math.max(0, rawAvg) * 2) / 2;
-  // 木桶硬封顶：任一项未开练（0分），总分严格不超过 5.0；四项均开练才解封冲 5.5–7.0
-  if (minBand === 0) {
-    strictBand = Math.min(strictBand || (listenBand ? 4.5 : 0), 5.0);
-  } else {
-    strictBand = Math.min(strictBand, minBand + 1.0);
+  let strictBand = 0;
+  if (minBand > 0) {
+    const rawAvg = skills.reduce((a, b) => a + b.band, 0) / 4;
+    strictBand = Math.min(Math.round(rawAvg * 2) / 2, minBand + 1.0);
   }
 
   // 5 级 IELTS 闯关阶梯

@@ -249,7 +249,7 @@ export const MURPHY_UNIT_GUIDES = {
   }
 };
 
-// 小海兄专属 8 大真实历史顽固病灶（每一条都对应他真实喂给系统的历史数据！）
+// 小海兄专属 8 大真实历史顽固病灶（有分子分母的诚实雷达：绝不靠无关听写自动变绿，未测就是未测！）
 export const PERSONAL_DEFECT_RADAR = [
   {
     id: "past_ed",
@@ -257,24 +257,27 @@ export const PERSONAL_DEFECT_RADAR = [
     origin: "Murphy U5 红笔 14 错 + 听写漏尾音",
     debtUnit: 5,
     href: "grammar/index.html#debt-5",
-    matchRe: /过去式|过去时|不规则|-ed|past simple|spent|took|slept|fell|went|felt|did.*\+/i,
+    tagRe: /过去式|过去时|不规则|-ed|past simple/i,
+    diffRe: /\b(went|took|slept|fell|threw|caught|spent|flew|felt|made|saw|found|had|did|[a-z]{3,}ed)\b/i,
     wkKey: "ed"
   },
   {
     id: "be_base_verb",
     name: "严禁 be + 动词原形",
     origin: "Andrea 外教 6 课高频纠错（I'm feel / I am work）",
-    debtUnit: 3,
-    href: "grammar/index.html#debt-3",
-    matchRe: /be\s*\+\s*动词原形|I'?m\s+feel|am\s+work|is\s+work|be.*原形/i
+    debtUnit: null,
+    href: "speaking/index.html",
+    tagRe: /be\s*\+\s*动词原形|be.*原形|系动词/i,
+    diffRe: /\b(i'?m\s+(feel|work|like|go|want|think|live|have|need)|am\s+(feel|work|like|go|want|think)|is\s+(work|go|like|want))\b/i
   },
   {
     id: "habit_will",
-    name: "日常习惯绝不用 will",
-    origin: "Andrea 第 4/5 课实测（日常用一般现在时 / 过去用 used to）",
-    debtUnit: 3,
-    href: "grammar/index.html#debt-3",
-    matchRe: /日常.*will|习惯.*will|used to|一般现在时|present simple/i
+    name: "个人日常作息默认用一般现在时",
+    origin: "Andrea 第 4/5 课实测（描述日常习惯用一般现在时 / 过去用 used to）",
+    debtUnit: null,
+    href: "speaking/index.html",
+    tagRe: /日常.*will|习惯.*will|used to|一般现在时.*习惯/i,
+    diffRe: /\b(will|used to)\b/i
   },
   {
     id: "third_person_s",
@@ -282,8 +285,8 @@ export const PERSONAL_DEFECT_RADAR = [
     origin: "Murphy U3 红笔 12 错（phones / flows / does）",
     debtUnit: 3,
     href: "grammar/index.html#debt-3",
-    matchRe: /三单|第三人称|-s|has\/have|does\/do|复数/i,
-    wkKey: "s"
+    tagRe: /三单|第三人称|主谓一致|has\/have|does\/do/i,
+    diffRe: /\b(has|does|goes|takes|makes|works|checks|stays|phones|flows)\b/i
   },
   {
     id: "perfect_vs_cont",
@@ -291,7 +294,8 @@ export const PERSONAL_DEFECT_RADAR = [
     origin: "Murphy U10 测验 5 题错 4 题 + 完成时混过去式",
     debtUnit: 10,
     href: "grammar/index.html#debt-10",
-    matchRe: /完成时|have done|have been|present perfect|过去分词|since|for/i
+    tagRe: /完成时|have done|have been|present perfect|过去分词/i,
+    diffRe: /\b(have|has)\s+(been|[a-z]+ed|done|gone|seen|written|known|taken|made|worked)\b/i
   },
   {
     id: "articles",
@@ -299,7 +303,8 @@ export const PERSONAL_DEFECT_RADAR = [
     origin: "Murphy U1–43 书写纪律 + 精听弱读吞音",
     debtUnit: null,
     href: "grammar/index.html#unit-72",
-    matchRe: /冠词|article|\ba\/an\b|\bthe\b/i,
+    tagRe: /冠词|article|\ba\/an\b/i,
+    diffRe: /\b(a|an|the)\b/i,
     wkKey: "articles"
   },
   {
@@ -308,7 +313,8 @@ export const PERSONAL_DEFECT_RADAR = [
     origin: "Andrea 第 3/6 课（stay at vs live at / tired vs tiring）",
     debtUnit: null,
     href: "speaking/index.html",
-    matchRe: /stay at|live at|tired\s*vs\s*tiring|tiring|boring|bored|搭配|介词|直译|collocation|prep/i,
+    tagRe: /搭配|介词|直译|collocation|-ed\/-ing|形容词/i,
+    diffRe: /\b(stay|live|rent|lease|tired|tiring|bored|boring|interested|interesting)\b/i,
     wkKey: "prep"
   },
   {
@@ -317,9 +323,40 @@ export const PERSONAL_DEFECT_RADAR = [
     origin: "Murphy U39/40/43 红笔累计 32 错",
     debtUnit: 40,
     href: "grammar/index.html#debt-40",
-    matchRe: /虚拟|wish|if I had|would have|被动|passive|been done|being done/i
+    tagRe: /虚拟|wish|conditional|被动|passive/i,
+    diffRe: /\b(wish|would have|had known|were|been done|being done)\b/i
   }
 ];
+
+function extractDiffText(orig, fix) {
+  const a = String(orig || "").toLowerCase().replace(/[^a-z'\s-]/g, " ").split(/\s+/).filter(Boolean);
+  const b = String(fix || "").toLowerCase().replace(/[^a-z'\s-]/g, " ").split(/\s+/).filter(Boolean);
+  const cntA = new Map();
+  const cntB = new Map();
+  for (const w of a) cntA.set(w, (cntA.get(w) || 0) + 1);
+  for (const w of b) cntB.set(w, (cntB.get(w) || 0) + 1);
+  const diff = [];
+  for (const [w, n] of cntA) {
+    if ((cntB.get(w) || 0) < n) diff.push(w);
+  }
+  for (const [w, n] of cntB) {
+    if ((cntA.get(w) || 0) < n) diff.push(w);
+  }
+  return diff.join(" ");
+}
+
+function matchDefectFix(def, { ruleTag = "", orig = "", fix = "" }) {
+  if (ruleTag && def.tagRe && def.tagRe.test(ruleTag)) return true;
+  // 若已有明确 rule_tag 且属于其它语法类别，绝不靠词面误伤（例：过去式改 I go to the gym -> I went to the gym 绝不误命中冠词！）
+  if (ruleTag && String(ruleTag).trim().length >= 2) {
+    const diffOnly = extractDiffText(orig, fix);
+    return !!(diffOnly && def.diffRe && def.diffRe.test(diffOnly) && !/\b(a|an|the)\b/i.test(def.diffRe.source));
+  }
+  const diffOnly = extractDiffText(orig, fix);
+  if (diffOnly && def.diffRe && def.diffRe.test(diffOnly)) return true;
+  if (def.id === "be_base_verb" && def.diffRe.test(String(orig || ""))) return true;
+  return false;
+}
 
 export function computePersonalDefectStatus({
   diaries = [],
@@ -332,35 +369,40 @@ export function computePersonalDefectStatus({
   const recentDiaries = (diaries || []).filter((d) => d.entry_date && d.entry_date >= d14);
   const recentSpeaks = (speaks || []).filter((s) => s.speak_date && s.speak_date >= d14);
   const recentSd = (sdRows || []).filter((r) => r.drill_date && r.drill_date >= d14);
-  const totalRecentEvidence = recentDiaries.length + recentSpeaks.length + recentSd.length;
 
   return PERSONAL_DEFECT_RADAR.map((def) => {
     let hits = 0;
+    let testedOpportunities = 0;
     let lastSample = "";
 
     for (const d of recentDiaries) {
+      let diaryTouched = false;
       for (const f of d.grammar_fixes || []) {
-        const blob = `${f.rule_tag || ""} ${f.original || ""} ${f.fix || ""} ${f.why_cn || ""}`;
-        if (def.matchRe.test(blob)) {
+        if (matchDefectFix(def, { ruleTag: f.rule_tag || "", orig: f.original || "", fix: f.fix || "" })) {
           hits++;
+          diaryTouched = true;
           if (!lastSample && f.original && f.fix) lastSample = `${f.original} → ${f.fix}`;
         }
       }
+      if (diaryTouched) testedOpportunities++;
     }
     for (const s of recentSpeaks) {
+      let speakTouched = false;
       for (const f of s.feedback?.fixes || []) {
-        const blob = `${f.rule_tag || ""} ${f.you_said || ""} ${f.better || ""} ${f.why_cn || ""}`;
-        if (def.matchRe.test(blob)) {
+        if (matchDefectFix(def, { ruleTag: f.rule_tag || "", orig: f.you_said || "", fix: f.better || "" })) {
           hits++;
+          speakTouched = true;
           if (!lastSample && f.you_said && f.better) lastSample = `${f.you_said} → ${f.better}`;
         }
       }
+      if (speakTouched) testedOpportunities++;
     }
     if (def.wkKey) {
       for (const r of recentSd) {
         for (const m of r.mistakes || []) {
           if (wkClassify(m.expected) === def.wkKey) {
             hits++;
+            testedOpportunities++;
             if (!lastSample && m.expected) lastSample = `漏听「${m.expected}」`;
           }
         }
@@ -368,19 +410,22 @@ export function computePersonalDefectStatus({
     }
 
     const debtCleared = def.debtUnit ? currMap[`murphy_debt_${def.debtUnit}`]?.status === "done" : false;
-    let status = "watch"; // red | watch | cured
-    let statusLabel = "🟡 待实战检验";
+    // 铁律：绝不靠“3 条无关无错听写”把未测结构标绿！没有独立验证样本就诚实显示「未测」；
+    // 单过选择题销账只标「识别通过 · 待口语/日记验证」，绝不冒充已稳住！
+    let status = "untested"; // red | recognition | untested | cured
+    let statusLabel = "⚪ 未测（近14天无针对性样本）";
     if (hits > 0) {
       status = "red";
       statusLabel = `🔴 近14天复发 ${hits} 次`;
-    } else if (totalRecentEvidence >= 3 || debtCleared) {
-      status = "cured";
-      statusLabel = debtCleared ? "🟢 已销账 · 近14天 0 犯" : "🟢 近14天 0 犯错";
+    } else if (debtCleared) {
+      status = "recognition";
+      statusLabel = "🟡 单元识别通过 · 待输出复测";
     }
 
     return {
       ...def,
       hits,
+      opportunities: testedOpportunities,
       debtCleared,
       lastSample,
       status,

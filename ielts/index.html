@@ -522,13 +522,14 @@ document.getElementById("btnIlSubmit").onclick = async () => {
   });
 
   const ratio = qs.length ? correct / qs.length : 0;
-  const band = ratio >= 0.95 ? 7.5 : ratio >= 0.8 ? 7.0 : ratio >= 0.6 ? 6.0 : ratio >= 0.4 ? 5.5 : 4.5;
+  const pct = Math.round(ratio * 100);
+  // 短测（4–5 题）只报原始分与正确率，绝不把 0% 硬标 Band 4.5 或 40% 硬标 Band 5.5！
   const sec = Math.max(45, Math.round((Date.now() - ilStartAt) / 1000));
   document.getElementById("ilScriptWrap").open = true;
   document.getElementById("ilResult").innerHTML = `
     <div class="ai-panel">
-      <b>🎯 本套 ${esc((curListening.section || "s1").toUpperCase())} 判分：${correct} / ${qs.length} 题 → 折算 IELTS Listening Band ${band.toFixed(1)}</b>
-      <div class="muted" style="margin-top:4px;font-size:.82rem">已自动展开听力原稿，建议把错题再以 0.85x 重听一遍定位改口信号词。</div>
+      <b>🎯 本套 ${esc((curListening.section || "s1").toUpperCase())} 短测原始分：${correct} / ${qs.length} 题（正确率 ${pct}%）</b>
+      <div class="muted" style="margin-top:4px;font-size:.82rem">注：5 题单项短测只记原始分与改口错因，不折算雅思整卷 Band。已自动展开原稿，建议 0.85x 重听错处。</div>
     </div>`;
 
   await saveIeltsAttempt({
@@ -537,13 +538,15 @@ document.getElementById("btnIlSubmit").onclick = async () => {
     topic: curListening.title || "IELTS Listening Sprint",
     prompt_json: { title: curListening.title, section: curListening.section },
     user_response: { answers: userAnswers, correct, total: qs.length },
-    band_est: band,
-    scores_detail: { correct, total: qs.length },
+    band_est: null,
+    scores_detail: { correct, total: qs.length, pct },
     duration_sec: sec,
     model_used: document.getElementById("ilModelTag").textContent
   });
-  await recordDailyCheckin({ mode: "standard_15min", activity: `ielts_listening_${curListening.section}`, seconds: sec, score: Math.round(ratio * 100) });
-  showToast(`✅ 已记入雅思冲刺成绩（Band ${band.toFixed(1)}）`);
+  if (pct >= 60) {
+    await recordDailyCheckin({ mode: "standard_15min", activity: `ielts_listening_${curListening.section}`, seconds: sec, score: pct });
+  }
+  showToast(`✅ 已记入原始分 ${correct}/${qs.length}（${pct}%）`);
   refreshHistory();
 };
 
@@ -852,11 +855,13 @@ document.getElementById("btnIrSubmit").onclick = async () => {
       ${q.explain_cn ? `<div style="margin-top:2px;color:var(--brand-ink)">💡 ${esc(q.explain_cn)}</div>` : ""}`;
   });
   const ratio = qs.length ? correct / qs.length : 0;
-  const band = ratio >= 0.95 ? 7.5 : ratio >= 0.8 ? 7.0 : ratio >= 0.6 ? 6.0 : ratio >= 0.4 ? 5.5 : 4.5;
+  const pct = Math.round(ratio * 100);
+  // 短篇 5 题 TFNG 只报原始分与正确率，不折算假雅思整卷 Band！
   const sec = Math.max(60, Math.round((Date.now() - irStartAt) / 1000));
   document.getElementById("irResult").innerHTML = `
     <div class="ai-panel">
-      <b>🎯 本篇雅思阅读判分：${correct} / ${qs.length} 题 → 折算 IELTS Reading Band ${band.toFixed(1)}</b>
+      <b>🎯 本篇 TFNG 短测原始分：${correct} / ${qs.length} 题（正确率 ${pct}%）</b>
+      <div class="muted" style="margin-top:4px;font-size:.82rem">注：单篇短测只记原始分与定位错因，整卷 40 题模考成绩请在「战报 → 外部标尺」记录。</div>
     </div>`;
 
   await saveIeltsAttempt({
@@ -865,13 +870,15 @@ document.getElementById("btnIrSubmit").onclick = async () => {
     topic: curReading.title || "IELTS Reading TFNG",
     prompt_json: { title: curReading.title },
     user_response: { correct, total: qs.length },
-    band_est: band,
-    scores_detail: { correct, total: qs.length },
+    band_est: null,
+    scores_detail: { correct, total: qs.length, pct },
     duration_sec: sec,
     model_used: document.getElementById("irModelTag").textContent
   });
-  await recordDailyCheckin({ mode: "standard_15min", activity: "ielts_reading_tfng", seconds: sec, score: Math.round(ratio * 100) });
-  showToast(`✅ 已记入雅思阅读冲刺成绩（Band ${band.toFixed(1)}）`);
+  if (pct >= 60) {
+    await recordDailyCheckin({ mode: "standard_15min", activity: "ielts_reading_tfng", seconds: sec, score: pct });
+  }
+  showToast(`✅ 已记入原始分 ${correct}/${qs.length}（${pct}%）`);
   refreshHistory();
 };
 

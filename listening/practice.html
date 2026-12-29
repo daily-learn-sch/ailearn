@@ -901,7 +901,28 @@ document.getElementById("btnClozeAction").onclick = async () => {
       return sl ? `${sl.prefix}${sl.picked.text}${sl.suffix}` : tok;
     })
     .join("");
-  const scored = scoreText(s.text, built);
+  // 模式 A 挖空严判：只按实际挖空数（slots）计分！绝不把题面已给出的词白送进分子！
+  const totalSlots = clozeModel.slots.length;
+  let correctSlots = 0;
+  const slotMistakes = [];
+  for (const sl of clozeModel.slots) {
+    const pickedTxt = String(sl.picked?.text || "").trim();
+    if (pickedTxt.toLowerCase() === sl.answerLower) {
+      correctSlots++;
+    } else {
+      slotMistakes.push({ expected: sl.answer, actual: pickedTxt || "(未选)" });
+    }
+  }
+  const slotScore = totalSlots ? Math.round((correctSlots / totalSlots) * 100) : 0;
+  const diffRes = scoreText(s.text, built);
+  const scored = {
+    ...diffRes,
+    score: slotScore,
+    mistakes: slotMistakes.length ? slotMistakes : diffRes.mistakes,
+    mode: "cloze",
+    slotsCorrect: correctSlots,
+    slotsTotal: totalSlots
+  };
   senGraded = true;
   renderClozeUI();
   renderGradeFeedback("clozeResult", scored, s, built);
@@ -1430,11 +1451,22 @@ async function scoreShadowSentence(i) {
   btn.textContent = "⚡ 重新打分";
 }
 
-// ---------- 完成打卡 ----------
+// ---------- 完成打卡（严禁 0 句跟读空手写 shadowing.completed = true！） ----------
 async function finishAllTraining() {
   const btn = document.getElementById("btnFinishAll");
+  const scoredShadows = Object.values(shRec || {}).filter((st) => st && st.clipOk && st.result && Number.isFinite(st.result.score));
+  const dictScore = modStats.dictation ? Number(modStats.dictation.score) : null;
+  if (scoredShadows.length === 0 && (dictScore == null || dictScore < 75)) {
+    showToast("🔒 请先完成听写（≥75 分）或至少录 1 句真实跟读转写打分，严禁空点收工！", 3800);
+    return;
+  }
   btn.disabled = true;
-  modStats.shadowing = { seconds: Math.round((Date.now() - stepStart) / 1000), completed: true };
+  const shadowAvg = scoredShadows.length
+    ? Math.round(scoredShadows.reduce((a, s) => a + Number(s.result.score), 0) / scoredShadows.length)
+    : null;
+  modStats.shadowing = scoredShadows.length > 0
+    ? { seconds: Math.round((Date.now() - stepStart) / 1000), completed: true, count: scoredShadows.length, avg_score: shadowAvg }
+    : { seconds: 0, completed: false, count: 0 };
   const totalSec = Math.max(20, Math.round((Date.now() - sessionStart) / 1000));
   await ensureSession();
   if (sbOk && sessionId) {
@@ -1448,9 +1480,9 @@ async function finishAllTraining() {
   }
   await recordDailyCheckin({
     mode: "standard_15min",
-    activity: "listening_full",
+    activity: scoredShadows.length > 0 ? "listening_full" : `listening_${dictMode}`,
     seconds: totalSec,
-    score: modStats.dictation ? modStats.dictation.score : null
+    score: dictScore != null ? dictScore : shadowAvg
   });
   showDoneSummary(false);
 }
@@ -1460,12 +1492,12 @@ function showDoneSummary(quick) {
   const totalSec = Math.max(15, Math.round((Date.now() - sessionStart) / 1000));
   document.getElementById("doneHeading").textContent = quick
     ? "🎉 今日听力绿灯已点亮！"
-    : "🎉 今日精听闭环打卡完成！";
+    : (modStats.shadowing?.completed ? "🎉 今日精听闭环打卡完成！" : "✅ 今日听写已保存（跟读未录）");
   const rows = [
     ["绿灯与专注舱", "✅ 首页听力灯已同步点亮 · 专注舱已自动收工"],
     ["总用时", fmtTime(totalSec)],
-    ["✍️ 听写平均分", modStats.dictation ? `${modStats.dictation.score} 分` : "—"],
-    ["🗣️ 跟读状态", modStats.shadowing?.completed ? "✅ 已打卡" : (quick ? "5m 极速达标（可顺手去开口）" : "—")]
+    ["✍️ 听写平均分", modStats.dictation ? `${modStats.dictation.score} 分（${modStats.dictation.mode || dictMode}）` : "—"],
+    ["🗣️ 跟读状态", modStats.shadowing?.completed ? `✅ 已录 ${modStats.shadowing.count || 1} 句（均分 ${modStats.shadowing.avg_score ?? "—"}）` : (quick ? "5m 极速达标（未含跟读）" : "未录跟读（仅保存听写）")]
   ];
   document.getElementById("summaryBody").innerHTML = rows
     .map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)"><span class="muted" style="flex:none">${k}</span><b style="text-align:right">${esc(v)}</b></div>`)

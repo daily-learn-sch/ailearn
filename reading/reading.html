@@ -954,11 +954,12 @@ function extCheckin() {
     showToast(`🔒 外链精读需至少沉浸阅读 60 秒（当前 ${elapsed} 秒），防止空点打卡`, 3400);
     return;
   }
-  saveSession(100, true);
+  // 外链阅读无站内测验，quiz_score 诚实存 null（绝不虚构 100 分混算进阅读 Band！）
+  saveSession(null, true);
   document.getElementById("quizGate").classList.add("hidden");
   const rw = document.getElementById("resultWrap");
   rw.classList.remove("hidden");
-  rw.innerHTML = `<div style="text-align:center"><h2>✅ 阅读打卡完成！</h2><p class="muted" style="margin:8px 0 14px">已记录本次阅读时长 ${Math.max(1, Math.round(elapsed / 60))} 分钟。</p><a class="btn" href="../">回今日教练台</a></div>`;
+  rw.innerHTML = `<div style="text-align:center"><h2>✅ 外链阅读已记入暴露记录！</h2><p class="muted" style="margin:8px 0 14px">已记录本次阅读时长 ${Math.max(1, Math.round(elapsed / 60))} 分钟（外链不发测验分，不虚计 IELTS Band）。</p><a class="btn" href="../">回今日教练台</a></div>`;
 }
 
 // ---------- 跨文章重点 + 往期文章 ----------
