@@ -4,6 +4,7 @@ import { getAccessToken, isSignedIn } from "./auth.js";
 import { speakEnglish, pauseAllPageAudio } from "./audio-guard.js";
 
 const PROVIDER_LS_KEY = "ailearn_ai_provider_v1";
+const DEPTH_LS_KEY = "ailearn_ai_depth_v1";
 const ttsCache = new Map();
 let activeCoachAudio = null;
 let activeTtsKey = "";
@@ -51,10 +52,16 @@ function acquireUnlockedAudio() {
 }
 
 export const AI_ENGINES = [
-  { id: "gemini", label: "✨ Gemini Neon (智能档 · 默认)" },
-  { id: "openai", label: "🧠 OpenAI Astra 6.3" },
-  { id: "openrouter", label: "🎭 OpenRouter Fable 5.2" },
-  { id: "workersAi", label: "⚡ Workers AI (免费)" }
+  { id: "gemini", label: "✨ Gemini Neon" },
+  { id: "openai", label: "🧠 OpenAI Astra" },
+  { id: "openrouter", label: "🎭 OpenRouter" },
+  { id: "workersAi", label: "⚡ Workers AI(免)" }
+];
+
+export const AI_DEPTHS = [
+  { id: "light", label: "⚡ 轻度·快省" },
+  { id: "medium", label: "⚖️ 中度·均衡" },
+  { id: "deep", label: "🧠 深度·严审" }
 ];
 
 export function getPreferredProvider() {
@@ -74,28 +81,68 @@ export function setPreferredProvider(id) {
   return valid;
 }
 
+export function getPreferredDepth() {
+  try {
+    const v = localStorage.getItem(DEPTH_LS_KEY);
+    if (v && AI_DEPTHS.some((d) => d.id === v)) return v;
+  } catch {}
+  return "medium";
+}
+
+export function setPreferredDepth(id) {
+  const valid = AI_DEPTHS.some((d) => d.id === id) ? id : "medium";
+  try {
+    localStorage.setItem(DEPTH_LS_KEY, valid);
+  } catch {}
+  window.dispatchEvent(new CustomEvent("ailearn:depth-changed", { detail: valid }));
+  return valid;
+}
+
+export function formatAiSelection(provider = getPreferredProvider(), depth = getPreferredDepth()) {
+  const p = AI_ENGINES.find((e) => e.id === provider)?.label || provider;
+  const d = AI_DEPTHS.find((x) => x.id === depth)?.label || depth;
+  return `${p} · ${d}`;
+}
+
 export function mountEngineSelect(container, { onChange, compact = false } = {}) {
   if (!container) return null;
+  const wrap = document.createElement("span");
+  wrap.className = `ai-engine-wrap${compact ? " compact" : ""}`;
+
   const sel = document.createElement("select");
   sel.className = `ai-engine-select${compact ? " compact" : ""}`;
   sel.setAttribute("aria-label", "选择 AI 引擎");
-  sel.innerHTML = AI_ENGINES.map(
-    (e) => `<option value="${e.id}">${e.label}</option>`
-  ).join("");
+  sel.innerHTML = AI_ENGINES.map((e) => `<option value="${e.id}">${e.label}</option>`).join("");
   sel.value = getPreferredProvider();
+
+  const depthSel = document.createElement("select");
+  depthSel.className = `ai-engine-select ai-depth-select${compact ? " compact" : ""}`;
+  depthSel.setAttribute("aria-label", "选择思考深度");
+  depthSel.innerHTML = AI_DEPTHS.map((d) => `<option value="${d.id}">${d.label}</option>`).join("");
+  depthSel.value = getPreferredDepth();
 
   sel.onchange = () => {
     const v = setPreferredProvider(sel.value);
-    onChange?.(v);
+    onChange?.(v, getPreferredDepth(), "provider");
   };
-  const sync = (ev) => {
+  depthSel.onchange = () => {
+    const d = setPreferredDepth(depthSel.value);
+    onChange?.(getPreferredProvider(), d, "depth");
+  };
+
+  window.addEventListener("ailearn:provider-changed", (ev) => {
     const v = ev?.detail || getPreferredProvider();
     if (sel.value !== v) sel.value = v;
-  };
-  window.addEventListener("ailearn:provider-changed", sync);
+  });
+  window.addEventListener("ailearn:depth-changed", (ev) => {
+    const d = ev?.detail || getPreferredDepth();
+    if (depthSel.value !== d) depthSel.value = d;
+  });
 
+  wrap.appendChild(sel);
+  wrap.appendChild(depthSel);
   container.innerHTML = "";
-  container.appendChild(sel);
+  container.appendChild(wrap);
   return sel;
 }
 
@@ -120,9 +167,11 @@ export async function callCoachApi(path, body = {}, { timeoutMs = 80000 } = {}) 
     throw new Error("请先登录你的个人账号再使用 AI 教练");
   }
   const token = await getAccessToken();
-  const payload = { provider: getPreferredProvider(), ...(body || {}) };
+  const depth = body?.depth || getPreferredDepth();
+  const payload = { provider: getPreferredProvider(), depth, ...(body || {}) };
+  const effectiveTimeout = depth === "deep" ? Math.max(timeoutMs, 95000) : timeoutMs;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), effectiveTimeout);
   try {
     const resp = await fetch(`${apiBase}${path}`, {
       method: "POST",

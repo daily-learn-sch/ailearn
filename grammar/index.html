@@ -127,12 +127,12 @@ import {
 } from "../shared/v4.js";
 import { recordDailyCheckin } from "../shared/srs.js";
 import { mountShell, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
 
 mountShell({ active: "grammar", subtitle: "语法" });
 mountEngineSelect(document.getElementById("grammarEngineSlot"), {
   compact: true,
-  onChange: () => showToast("已切换语法出题 AI 引擎")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 
 const RESULT_KEY = "ailearn_grammar_results_v1";

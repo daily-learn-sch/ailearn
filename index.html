@@ -383,14 +383,14 @@ import {
 import { isSignedIn } from "./shared/auth.js";
 import { sbGet } from "./shared/supabase.js";
 import { loadDailyCheckins } from "./shared/srs.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect, playCoachTts, stopCoachTts } from "./shared/coach.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection, playCoachTts, stopCoachTts } from "./shared/coach.js";
 import { startFocusBlock } from "./shared/focus.js";
 import { mountShell, openAuthModal, showToast } from "./shared/shell.js";
 
 mountShell({ active: "today" });
 mountEngineSelect(document.getElementById("coachEngineSlot"), {
   compact: true,
-  onChange: () => showToast("已切换全局 AI 引擎")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 
 const today = shanghaiToday();

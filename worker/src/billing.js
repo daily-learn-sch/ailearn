@@ -367,6 +367,7 @@ export async function getBillingSummary(env, requestedYm = "") {
           time_cst: m.time_cst || "",
           provider: m.provider || "",
           model: m.model || "",
+          tier: m.tier || "",
           endpoint: ep,
           status: m.status || "ok",
           prompt_tokens: m.prompt_tokens || 0,

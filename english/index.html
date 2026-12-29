@@ -235,13 +235,13 @@ import {
 } from "../shared/v4.js";
 import { sbGet } from "../shared/supabase.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect, speakNatural, fetchAiBilling, updateAiBudget } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection, speakNatural, fetchAiBilling, updateAiBudget } from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "stats", subtitle: "战报" });
 mountEngineSelect(document.getElementById("weeklyEngineSlot"), {
   compact: true,
-  onChange: () => showToast("已切换周报 AI 教练引擎")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 
 const today = shanghaiToday();
@@ -750,11 +750,13 @@ async function loadAndRenderBilling(monthYm = "") {
       `<tr><td><b>${esc(x.ym)}</b></td><td class="tabular">${x.calls} 次${x.timeout_calls ? ` / 超时${x.timeout_calls}` : ""}</td><td class="tabular"><b>$${Number(x.total_usd || 0).toFixed(4)}</b> (≈ ¥${Number(x.total_cny || 0).toFixed(2)})</td></tr>`
     ).join("");
 
+    const DEPTH_TAG = { light: "⚡轻度", medium: "⚖️中度", deep: "🧠深度", fast: "⚡轻度" };
     const recentRows = (data.recent || []).map((r) => {
       const stTag = r.status === "ok" ? "✅" : r.status === "timeout" ? "⏱️超时计费" : r.status === "blocked" ? "⛔熔断" : "⚠️失败";
+      const dTag = DEPTH_TAG[r.tier] ? ` · ${DEPTH_TAG[r.tier]}` : "";
       return `<tr>
         <td class="tabular" style="white-space:nowrap">${esc(r.date.slice(5))} ${esc(r.time_cst.slice(0, 5))}</td>
-        <td><code>${esc(r.endpoint)}</code><div class="muted" style="font-size:.7rem">${esc(r.provider)}/${esc(String(r.model || "").slice(0, 22))}</div></td>
+        <td><code>${esc(r.endpoint)}</code><div class="muted" style="font-size:.7rem">${esc(r.provider)}/${esc(String(r.model || "").slice(0, 22))}${esc(dTag)}</div></td>
         <td style="white-space:nowrap">${stTag}</td>
         <td class="tabular" style="white-space:nowrap"><b>$${Number(r.cost_usd || 0).toFixed(4)}</b>${r.estimated ? `<div class="muted" style="font-size:.68rem">估算</div>` : ""}</td>
       </tr>`;

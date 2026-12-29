@@ -2,7 +2,7 @@
 import { SITE_VERSION, resolveRoot, esc, fmtClock, getApiBase } from "./config.js";
 import { isSignedIn, getUserEmail, getAccessToken, signInWithPassword, signOut, onAuthChange } from "./auth.js";
 import { flushOfflineRecs } from "./audio-guard.js";
-import { getPreferredProvider, mountEngineSelect, fetchAiBilling } from "./coach.js";
+import { getPreferredProvider, mountEngineSelect, formatAiSelection, fetchAiBilling } from "./coach.js";
 import { mountFocusPodBar, getActiveFocus, startFocusBlock, stopFocusBlock, toggleFocusZen, shrinkToFiveMin } from "./focus.js";
 import { trackStudyEvent, loadTodayPendingSummary } from "./v4.js";
 
@@ -230,7 +230,7 @@ export function openAuthModal(reason = "") {
         </div>
         <div style="border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <span style="font-size:.84rem;font-weight:700">⚙️ 默认 AI 教练引擎</span>
+            <span style="font-size:.84rem;font-weight:700">⚙️ 默认 AI 引擎与深度</span>
             <span id="alModalEngineSlot"></span>
           </div>
           <div class="grid-2">
@@ -255,7 +255,7 @@ export function openAuthModal(reason = "") {
     backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
 
     mountEngineSelect(backdrop.querySelector("#alModalEngineSlot"), {
-      onChange: (p) => showToast(`已切换全局默认 AI 引擎：${p}`)
+      onChange: (p, d) => showToast(`已全局切换：${formatAiSelection(p, d)}`)
     });
 
     // 实时加载今日费用与月度汇总摘要

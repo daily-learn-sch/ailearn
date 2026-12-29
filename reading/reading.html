@@ -237,14 +237,14 @@ import { sbGet, sbPost, sbUpsert } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { pushToEudic, EUDIC_CORE_BOOK_NAME } from "../shared/v4.js";
 import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
 
 mountShell({ active: "reading", subtitle: "阅读" });
 let lastAnalyzedSentence = "";
 mountEngineSelect(document.getElementById("readEngineSlot"), {
   compact: true,
-  onChange: () => {
-    showToast("已切换长难句拆解 AI 引擎");
+  onChange: (p, d) => {
+    showToast(`已切换：${formatAiSelection(p, d)}`);
     if (lastAnalyzedSentence && !document.getElementById("sentModal").classList.contains("hidden")) {
       analyzeSentenceWithAi(lastAnalyzedSentence);
     }
@@ -252,7 +252,7 @@ mountEngineSelect(document.getElementById("readEngineSlot"), {
 });
 mountEngineSelect(document.getElementById("readQuizEngineSlot"), {
   compact: true,
-  onChange: () => showToast("已切换阅读出题 AI 引擎")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 
 const TARGET_SEC = 10 * 60; // 正向激励目标环：10 分钟（不再硬锁）

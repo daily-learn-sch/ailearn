@@ -25,6 +25,11 @@ import { CURRENT_GOAL_FOCUS, getProviderConfig, callLlm, callDualLlm, probeAllPr
 import { getBillingSummary, saveBudgetConfig } from "./billing.js";
 const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
 
+function readDepth(body) {
+  const d = String(body?.depth || "").trim().toLowerCase();
+  return ["light", "medium", "deep"].includes(d) ? d : "";
+}
+
 function errResp(req, e) {
   if (e instanceof BudgetExceededError || e?.name === "BudgetExceededError" || e?.status === 429) {
     return jsonResp(req, { ok: false, error: e.message || "今日 AI 费用已达上限", budgetExceeded: true, details: e.details || null }, 429);
@@ -980,7 +985,7 @@ async function handleTts(req, env) {
 }
 
 // ---------- AI 教练核心功能（第一期 + 第二期） ----------
-async function runCoachDiagnosis(env, { preferredProvider = "" } = {}) {
+async function runCoachDiagnosis(env, { preferredProvider = "", depth = "" } = {}) {
   const profile = await collectLearnerProfile(env);
   const ev = profile.evidence;
 
@@ -1030,6 +1035,7 @@ ${MURPHY_TOP_9_RULES}
   const out = await callLlm(env, {
     endpoint: "coach-diagnose",
     tier: "max",
+    depth,
     preferredProvider,
     system: sys,
     user: prompt,
@@ -1085,6 +1091,7 @@ ${SIGNAL_GATE_RULE}
   const out = await callLlm(env, {
     endpoint: "coach-ask",
     tier: deep ? "deep" : "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: question,
@@ -1137,6 +1144,7 @@ async function handleExplainMistake(req, env) {
   const out = await callLlm(env, {
     endpoint: "explain-mistake",
     tier: "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: userMsg,
@@ -1196,6 +1204,7 @@ async function handleSpeakingPrompt(req, env) {
   const out = await callLlm(env, {
     endpoint: "speaking-prompt",
     tier: "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: userMsg,
@@ -1279,6 +1288,7 @@ ${transcript}`;
     const dual = await callDualLlm(env, {
       endpoint: "speaking-eval",
       tier: "deep",
+      depth: readDepth(body),
       preferredProvider,
       system: sys,
       user: userMsg,
@@ -1301,6 +1311,7 @@ ${transcript}`;
     out = await callLlm(env, {
       endpoint: "speaking-eval",
       tier: "deep",
+      depth: readDepth(body),
       preferredProvider,
       system: sys,
       user: userMsg,
@@ -1447,6 +1458,7 @@ ${MURPHY_TOP_9_RULES}
   const out = await callLlm(env, {
     endpoint: "diary-review",
     tier: "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: `日期：${shanghaiToday()}\n学员今日真实英语微日记：\n${rawText}`,
@@ -1575,6 +1587,7 @@ async function handleItalkiParseReview(req, env) {
   const out = await callLlm(env, {
     endpoint: "italki-parse",
     tier: "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: `${prepTopic ? `本课主题：${prepTopic}\n` : ""}${lessonUrl ? `课程素材链接：${lessonUrl}\n` : ""}课后原始记录：\n${rawSummary}`,
@@ -1649,6 +1662,7 @@ ${weekMarkdown ? `\n本周前端矩阵与逃避审计：\n${weekMarkdown}` : ""}
     const dual = await callDualLlm(env, {
       endpoint: "weekly-report",
       tier: "deep",
+      depth: readDepth(body),
       preferredProvider,
       system: sys,
       user: userMsg,
@@ -1671,6 +1685,7 @@ ${weekMarkdown ? `\n本周前端矩阵与逃避审计：\n${weekMarkdown}` : ""}
     out = await callLlm(env, {
       endpoint: "weekly-report",
       tier: "deep",
+      depth: readDepth(body),
       preferredProvider,
       system: sys,
       user: userMsg,
@@ -1742,6 +1757,7 @@ async function handleReadingStructure(req, env) {
     const out = await callLlm(env, {
       endpoint: "reading-skeleton",
       tier: "fast",
+      depth: readDepth(body),
       preferredProvider,
       system: sys,
       user: `${title ? `文章：${title}\n` : ""}长难句：\n${sentence}`,
@@ -1779,6 +1795,7 @@ async function handleReadingStructure(req, env) {
   const out = await callLlm(env, {
     endpoint: "reading-quiz",
     tier: "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: `文章标题：${title}\n正文：\n${articleText}`,
@@ -1830,6 +1847,7 @@ ${userText}`;
   const out = await callLlm(env, {
     endpoint: "writing-eval",
     tier: wordCount > 55 ? "deep" : "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: userMsg,
@@ -1899,6 +1917,7 @@ async function handleAnalyzeSentence(req, env) {
   const out = await callLlm(env, {
     endpoint: "analyze-sentence",
     tier: "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: `${title ? `文章标题：${title}\n` : ""}待拆解句子：\n${sentence}`,
@@ -2521,6 +2540,7 @@ async function handleDayPlan(req, env) {
   const out = await callLlm(env, {
     endpoint: "coach-diagnose",
     tier: "max",
+    depth,
     preferredProvider,
     system: sys,
     user: userMsg,
@@ -2573,6 +2593,7 @@ Requirements: 3-4 sections, 18-26 vocab entries (at least 6 multi-word phrases w
   const out = await callLlm(env, {
     endpoint: "extra-reading",
     tier: "deep",
+    depth: readDepth(body),
     preferredProvider,
     system: "You are an IELTS 7.0 & engineering English reading coach. Output ONLY strict valid JSON.",
     user: prompt,
@@ -2641,6 +2662,7 @@ Requirements: exactly 3 sentences, exactly 3 shadow_sentences, 6-10 vocab items.
   const out = await callLlm(env, {
     endpoint: "extra-drill",
     tier: "deep",
+    depth: readDepth(body),
     preferredProvider,
     system: "You are a precise IELTS listening coach. Output ONLY strict valid JSON.",
     user: prompt,
@@ -2716,6 +2738,7 @@ async function handleSpeakingFollowup(req, env) {
   const out = await callLlm(env, {
     endpoint: "speaking-followup",
     tier: "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: `上一轮题目：${prevPrompt}\n候选人刚说的回答：${prevAnswer}`,
@@ -2790,6 +2813,7 @@ ${MURPHY_TOP_9_RULES}
   const out = await callLlm(env, {
     endpoint: "grammar-gen",
     tier: "fast",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: `近期错点样本：${recentMistakes.slice(0, 6).join("; ") || "常规"}；靶向词：${targetVocab.join(", ") || "常规"}。\n指定主题：${focusMap[focus] || focusMap.auto}${unitHint}\n随机种子：${Date.now()}`,
@@ -2885,6 +2909,7 @@ async function handleIeltsListeningGen(req, env) {
   const out = await callLlm(env, {
     endpoint: "ielts-listening",
     tier: "deep",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: `请生成 1 套全新话题的 ${spec.name} 冲刺卷。\n命题细则：${spec.desc}\n随机种子：${Date.now()}`,
@@ -2947,6 +2972,7 @@ async function handleIeltsWritingEval(req, env) {
   const out = await callLlm(env, {
     endpoint: "ielts-writing",
     tier: "deep",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: `题型：IELTS Academic ${taskType.toUpperCase()}\n题目：${promptEn}\n实际字数：${wordCount} 词（用时 ${durationSec} 秒）\n\n考生作文：\n${essay}`,
@@ -3041,6 +3067,7 @@ async function handleIeltsReadingGen(req, env) {
   const out = await callLlm(env, {
     endpoint: "ielts-reading",
     tier: "deep",
+    depth: readDepth(body),
     preferredProvider,
     system: sys,
     user: `模式：${mode}；目标：帮准备冲刺 IELTS 7.0 的工程师掌握 TFNG 严密逻辑与同义替换定位。随机种子：${Date.now()}`,
@@ -3144,7 +3171,7 @@ export default {
       if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
       try {
         const body = await req.json().catch(() => ({}));
-        const res = await runCoachDiagnosis(env, { preferredProvider: String(body?.provider || "") });
+        const res = await runCoachDiagnosis(env, { preferredProvider: String(body?.provider || ""), depth: readDepth(body) });
         return jsonResp(req, res, 200);
       } catch (e) {
         return errResp(req, e);

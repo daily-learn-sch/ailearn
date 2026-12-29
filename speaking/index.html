@@ -306,20 +306,20 @@ import {
   isIOSDevice, canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
 } from "../shared/audio-guard.js";
-import { callCoachApi, formatModelBadge, playCoachTts, prefetchCoachTts, mountEngineSelect } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "speaking", subtitle: "微口语" });
 mountEngineSelect(document.getElementById("speakEngineSlot"), {
-  onChange: () => showToast("已切换口语批改 AI 引擎")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 mountEngineSelect(document.getElementById("speakEvalEngineSlot"), {
   compact: true,
-  onChange: () => showToast("已切换口语批改 AI 引擎")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 mountEngineSelect(document.getElementById("andreaEngineSlot"), {
   compact: true,
-  onChange: () => showToast("已切换外教复盘 AI 引擎")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 
 // 内置精选开场题库（v4.0 默认 Stage 1 亲和脚手架，消灭一上来 C1 面试题劝退！）

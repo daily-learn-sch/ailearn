@@ -177,13 +177,13 @@ import {
   canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
 } from "../shared/audio-guard.js";
-import { callCoachApi, formatModelBadge, playCoachTts, stopCoachTts, prefetchCoachTts, mountEngineSelect } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, stopCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "diary", subtitle: "微日记" });
 mountEngineSelect(document.getElementById("diaryEngineSlot"), {
   compact: true,
-  onChange: () => showToast("已切换微日记批改 AI 模型")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 
 const today = shanghaiToday();

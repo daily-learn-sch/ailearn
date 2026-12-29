@@ -329,14 +329,14 @@
 <script type="module">
 import { esc, fmtClock, shanghaiToday } from "../shared/config.js";
 import { recordDailyCheckin } from "../shared/srs.js";
-import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
 import { loadIeltsAttempts, saveIeltsAttempt } from "../shared/sync.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "today", subtitle: "雅思" });
 mountEngineSelect(document.getElementById("ieltsEngineSlot"), {
   compact: true,
-  onChange: () => showToast("已切换雅思冲刺 AI 引擎")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 
 // ---------- Tab 切换 ----------

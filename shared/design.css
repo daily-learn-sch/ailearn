@@ -962,6 +962,13 @@ textarea.input:focus, input.input:focus, select.input:focus {
   color: #0369a1;
   white-space: nowrap;
 }
+.ai-engine-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
 .ai-engine-select {
   border: 1px solid #bae6fd;
   background: #f0f9ff;
@@ -975,6 +982,12 @@ textarea.input:focus, input.input:focus, select.input:focus {
 }
 .ai-engine-select:hover { border-color: #38bdf8; background-color: #e0f2fe; }
 .ai-engine-select.compact { font-size: 0.73rem; padding: 3px 8px; }
+.ai-depth-select {
+  border-color: #ddd6fe;
+  background: #f5f3ff;
+  color: #5b21b6;
+}
+.ai-depth-select:hover { border-color: #a78bfa; background-color: #ede9fe; }
 .ai-q-chip {
   border: 1px solid var(--line);
   background: var(--surface-soft);

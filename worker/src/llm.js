@@ -157,29 +157,44 @@ async function callOpenAI({ apiKey, model, messages, jsonMode, maxTokens, temper
   };
 }
 
-async function callOpenRouter({ apiKey, model, messages, jsonMode, maxTokens, temperature, siteUrl, timeoutMs = 45000 }) {
-  const payload = {
-    model,
-    messages,
-    max_tokens: Math.max(maxTokens, 2000)
+async function callOpenRouter({ apiKey, model, messages, jsonMode, maxTokens, temperature, effort = "", siteUrl, timeoutMs = 45000 }) {
+  const buildPayload = (includeReasoning) => {
+    const p = {
+      model,
+      messages,
+      max_tokens: Math.max(maxTokens, 2000)
+    };
+    if (!/fable|o1|o3|gpt-6/i.test(model)) p.temperature = temperature;
+    if (jsonMode && !/anthropic\//i.test(model)) p.response_format = { type: "json_object" };
+    if (includeReasoning && effort && /fable|claude|gpt-6|gpt-5|o1|o3|neon|deepseek-r1|2\.5/i.test(model)) {
+      p.reasoning = { effort };
+    }
+    return p;
   };
-  if (!/fable|o1|o3|gpt-6/i.test(model)) payload.temperature = temperature;
-  if (jsonMode && !/anthropic\//i.test(model)) payload.response_format = { type: "json_object" };
+  const headers = {
+    Authorization: `Bearer ${apiKey}`,
+    "Content-Type": "application/json",
+    "HTTP-Referer": siteUrl || "https://learn.xiaohaixiong.com",
+    "X-Title": "XHX Learn Coach"
+  };
 
-  const resp = await fetchWithTimeout(
+  let resp = await fetchWithTimeout(
     "https://openrouter.ai/api/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": siteUrl || "https://learn.xiaohaixiong.com",
-        "X-Title": "XHX Learn Coach"
-      },
-      body: JSON.stringify(payload)
-    },
+    { method: "POST", headers, body: JSON.stringify(buildPayload(true)) },
     timeoutMs
   );
+  if (resp.status === 400 && effort) {
+    const errText = await resp.text().catch(() => "");
+    if (/reasoning|effort/i.test(errText)) {
+      resp = await fetchWithTimeout(
+        "https://openrouter.ai/api/v1/chat/completions",
+        { method: "POST", headers, body: JSON.stringify(buildPayload(false)) },
+        timeoutMs
+      );
+    } else {
+      throw new Error(`HTTP 400: ${errText.slice(0, 220)}`);
+    }
+  }
   if (!resp.ok) {
     const errText = await resp.text().catch(() => "");
     throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 220)}`);
@@ -376,6 +391,7 @@ async function tryProvider(env, provider, opts) {
           jsonMode: opts.jsonMode,
           maxTokens: opts.maxTokens,
           temperature: opts.temperature,
+          effort: opts.openaiEffort || "",
           siteUrl: env.SITE_URL,
           timeoutMs: opts.timeoutMs
         });
@@ -442,7 +458,9 @@ async function tryProvider(env, provider, opts) {
 
       const modelLabel =
         provider === "gemini" && /neon/i.test(model)
-          ? `${model} (${opts.thinkingLevel || cfg.thinkingLevel || "MEDIUM"})`
+          ? `${model} (${opts.depthLabel || opts.thinkingLevel || cfg.thinkingLevel || "MEDIUM"})`
+          : opts.depthLabel
+          ? `${model} (${opts.depthLabel})`
           : model;
 
       return {
@@ -501,11 +519,61 @@ async function tryProvider(env, provider, opts) {
   throw lastErr || new Error(`${provider} failed`);
 }
 
+function resolveDepthProfile(depth, tier, env) {
+  const d = ["light", "medium", "deep"].includes(String(depth || "").toLowerCase())
+    ? String(depth).toLowerCase()
+    : (tier === "fast" ? "light" : tier === "max" ? "deep" : "medium");
+  if (d === "light") {
+    return {
+      depth: "light",
+      depthLabel: "轻度",
+      thinkingLevel: String(env.GEMINI_FAST_THINKING_LEVEL || "LOW").toUpperCase(),
+      openaiEffort: "low",
+      timeoutMs: 32000,
+      maxTokMult: 1,
+      depthHint: "\n[Depth: LIGHT — respond concisely, directly, and fast while strictly obeying the required format/JSON schema.]"
+    };
+  }
+  if (d === "deep") {
+    return {
+      depth: "deep",
+      depthLabel: "深度",
+      thinkingLevel: "HIGH",
+      openaiEffort: "high",
+      timeoutMs: 75000,
+      maxTokMult: 1.4,
+      depthHint: "\n[Depth: DEEP — perform thorough root-cause analysis, stricter IELTS/interview grading, and give concrete actionable examples while strictly obeying the required format/JSON schema.]"
+    };
+  }
+  return {
+    depth: "medium",
+    depthLabel: "中度",
+    thinkingLevel: "MEDIUM",
+    openaiEffort: "medium",
+    timeoutMs: 50000,
+    maxTokMult: 1.15,
+    depthHint: ""
+  };
+}
+
+function applyDepthHint(messages, depthHint) {
+  if (!depthHint || !Array.isArray(messages) || !messages.length) return messages;
+  const copy = messages.map((m) => ({ ...m }));
+  const sysIdx = copy.findIndex((m) => m.role === "system");
+  if (sysIdx >= 0) {
+    copy[sysIdx].content = `${copy[sysIdx].content || ""}${depthHint}`;
+  } else {
+    copy.unshift({ role: "system", content: depthHint.trim() });
+  }
+  return copy;
+}
+
 // 全局智能路由：
+// - 支持用户显式选择思考深度 depth = "light"（轻度/极速省钱）| "medium"（中度/均衡）| "deep"（深度/高阶推理）
 // - 若用户显式选了免费 Workers AI，绝不偷偷越权回落去烧付费模型！
-// - 按 tier 精准控制超时与思考档位（fast=28s/LOW, deep=48s/MEDIUM, max=65s/HIGH），彻底杜绝 95s 死等与多次重试烧钱！
 export async function callLlm(env, {
   tier = "fast",
+  depth = "",
   endpoint = "unknown",
   preferredProvider = "",
   system = "",
@@ -529,10 +597,8 @@ export async function callLlm(env, {
 
   let order;
   if (explicit === "workersAi") {
-    // 用户明确选免费模型 -> 绝不暗中切去烧付费 Key！
     order = ["workersAi"];
   } else if (explicit) {
-    // 用户明确选了某个付费模型 -> 优先用它，失败时仅兜底免费 Workers AI（绝不连环烧完另外两家付费 Key！）
     order = [explicit, "workersAi"];
   } else {
     order = baseOrder.includes(defaultProvider)
@@ -540,15 +606,10 @@ export async function callLlm(env, {
       : baseOrder;
   }
 
-  const thinkingLevel =
-    tier === "fast"
-      ? String(env.GEMINI_FAST_THINKING_LEVEL || "LOW").toUpperCase()
-      : tier === "max"
-      ? String(env.GEMINI_THINKING_LEVEL || "HIGH").toUpperCase()
-      : "MEDIUM";
-
-  const resolvedTimeout =
-    timeoutMs || (tier === "fast" ? 30000 : tier === "max" ? 60000 : 48000);
+  const prof = resolveDepthProfile(depth, tier, env);
+  const tunedMessages = applyDepthHint(finalMessages, prof.depthHint);
+  const resolvedTimeout = timeoutMs || prof.timeoutMs;
+  const scaledMaxTokens = Math.min(4800, Math.round(maxTokens * prof.maxTokMult));
 
   const [budgets, spent] = await Promise.all([loadBudgetConfig(env), loadTodaySpent(env)]);
   const errors = [];
@@ -560,13 +621,14 @@ export async function callLlm(env, {
     try {
       return await tryProvider(env, provider, {
         endpoint,
-        tier,
-        messages: finalMessages,
+        tier: prof.depth,
+        depthLabel: prof.depthLabel,
+        messages: tunedMessages,
         jsonMode,
-        maxTokens,
+        maxTokens: scaledMaxTokens,
         temperature,
-        thinkingLevel,
-        openaiEffort: tier === "fast" ? "low" : "medium",
+        thinkingLevel: prof.thinkingLevel,
+        openaiEffort: prof.openaiEffort,
         timeoutMs: resolvedTimeout,
         _budgets: budgets,
         _spent: spent
@@ -574,7 +636,6 @@ export async function callLlm(env, {
     } catch (e) {
       if (e instanceof BudgetExceededError) {
         budgetErr = e;
-        // 若用户显式选了该付费模型且已触顶，立刻把清晰的限额提醒返回给用户（不偷偷换模型）
         if (explicit && provider === explicit) throw e;
         errors.push(e.message);
         continue;
@@ -604,20 +665,21 @@ export async function callDualLlm(env, opts = {}) {
         ...(opts.system ? [{ role: "system", content: opts.system }] : []),
         { role: "user", content: opts.user || "" }
       ];
-  const tier = opts.tier || "deep";
-  const thinkingLevel = tier === "fast" ? "LOW" : "MEDIUM";
+  const prof = resolveDepthProfile(opts.depth, opts.tier || "deep", env);
+  const tunedMessages = applyDepthHint(finalMessages, prof.depthHint);
   const [budgets, spent] = await Promise.all([loadBudgetConfig(env), loadTodaySpent(env)]);
 
   const runOpts = {
     endpoint: opts.endpoint || "dual",
-    tier,
-    messages: finalMessages,
+    tier: prof.depth,
+    depthLabel: prof.depthLabel,
+    messages: tunedMessages,
     jsonMode: !!opts.jsonMode,
-    maxTokens: opts.maxTokens || 1600,
+    maxTokens: Math.min(4800, Math.round((opts.maxTokens || 1600) * prof.maxTokMult)),
     temperature: opts.temperature ?? 0.45,
-    thinkingLevel,
-    openaiEffort: tier === "fast" ? "low" : "medium",
-    timeoutMs: opts.timeoutMs || 48000,
+    thinkingLevel: prof.thinkingLevel,
+    openaiEffort: prof.openaiEffort,
+    timeoutMs: opts.timeoutMs || prof.timeoutMs,
     _budgets: budgets,
     _spent: spent
   };

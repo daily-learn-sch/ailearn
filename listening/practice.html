@@ -252,7 +252,7 @@ import {
   inspectRecBlob, retryMsgText, enqueueOfflineRec, transcribeViaWorker
 } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect, playCoachTts } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection, playCoachTts } from "../shared/coach.js";
 import { loadDrillsCatalog, loadDrillDetail } from "../shared/drills.js";
 import { populateMicSelect, openGuardedMicStream, startMicLevelMonitor } from "../shared/mic.js";
 import { fetchCloudStudyState, pushCloudStudyState, mergeExtraDrills } from "../shared/sync.js";
@@ -260,7 +260,7 @@ import { fetchCloudStudyState, pushCloudStudyState, mergeExtraDrills } from "../
 mountShell({ active: "listening", subtitle: "精听" });
 mountEngineSelect(document.getElementById("practiceEngineSlot"), {
   compact: true,
-  onChange: () => showToast("已切换精听 AI 模型")
+  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
 });
 
 const params = new URLSearchParams(location.search);
