@@ -357,7 +357,7 @@ async function runAiDebtQuiz(u) {
       debt_title: u.title,
       debt_mistakes: u.mistakes,
       count: 6
-    }, { timeoutMs: 50000 });
+    }, { timeoutMs: 68000 });
     if (Array.isArray(res.items) && res.items.length) {
       meta.innerHTML = `🧹 <b>Unit ${u.unit} 旧债销账快测（≥85% 自动销账）</b> · ${esc(res.focusNoteCn || "")} <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>`;
       renderQuiz(`murphy_debt_${u.unit}`, `旧债销账 Unit ${u.unit}`, res.items, { debtUnit: u });
@@ -404,7 +404,7 @@ async function runAiGrammar(focus, unit = null, unitTitle = "") {
   btn.disabled = true;
   btn.textContent = "出题中…";
   try {
-    const res = await callCoachApi("/api/coach/grammar-gen", { focus, unit, unit_title: unitTitle }, { timeoutMs: 45000 });
+    const res = await callCoachApi("/api/coach/grammar-gen", { focus, unit, unit_title: unitTitle }, { timeoutMs: 68000 });
     if (Array.isArray(res.items) && res.items.length) {
       meta.classList.remove("hidden");
       meta.innerHTML = `✨ <b>${esc(res.trackName || "AI 靶向特训")}</b> · ${esc(res.focusNoteCn || "")} <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>`;

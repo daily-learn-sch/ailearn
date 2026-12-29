@@ -21,8 +21,16 @@
 //  - 10 23 * * * (北京 07:10)  -> 动态自适应晨间出题（听读同主题联动 + 14 天双去重 + R2 TTS + 单 Commit）
 //  - 30 12 * * 0 (北京周日20:30)-> 每周自动生成一次 AI 教练周报并写入 coach_reports
 
-import { CURRENT_GOAL_FOCUS, getProviderConfig, callLlm, callDualLlm, probeAllProviders } from "./llm.js";
+import { CURRENT_GOAL_FOCUS, getProviderConfig, callLlm, callDualLlm, probeAllProviders, BudgetExceededError } from "./llm.js";
+import { getBillingSummary, saveBudgetConfig } from "./billing.js";
 const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
+
+function errResp(req, e) {
+  if (e instanceof BudgetExceededError || e?.name === "BudgetExceededError" || e?.status === 429) {
+    return jsonResp(req, { ok: false, error: e.message || "今日 AI 费用已达上限", budgetExceeded: true, details: e.details || null }, 429);
+  }
+  return jsonResp(req, { ok: false, error: e?.message || String(e) }, 500);
+}
 
 const ALLOWED_ORIGINS = new Set([
   "https://learn.xiaohaixiong.com",
@@ -562,7 +570,7 @@ async function collectLearnerProfile(env) {
     sbAdminGet(env, "diary_entries", "select=entry_date,extracted_words,error_density,golden_sentence,shadow_score&order=created_at.desc&limit=15"),
     sbAdminGet(env, "daily_habit_logs", `log_date=gte.${d14}&order=log_date.desc&limit=20`),
     sbAdminGet(env, "curriculum_progress", "select=item_key,kind,status,accuracy&limit=150"),
-    sbAdminGet(env, "study_events", `event_date=gte.${d14}&order=created_at.desc&limit=300`),
+    sbAdminGet(env, "study_events", `event_date=gte.${d14}&page=not.in.(ai_billing,ai_budget_cfg)&order=created_at.desc&limit=300`),
     sbAdminGet(env, "italki_lessons", "select=id,lesson_date,lesson_time,teacher,status,prep_topic,prep_a2_num,teacher_summary&order=lesson_date.desc&limit=12")
   ]);
 
@@ -1020,7 +1028,8 @@ ${MURPHY_TOP_9_RULES}
 }`;
 
   const out = await callLlm(env, {
-    tier: "deep",
+    endpoint: "coach-diagnose",
+    tier: "max",
     preferredProvider,
     system: sys,
     user: prompt,
@@ -1074,6 +1083,7 @@ ${SIGNAL_GATE_RULE}
 4. 只返回严格 JSON：{"answer_cn":"...","next_action":{"label":"站内下一步按钮文案(8-14字)","path":"listening/index.html 或 diary/index.html 或 speaking/index.html 或 reading/reading.html 或 review/index.html 或 grammar/index.html"}}`;
 
   const out = await callLlm(env, {
+    endpoint: "coach-ask",
     tier: deep ? "deep" : "fast",
     preferredProvider,
     system: sys,
@@ -1125,6 +1135,7 @@ async function handleExplainMistake(req, env) {
 
   const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
+    endpoint: "explain-mistake",
     tier: "fast",
     preferredProvider,
     system: sys,
@@ -1183,6 +1194,7 @@ async function handleSpeakingPrompt(req, env) {
 
   const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
+    endpoint: "speaking-prompt",
     tier: "fast",
     preferredProvider,
     system: sys,
@@ -1265,6 +1277,7 @@ ${transcript}`;
   let secondOpinion = null;
   if (dualModel) {
     const dual = await callDualLlm(env, {
+      endpoint: "speaking-eval",
       tier: "deep",
       preferredProvider,
       system: sys,
@@ -1286,6 +1299,7 @@ ${transcript}`;
     }
   } else {
     out = await callLlm(env, {
+      endpoint: "speaking-eval",
       tier: "deep",
       preferredProvider,
       system: sys,
@@ -1431,6 +1445,7 @@ ${MURPHY_TOP_9_RULES}
 }`;
 
   const out = await callLlm(env, {
+    endpoint: "diary-review",
     tier: "fast",
     preferredProvider,
     system: sys,
@@ -1558,6 +1573,7 @@ async function handleItalkiParseReview(req, env) {
   "next_class_prep_cn": "下节 Andrea 课最建议提前准备的 1 件事"
 }`;
   const out = await callLlm(env, {
+    endpoint: "italki-parse",
     tier: "fast",
     preferredProvider,
     system: sys,
@@ -1631,6 +1647,7 @@ ${weekMarkdown ? `\n本周前端矩阵与逃避审计：\n${weekMarkdown}` : ""}
   let secondOpinion = null;
   if (dualModel) {
     const dual = await callDualLlm(env, {
+      endpoint: "weekly-report",
       tier: "deep",
       preferredProvider,
       system: sys,
@@ -1652,6 +1669,7 @@ ${weekMarkdown ? `\n本周前端矩阵与逃避审计：\n${weekMarkdown}` : ""}
     }
   } else {
     out = await callLlm(env, {
+      endpoint: "weekly-report",
       tier: "deep",
       preferredProvider,
       system: sys,
@@ -1722,6 +1740,7 @@ async function handleReadingStructure(req, env) {
   "reusable_pattern": {"template": "可复用句型骨架", "example_en": "1句日常/工程实用例句"}
 }`;
     const out = await callLlm(env, {
+      endpoint: "reading-skeleton",
       tier: "fast",
       preferredProvider,
       system: sys,
@@ -1758,6 +1777,7 @@ async function handleReadingStructure(req, env) {
 注意：当 type 为 tfng 时，options 固定为 ["TRUE（与原文一致）", "FALSE（与原文直接矛盾）", "NOT GIVEN（原文未提及）"]，answer 为 0/1/2。`;
 
   const out = await callLlm(env, {
+    endpoint: "reading-quiz",
     tier: "fast",
     preferredProvider,
     system: sys,
@@ -1808,6 +1828,7 @@ ${userText}`;
 
   const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
+    endpoint: "writing-eval",
     tier: wordCount > 55 ? "deep" : "fast",
     preferredProvider,
     system: sys,
@@ -1876,6 +1897,7 @@ async function handleAnalyzeSentence(req, env) {
 
   const preferredProvider = String(body?.provider || "").trim();
   const out = await callLlm(env, {
+    endpoint: "analyze-sentence",
     tier: "fast",
     preferredProvider,
     system: sys,
@@ -2138,6 +2160,7 @@ Return STRICT valid JSON only (no markdown fence):
 Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences, 6-9 items in vocab.`;
 
     const drillOut = await callLlm(env, {
+      endpoint: "morning-drill",
       tier: "fast",
       preferredProvider,
       system: "You are a precise IELTS 7.0 listening coach. Output ONLY strict valid JSON matching the requested schema.",
@@ -2289,6 +2312,7 @@ Return STRICT valid JSON only (no markdown fence):
 Requirements: 3-4 sections, 20-28 vocab entries (at least 7 multi-word phrases with pos="词组" appearing verbatim in sections), and exactly 4 quiz questions (answer is 0-3).`;
 
       const readOut = await callLlm(env, {
+        endpoint: "morning-reading",
         tier: "fast",
         preferredProvider,
         system: "You are a precise IELTS & engineering English reading coach. Output ONLY strict valid JSON.",
@@ -2495,7 +2519,8 @@ async function handleDayPlan(req, env) {
 请输出严格 JSON 课表（所有块的 minutes 之和接近 ${minutes} 分钟）。`;
 
   const out = await callLlm(env, {
-    tier: "deep",
+    endpoint: "coach-diagnose",
+    tier: "max",
     preferredProvider,
     system: sys,
     user: userMsg,
@@ -2546,6 +2571,7 @@ Return STRICT valid JSON only:
 Requirements: 3-4 sections, 18-26 vocab entries (at least 6 multi-word phrases with pos="词组"), exactly 4 quiz questions.`;
 
   const out = await callLlm(env, {
+    endpoint: "extra-reading",
     tier: "deep",
     preferredProvider,
     system: "You are an IELTS 7.0 & engineering English reading coach. Output ONLY strict valid JSON.",
@@ -2613,6 +2639,7 @@ Return STRICT valid JSON only:
 Requirements: exactly 3 sentences, exactly 3 shadow_sentences, 6-10 vocab items.`;
 
   const out = await callLlm(env, {
+    endpoint: "extra-drill",
     tier: "deep",
     preferredProvider,
     system: "You are a precise IELTS listening coach. Output ONLY strict valid JSON.",
@@ -2687,6 +2714,7 @@ async function handleSpeakingFollowup(req, env) {
 }`;
 
   const out = await callLlm(env, {
+    endpoint: "speaking-followup",
     tier: "fast",
     preferredProvider,
     system: sys,
@@ -2706,15 +2734,25 @@ async function handleSpeakingFollowup(req, env) {
   });
 }
 
-// ---------- v3.7 AI 无限靶向语法出题（按真实听写/口语薄弱项出 8 题） ----------
+// ---------- v3.7 AI 无限靶向语法出题（轻量 2 表快取 + 防超时优化） ----------
 async function handleGrammarGen(req, env) {
   const user = await verifySupabaseJwt(req, env);
   if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
   const body = await req.json().catch(() => ({}));
   const focus = String(body?.focus || "auto").slice(0, 40);
   const preferredProvider = String(body?.provider || "").trim();
-  const profile = await collectLearnerProfile(env);
-  const ev = profile.evidence;
+
+  // 性能优化：仅查 2 张轻量表，不再拉 16 张全量档案表
+  const [sdRows, srsRows] = await Promise.all([
+    sbAdminGet(env, "sentence_dictations", "select=mistakes&order=drill_date.desc&limit=20").catch(() => []),
+    sbAdminGet(env, "vocab_srs", "select=term&order=lapses.desc&limit=12").catch(() => [])
+  ]);
+  const targetVocab = (Array.isArray(srsRows) ? srsRows : []).map((r) => r.term).filter(Boolean).slice(0, 8);
+  const recentMistakes = (Array.isArray(sdRows) ? sdRows : [])
+    .flatMap((r) => (Array.isArray(r.mistakes) ? r.mistakes : []))
+    .slice(0, 10)
+    .map((m) => `${m.expected || ""}(错:${m.actual || ""})`)
+    .filter(Boolean);
 
   const focusMap = {
     auto: "重点靶向小海兄 Murphy 蓝皮书 Units 1–43 的真实 9 大错点（三单漏-s、have+过去分词、have done vs have been doing、不规则过去式、状态动词、since/for、虚拟语气）",
@@ -2734,7 +2772,7 @@ async function handleGrammarGen(req, env) {
   const sys = `你是 IELTS 7.0 与海外软件工程英语语法教练。
 学员 Murphy 蓝皮书真实错点基线：
 ${MURPHY_TOP_9_RULES}
-请每次生成 ${qCount} 道高质量、不落俗套、场景真实的四选一语法题（附精准中文解析，避免机械枯燥教科书例句）。
+请每次生成 ${qCount} 道高质量、场景真实的四选一语法题（附简明精准中文解析，每条 explain 控制在 25–45 字，确保极速返回）。
 只输出严格合法 JSON：
 {
   "trackName": "AI 靶向语法特训（简短标题）",
@@ -2744,19 +2782,20 @@ ${MURPHY_TOP_9_RULES}
       "prompt": "中文情境或英文填空题干（清晰明确）",
       "choices": ["选项A", "选项B", "选项C", "选项D"],
       "answer": 1,
-      "explain": "一针见血讲透为什么选它，以及中国程序员为什么容易选错另一项"
+      "explain": "一针见血讲透为什么选它"
     }
   ]
 }`;
 
   const out = await callLlm(env, {
+    endpoint: "grammar-gen",
     tier: "fast",
     preferredProvider,
     system: sys,
-    user: `学习者真实薄弱分布：${JSON.stringify(ev.category_counts)}；近7天-ed错次：${ev.ed_errors_7d}；靶向词：${profile.targetVocab.slice(0, 8).join(", ") || "常规"}。\n指定主题：${focusMap[focus] || focusMap.auto}${unitHint}\n随机种子：${Date.now()}`,
+    user: `近期错点样本：${recentMistakes.slice(0, 6).join("; ") || "常规"}；靶向词：${targetVocab.join(", ") || "常规"}。\n指定主题：${focusMap[focus] || focusMap.auto}${unitHint}\n随机种子：${Date.now()}`,
     jsonMode: true,
-    maxTokens: 2400,
-    temperature: 0.72
+    maxTokens: 2100,
+    temperature: 0.65
   });
 
   const data = out.json || {};
@@ -2844,6 +2883,7 @@ async function handleIeltsListeningGen(req, env) {
 }`;
 
   const out = await callLlm(env, {
+    endpoint: "ielts-listening",
     tier: "deep",
     preferredProvider,
     system: sys,
@@ -2905,6 +2945,7 @@ async function handleIeltsWritingEval(req, env) {
 }`;
 
   const out = await callLlm(env, {
+    endpoint: "ielts-writing",
     tier: "deep",
     preferredProvider,
     system: sys,
@@ -2998,6 +3039,7 @@ async function handleIeltsReadingGen(req, env) {
 }`;
 
   const out = await callLlm(env, {
+    endpoint: "ielts-reading",
     tier: "deep",
     preferredProvider,
     system: sys,
@@ -3105,71 +3147,93 @@ export default {
         const res = await runCoachDiagnosis(env, { preferredProvider: String(body?.provider || "") });
         return jsonResp(req, res, 200);
       } catch (e) {
-        return jsonResp(req, { ok: false, error: e.message || String(e) }, 500);
+        return errResp(req, e);
       }
     }
     if (url.pathname === "/api/coach/ask" && req.method === "POST") {
-      try { return await handleCoachAsk(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleCoachAsk(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/day-plan" && req.method === "POST") {
-      try { return await handleDayPlan(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleDayPlan(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/extra-reading" && req.method === "POST") {
-      try { return await handleExtraReading(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleExtraReading(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/extra-drill" && req.method === "POST") {
-      try { return await handleExtraDrill(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleExtraDrill(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/speaking-followup" && req.method === "POST") {
-      try { return await handleSpeakingFollowup(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleSpeakingFollowup(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/explain-mistake" && req.method === "POST") {
-      try { return await handleExplainMistake(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleExplainMistake(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/speaking-prompt" && req.method === "POST") {
-      try { return await handleSpeakingPrompt(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleSpeakingPrompt(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/speaking-eval" && req.method === "POST") {
-      try { return await handleSpeakingEval(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleSpeakingEval(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/writing-eval" && req.method === "POST") {
-      try { return await handleWritingEval(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleWritingEval(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/analyze-sentence" && req.method === "POST") {
-      try { return await handleAnalyzeSentence(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleAnalyzeSentence(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/reading-structure" && req.method === "POST") {
-      try { return await handleReadingStructure(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleReadingStructure(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/diary/review" && req.method === "POST") {
-      try { return await handleDiaryReview(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleDiaryReview(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/diary/shadow" && req.method === "POST") {
-      try { return await handleDiaryShadow(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleDiaryShadow(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/italki/parse-review" && req.method === "POST") {
-      try { return await handleItalkiParseReview(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleItalkiParseReview(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/weekly-report" && req.method === "POST") {
-      try { return await handleWeeklyReport(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleWeeklyReport(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/eudic/push" && req.method === "POST") {
-      try { return await handleEudicPush(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleEudicPush(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/eudic/core-words" && req.method === "GET") {
-      try { return await handleEudicCoreWords(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleEudicCoreWords(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/grammar-gen" && req.method === "POST") {
-      try { return await handleGrammarGen(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleGrammarGen(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/ielts/listening-gen" && req.method === "POST") {
-      try { return await handleIeltsListeningGen(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleIeltsListeningGen(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/ielts/writing-eval" && req.method === "POST") {
-      try { return await handleIeltsWritingEval(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleIeltsWritingEval(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/ielts/reading-gen" && req.method === "POST") {
-      try { return await handleIeltsReadingGen(req, env); } catch (e) { return jsonResp(req, { ok: false, error: e.message || String(e) }, 500); }
+      try { return await handleIeltsReadingGen(req, env); } catch (e) { return errResp(req, e); }
+    }
+    if (url.pathname === "/api/ai/usage" && req.method === "GET") {
+      const user = await verifySupabaseJwt(req, env);
+      if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+      try {
+        const ym = url.searchParams.get("month") || "";
+        const summary = await getBillingSummary(env, ym);
+        return jsonResp(req, summary, 200);
+      } catch (e) {
+        return errResp(req, e);
+      }
+    }
+    if (url.pathname === "/api/ai/budget" && req.method === "POST") {
+      const user = await verifySupabaseJwt(req, env);
+      if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+      try {
+        const body = await req.json().catch(() => ({}));
+        const budgets = await saveBudgetConfig(env, body || {});
+        return jsonResp(req, { ok: true, budgets }, 200);
+      } catch (e) {
+        return errResp(req, e);
+      }
     }
     if (url.pathname === "/api/coach/test-providers" && req.method === "POST") {
       const user = await verifySupabaseJwt(req, env);

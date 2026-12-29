@@ -91,6 +91,49 @@
     </div>
   </section>
 
+  <!-- 💰 AI 费用账本 · 每日各模型/总上限硬熔断 · 月度汇总（含超时计费！） -->
+  <section class="card" id="ai-billing">
+    <div class="card-head">
+      <div>
+        <span class="badge ok">💰 精确计费（含超时）· 每日硬熔断</span>
+        <h2 style="margin-top:5px">AI 使用费用实时看板 &amp; 月度汇总</h2>
+      </div>
+      <div class="btn-row" style="gap:6px">
+        <select class="input" id="aiMonthSelect" style="width:auto;padding:5px 9px;font-size:.82rem"></select>
+        <button type="button" class="btn sm secondary" id="btnRefreshBilling">🔄 刷新</button>
+      </div>
+    </div>
+
+    <div id="aiBillingTodayBox" class="muted" style="font-size:.86rem">加载今日实时 AI 费用与额度…</div>
+
+    <details style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line)">
+      <summary style="cursor:pointer;font-weight:700;font-size:.86rem;color:var(--ink)">🛡️ 设置每日硬上限（触顶自动熔断，保护钱包）▾</summary>
+      <form id="aiBudgetForm" style="display:grid;gap:8px;margin-top:10px">
+        <div class="grid-2">
+          <label style="font-size:.8rem;color:var(--ink-2)">每日总上限 (USD $)
+            <input class="input" id="bdTotal" type="number" step="0.05" min="0" max="50" style="margin-top:3px">
+          </label>
+          <label style="font-size:.8rem;color:var(--ink-2)">Gemini 日上限 (USD $)
+            <input class="input" id="bdGemini" type="number" step="0.05" min="0" max="50" style="margin-top:3px">
+          </label>
+        </div>
+        <div class="grid-2">
+          <label style="font-size:.8rem;color:var(--ink-2)">OpenAI 日上限 (USD $)
+            <input class="input" id="bdOpenai" type="number" step="0.05" min="0" max="50" style="margin-top:3px">
+          </label>
+          <label style="font-size:.8rem;color:var(--ink-2)">OpenRouter 日上限 (USD $)
+            <input class="input" id="bdOpenrouter" type="number" step="0.05" min="0" max="50" style="margin-top:3px">
+          </label>
+        </div>
+        <div class="muted" style="font-size:.76rem">提示：⚡ Workers AI 始终免费无金额上限；某付费模型触顶或总费用触顶时会立即拦截并提示切免费 Workers AI。</div>
+        <button type="submit" class="btn sm" id="btnSaveBudget">💾 保存每日硬上限</button>
+      </form>
+    </details>
+
+    <div id="aiBillingMonthBox" style="margin-top:12px" class="muted">加载月度汇总中…</div>
+    <div id="aiBillingHistoryBox" style="margin-top:10px"></div>
+  </section>
+
   <!-- v4.0 三大不可自欺外部硬标尺（治心里发虚） -->
   <section class="card" id="benchmarks">
     <div class="card-head">
@@ -192,7 +235,7 @@ import {
 } from "../shared/v4.js";
 import { sbGet } from "../shared/supabase.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect, speakNatural } from "../shared/coach.js";
+import { callCoachApi, formatModelBadge, mountEngineSelect, speakNatural, fetchAiBilling, updateAiBudget } from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "stats", subtitle: "战报" });
@@ -276,6 +319,8 @@ function renderCalendar(dayMap) {
 }
 
 async function init() {
+  // 立即并行加载 AI 费用实时看板与月度汇总，绝不等 16 张统计表！
+  loadAndRenderBilling();
   await hydrateFocusFromCloud(today);
   const [
     drillsRes, sdRes, shRes, readRes, epDoneRes, checkinsRes, deckRes,
@@ -611,6 +656,147 @@ async function init() {
         .join("")}</table>`
     : `<div class="muted">暂无精听完成记录。</div>`;
 }
+
+const PROVIDER_META = [
+  { id: "gemini", name: "✨ Gemini Neon", capKey: "gemini_daily_usd" },
+  { id: "openai", name: "🧠 OpenAI Astra", capKey: "openai_daily_usd" },
+  { id: "openrouter", name: "🎭 OpenRouter Fable", capKey: "openrouter_daily_usd" },
+  { id: "workersAi", name: "⚡ Workers AI (免费)", capKey: null }
+];
+
+async function loadAndRenderBilling(monthYm = "") {
+  const tBox = document.getElementById("aiBillingTodayBox");
+  const mBox = document.getElementById("aiBillingMonthBox");
+  const hBox = document.getElementById("aiBillingHistoryBox");
+  try {
+    const data = await fetchAiBilling(monthYm);
+    if (!data) {
+      tBox.textContent = "登录后可查看你的 AI 费用实时账本、日限额与月度汇总。";
+      mBox.textContent = "";
+      return;
+    }
+    const t = data.today || {};
+    const m = data.month || {};
+    const b = data.budgets || {};
+    const fx = Number(b.fx_usd_cny || 7.25);
+
+    // 填充月度下拉框
+    const sel = document.getElementById("aiMonthSelect");
+    const hist = Array.isArray(data.monthly_history) ? data.monthly_history : [];
+    if (sel) {
+      sel.innerHTML = hist.map((x) => `<option value="${esc(x.ym)}">${esc(x.ym)} ($${Number(x.total_usd || 0).toFixed(3)})</option>`).join("");
+      if (m.ym) sel.value = m.ym;
+    }
+    // 填充限额表单
+    document.getElementById("bdTotal").value = Number(b.total_daily_usd ?? 0.8);
+    document.getElementById("bdGemini").value = Number(b.gemini_daily_usd ?? 0.4);
+    document.getElementById("bdOpenai").value = Number(b.openai_daily_usd ?? 0.3);
+    document.getElementById("bdOpenrouter").value = Number(b.openrouter_daily_usd ?? 0.3);
+
+    const totalCap = Number(b.total_daily_usd || 0.8);
+    const totalPct = totalCap > 0 ? Math.min(100, Math.round(((t.total_usd || 0) / totalCap) * 100)) : 0;
+
+    tBox.innerHTML = `
+      <div style="padding:12px 14px;border-radius:13px;background:${totalPct >= 90 ? "#fef2f2" : "#f0fdf4"};border:1.5px solid ${totalPct >= 90 ? "#fecaca" : "#bbf7d0"};margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:.76rem;color:var(--muted)">今日 (${esc(t.date || "")}) AI 总费用</div>
+            <b style="font-size:1.35rem;color:${totalPct >= 90 ? "#b91c1c" : "var(--brand-ink)"}" class="tabular">$${Number(t.total_usd || 0).toFixed(4)}</b>
+            <span class="muted" style="font-size:.82rem"> ≈ ¥${Number(t.total_cny || 0).toFixed(2)} / 日上限 $${totalCap.toFixed(2)}</span>
+          </div>
+          <span class="badge ${totalPct >= 90 ? "danger" : (totalPct >= 65 ? "amber" : "ok")} tabular">已用 ${totalPct}% · ${t.calls || 0} 次${t.timeout_calls ? `（超时计费 ${t.timeout_calls} 次）` : ""}</span>
+        </div>
+        <div class="progress-bar" style="height:8px;margin-top:8px"><span style="width:${Math.max(2, totalPct)}%;${totalPct >= 90 ? "background:#dc2626" : ""}"></span></div>
+      </div>
+      <div class="grid-2" style="gap:8px">
+        ${PROVIDER_META.map((pm) => {
+          const ps = t.by_provider?.[pm.id] || {};
+          const cap = pm.capKey ? Number(b[pm.capKey] || 0) : 0;
+          const pct = cap > 0 ? Math.min(100, Math.round(((ps.total_usd || 0) / cap) * 100)) : 0;
+          return `<div style="padding:9px 11px;border-radius:11px;background:var(--surface-soft);border:1px solid var(--line)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.82rem">
+              <b>${pm.name}</b>
+              <span class="tabular"><b>$${Number(ps.total_usd || 0).toFixed(4)}</b>${cap > 0 ? `<span class="muted"> / $${cap.toFixed(2)}</span>` : `<span class="badge ok" style="margin-left:4px">免费</span>`}</span>
+            </div>
+            ${cap > 0 ? `<div class="progress-bar" style="height:5px;margin:5px 0"><span style="width:${Math.max(2, pct)}%;${pct >= 90 ? "background:#dc2626" : ""}"></span></div>` : ""}
+            <div class="muted" style="font-size:.73rem;margin-top:3px">调用 ${ps.calls || 0} 次 · 成功 ${ps.ok_calls || 0}${ps.timeout_calls ? ` · <span style="color:#b45309">超时计费 ${ps.timeout_calls} ($${Number(ps.timeout_usd || 0).toFixed(4)})</span>` : ""}${ps.blocked_calls ? ` · 熔断 ${ps.blocked_calls}` : ""}</div>
+          </div>`;
+        }).join("")}
+      </div>`;
+
+    const epRows = (m.by_endpoint || []).slice(0, 8).map((e) =>
+      `<tr><td><code>${esc(e.endpoint)}</code></td><td class="tabular">${e.calls} 次${e.timeout_calls ? ` (超时${e.timeout_calls})` : ""}</td><td class="tabular"><b>$${Number(e.total_usd || 0).toFixed(4)}</b> (¥${Number(e.total_cny || 0).toFixed(2)})</td></tr>`
+    ).join("");
+
+    mBox.innerHTML = `
+      <div style="padding:11px 13px;border-radius:12px;background:#f8fafc;border:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <b>📅 ${esc(m.ym || "")} 月度费用汇总</b>
+          <span class="badge blue tabular">累计 $${Number(m.total_usd || 0).toFixed(4)} (≈ ¥${Number(m.total_cny || 0).toFixed(2)}) · ${m.calls || 0} 次</span>
+        </div>
+        <div class="muted" style="font-size:.78rem;margin-bottom:8px">
+          其中超时估算计费：<b>${m.timeout_calls || 0} 次 / $${Number(m.timeout_usd || 0).toFixed(4)}</b> · Token 合计 ${Math.round(((m.prompt_tokens || 0) + (m.completion_tokens || 0)) / 1000)}k
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;margin-bottom:8px">
+          ${PROVIDER_META.map((pm) => {
+            const ps = m.by_provider?.[pm.id] || {};
+            return `<span class="badge gray">${pm.name}: $${Number(ps.total_usd || 0).toFixed(4)} (${ps.calls || 0}次)</span>`;
+          }).join("")}
+        </div>
+        ${epRows ? `<table class="table" style="font-size:.8rem"><tr><th>功能模块</th><th>调用次数</th><th>本月费用</th></tr>${epRows}</table>` : `<div class="muted" style="font-size:.8rem">本月尚无费用记录（新版已上线，从下一笔 AI 调用起自动精确记账）。</div>`}
+      </div>`;
+
+    const monthHistRows = hist.map((x) =>
+      `<tr><td><b>${esc(x.ym)}</b></td><td class="tabular">${x.calls} 次${x.timeout_calls ? ` / 超时${x.timeout_calls}` : ""}</td><td class="tabular"><b>$${Number(x.total_usd || 0).toFixed(4)}</b> (≈ ¥${Number(x.total_cny || 0).toFixed(2)})</td></tr>`
+    ).join("");
+
+    const recentRows = (data.recent || []).map((r) => {
+      const stTag = r.status === "ok" ? "✅" : r.status === "timeout" ? "⏱️超时计费" : r.status === "blocked" ? "⛔熔断" : "⚠️失败";
+      return `<tr>
+        <td class="tabular" style="white-space:nowrap">${esc(r.date.slice(5))} ${esc(r.time_cst.slice(0, 5))}</td>
+        <td><code>${esc(r.endpoint)}</code><div class="muted" style="font-size:.7rem">${esc(r.provider)}/${esc(String(r.model || "").slice(0, 22))}</div></td>
+        <td style="white-space:nowrap">${stTag}</td>
+        <td class="tabular" style="white-space:nowrap"><b>$${Number(r.cost_usd || 0).toFixed(4)}</b>${r.estimated ? `<div class="muted" style="font-size:.68rem">估算</div>` : ""}</td>
+      </tr>`;
+    }).join("");
+
+    hBox.innerHTML = `
+      <details style="padding:9px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line);margin-bottom:8px">
+        <summary style="cursor:pointer;font-weight:700;font-size:.84rem">📆 历月汇总账单（共 ${hist.length} 个月）▾</summary>
+        <table class="table" style="font-size:.82rem;margin-top:8px"><tr><th>月份</th><th>调用 / 超时</th><th>月总费用</th></tr>${monthHistRows}</table>
+      </details>
+      <details style="padding:9px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line)">
+        <summary style="cursor:pointer;font-weight:700;font-size:.84rem">🧾 本月最近 ${data.recent?.length || 0} 笔调用明细（含超时计费）▾</summary>
+        ${recentRows ? `<div style="overflow-x:auto;margin-top:8px"><table class="table" style="font-size:.77rem"><tr><th>时间</th><th>功能 / 模型</th><th>状态</th><th>费用</th></tr>${recentRows}</table></div>` : `<div class="muted" style="font-size:.8rem;margin-top:6px">暂无明细</div>`}
+      </details>`;
+  } catch (e) {
+    tBox.innerHTML = `<span style="color:var(--danger)">⚠️ 费用账本加载失败：${esc(e.message || String(e))}</span>`;
+  }
+}
+
+document.getElementById("btnRefreshBilling").onclick = () => loadAndRenderBilling(document.getElementById("aiMonthSelect").value);
+document.getElementById("aiMonthSelect").onchange = (e) => loadAndRenderBilling(e.target.value);
+document.getElementById("aiBudgetForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("btnSaveBudget");
+  btn.disabled = true;
+  btn.textContent = "保存中…";
+  try {
+    await updateAiBudget({
+      total_daily_usd: Number(document.getElementById("bdTotal").value),
+      gemini_daily_usd: Number(document.getElementById("bdGemini").value),
+      openai_daily_usd: Number(document.getElementById("bdOpenai").value),
+      openrouter_daily_usd: Number(document.getElementById("bdOpenrouter").value)
+    });
+    showToast("✅ 每日 AI 费用熔断上限已保存并即时生效！");
+    await loadAndRenderBilling(document.getElementById("aiMonthSelect").value);
+  } catch (err) {
+    showToast(err.message || "保存失败");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "💾 保存每日硬上限";
+  }
+};
 
 init();
 </script>

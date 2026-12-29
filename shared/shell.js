@@ -2,7 +2,7 @@
 import { SITE_VERSION, resolveRoot, esc, fmtClock, getApiBase } from "./config.js";
 import { isSignedIn, getUserEmail, getAccessToken, signInWithPassword, signOut, onAuthChange } from "./auth.js";
 import { flushOfflineRecs } from "./audio-guard.js";
-import { getPreferredProvider, mountEngineSelect } from "./coach.js";
+import { getPreferredProvider, mountEngineSelect, fetchAiBilling } from "./coach.js";
 import { mountFocusPodBar, getActiveFocus, startFocusBlock, stopFocusBlock, toggleFocusZen, shrinkToFiveMin } from "./focus.js";
 import { trackStudyEvent, loadTodayPendingSummary } from "./v4.js";
 
@@ -221,6 +221,13 @@ export function openAuthModal(reason = "") {
           <button class="btn sm secondary" id="alAuthClose" type="button">关闭</button>
         </div>
         <p class="muted" style="margin:6px 0 12px">当前已登录：<b>${esc(getUserEmail())}</b><br>会话自动续期，所有微日记、听写、阅读、口语与欧路词本均安全同步。</p>
+        <div id="alModalBillingBox" style="margin-bottom:12px;padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line);font-size:.81rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <b>💰 今日 AI 费用 &amp; 熔断额度</b>
+            <a class="muted" href="${resolveRoot("english/index.html#ai-billing")}" style="font-size:.76rem;color:var(--brand);font-weight:700">月度汇总与限额 →</a>
+          </div>
+          <div id="alModalBillingBody" class="muted" style="margin-top:5px">读取今日实时费用中…</div>
+        </div>
         <div style="border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             <span style="font-size:.84rem;font-weight:700">⚙️ 默认 AI 教练引擎</span>
@@ -250,6 +257,28 @@ export function openAuthModal(reason = "") {
     mountEngineSelect(backdrop.querySelector("#alModalEngineSlot"), {
       onChange: (p) => showToast(`已切换全局默认 AI 引擎：${p}`)
     });
+
+    // 实时加载今日费用与月度汇总摘要
+    fetchAiBilling()
+      .then((b) => {
+        const el = backdrop.querySelector("#alModalBillingBody");
+        if (!el || !b) return;
+        const t = b.today || {};
+        const m = b.month || {};
+        const cap = Number(b.budgets?.total_daily_usd || 0.8);
+        const pct = cap > 0 ? Math.min(100, Math.round(((t.total_usd || 0) / cap) * 100)) : 0;
+        el.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--ink)">
+            <span>今日 <b>$${Number(t.total_usd || 0).toFixed(4)}</b> <span class="muted">(≈¥${Number(t.total_cny || 0).toFixed(2)})</span> / $${cap.toFixed(2)}</span>
+            <span class="badge ${pct >= 90 ? "danger" : (pct >= 60 ? "amber" : "ok")}">${pct}%</span>
+          </div>
+          <div class="progress-bar" style="height:6px;margin:5px 0"><span style="width:${Math.max(2, pct)}%;${pct >= 90 ? "background:#dc2626" : ""}"></span></div>
+          <div class="muted" style="font-size:.75rem">本月 (${esc(m.ym || "")}) 累计 <b>$${Number(m.total_usd || 0).toFixed(4)}</b> (≈¥${Number(m.total_cny || 0).toFixed(2)}) · 共 ${m.calls || 0} 次${m.timeout_calls ? ` · 含超时计费 ${m.timeout_calls} 次` : ""}</div>`;
+      })
+      .catch(() => {
+        const el = backdrop.querySelector("#alModalBillingBody");
+        if (el) el.textContent = "费用账本暂不可达（如在 5G 网络请切 Wi-Fi 或绑定自有域）";
+      });
 
     async function callWorkerTool(path, btn, label, bodyObj = null) {
       const out = backdrop.querySelector("#alToolResult");

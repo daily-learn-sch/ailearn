@@ -498,7 +498,7 @@ export async function loadStudyEvents(days = 14) {
   const since = addDays(shanghaiToday(), -(days - 1));
   if (isSignedIn() && !missingTables.has("study_events")) {
     try {
-      const rows = await sbGet("study_events", `event_date=gte.${since}&order=created_at.desc&limit=300`);
+      const rows = await sbGet("study_events", `event_date=gte.${since}&page=not.in.(ai_billing,ai_budget_cfg)&order=created_at.desc&limit=300`);
       if (Array.isArray(rows)) {
         writeLs(LS_EVENTS, rows);
         return rows;
@@ -507,7 +507,9 @@ export async function loadStudyEvents(days = 14) {
       if (isMissingTableError(err)) missingTables.add("study_events");
     }
   }
-  return Array.isArray(local) ? local.filter((e) => !e.event_date || e.event_date >= since) : [];
+  return Array.isArray(local)
+    ? local.filter((e) => (!e.event_date || e.event_date >= since) && e.page !== "ai_billing" && e.page !== "ai_budget_cfg")
+    : [];
 }
 
 // ---------- 6. 欧路 OpenAPI 前端安全客户端（v4.1 支持携带真实语境例句 context_line 与星级！） ----------

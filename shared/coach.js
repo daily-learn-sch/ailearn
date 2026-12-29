@@ -51,7 +51,7 @@ function acquireUnlockedAudio() {
 }
 
 export const AI_ENGINES = [
-  { id: "gemini", label: "✨ Gemini Neon (XHIGH · 默认)" },
+  { id: "gemini", label: "✨ Gemini Neon (智能档 · 默认)" },
   { id: "openai", label: "🧠 OpenAI Astra 6.3" },
   { id: "openrouter", label: "🎭 OpenRouter Fable 5.2" },
   { id: "workersAi", label: "⚡ Workers AI (免费)" }
@@ -99,7 +99,20 @@ export function mountEngineSelect(container, { onChange, compact = false } = {})
   return sel;
 }
 
-export async function callCoachApi(path, body = {}, { timeoutMs = 95000 } = {}) {
+async function probeApiGatewayReachable(apiBase) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const r = await fetch(`${apiBase}/api/health`, { method: "GET", cache: "no-store", signal: ctrl.signal });
+    return r.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+export async function callCoachApi(path, body = {}, { timeoutMs = 80000 } = {}) {
   const apiBase = getApiBase();
   if (!apiBase) throw new Error("Worker API 未配置");
   if (!isSignedIn()) {
@@ -125,18 +138,59 @@ export async function callCoachApi(path, body = {}, { timeoutMs = 95000 } = {}) 
       window.dispatchEvent(new CustomEvent("ailearn:auth-required"));
       throw new Error("登录会话已过期，请重新登录");
     }
+    if (resp.status === 429 || data.budgetExceeded) {
+      throw new Error(data.error || "⛔ 今日 AI 费用已达上限，请切换免费 Workers AI 或在战报页调高日上限");
+    }
     if (!resp.ok || data.ok === false) {
       throw new Error(data.error || `AI 请求失败 (HTTP ${resp.status})`);
     }
     return data;
   } catch (e) {
-    if (e && e.name === "AbortError") {
-      throw new Error("AI 深度思考超时，请重试或临时切换另一引擎");
+    const isAbort = e && e.name === "AbortError";
+    const isNet = e instanceof TypeError;
+    if (isAbort || isNet) {
+      const reachable = await probeApiGatewayReachable(apiBase);
+      if (!reachable) {
+        throw new Error("🌐 连不上 AI 网关（国内 5G 访问 workers.dev 常被阻断或断网），请切换 Wi-Fi / 开启代理，或绑定自有域名直连");
+      }
+      throw new Error("⏱️ AI 模型响应超时（本次已记入费用账本），请重试或切换免费 Workers AI");
     }
     throw e;
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function fetchAiBilling(monthYm = "") {
+  const apiBase = getApiBase();
+  if (!apiBase || !isSignedIn()) return null;
+  const token = await getAccessToken();
+  const qs = monthYm ? `?month=${encodeURIComponent(monthYm)}` : "";
+  const resp = await fetch(`${apiBase}/api/ai/usage${qs}`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store"
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || data.ok === false) throw new Error(data.error || `HTTP ${resp.status}`);
+  return data;
+}
+
+export async function updateAiBudget(patch = {}) {
+  const apiBase = getApiBase();
+  if (!apiBase || !isSignedIn()) throw new Error("请先登录");
+  const token = await getAccessToken();
+  const resp = await fetch(`${apiBase}/api/ai/budget`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(patch)
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || data.ok === false) throw new Error(data.error || `HTTP ${resp.status}`);
+  return data;
 }
 
 export function formatModelBadge(provider, model, latencyMs = 0) {
