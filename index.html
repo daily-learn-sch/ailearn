@@ -603,7 +603,7 @@ function renderTaskCard(task, isExtra = false) {
     </div>`;
 }
 
-function renderSchedule() {
+function renderSchedule({ commitBadge = true } = {}) {
   renderModeButtons();
   const plan = buildTodayIronSchedule({ today, mode: currentMode, currMap, status: todayStatus, upcomingItalki });
   document.getElementById("modeBadge").textContent = plan.modeLabel;
@@ -673,7 +673,8 @@ function renderSchedule() {
       actionHtml: `<button type="button" class="btn sm secondary" data-quick-habit="listening">✓ 我已听完</button>`
     });
   }
-  if (!todayStatus.diaryDoneToday) {
+  const hasCoreDiaryPending = plan.coreTasks.some((t) => !t.passed && (t.id === "fb_diary_or_drill" || String(t.href || "").startsWith("diary/")));
+  if (!todayStatus.diaryDoneToday && !hasCoreDiaryPending) {
     const isDraftOnly = !!todayStatus.diaryDraftToday;
     pendingItems.push({
       icon: "📝",
@@ -688,13 +689,21 @@ function renderSchedule() {
     });
   }
 
-  // 更新顶部主动提醒雷达 + 广播全站跨页角标
+  // 更新顶部主动提醒雷达 + 仅在云端真实数据就绪后才更新跨页红点（防止 0ms 空占位把红点闪跳成 6！）
   const radarBar = document.getElementById("pendingRadarBar");
   const radarTxt = document.getElementById("pendingRadarText");
   const radarBtn = document.getElementById("pendingRadarBtn");
-  saveTodayPendingSummary(pendingItems, { locked: modeLockInfo.locked, mode: currentMode });
+  if (commitBadge) {
+    saveTodayPendingSummary(pendingItems, { locked: modeLockInfo.locked, mode: currentMode });
+  }
   if (radarBar && radarTxt && radarBtn) {
-    if (!modeLockInfo.locked) {
+    if (!commitBadge) {
+      radarBar.classList.remove("done");
+      radarTxt.textContent = "🔔 正在核验云端今日完成状态…";
+      radarBtn.textContent = "稍候";
+      radarBtn.href = "#routineSection";
+      radarBtn.className = "btn sm secondary";
+    } else if (!modeLockInfo.locked) {
       radarBar.classList.remove("done");
       radarTxt.innerHTML = `🔒 <b>请先锁定今日模式！</b> 选好上方档位并点「锁定」后当天不可更改；今日待办共 <b>${pendingItems.length}</b> 项。`;
       radarBtn.textContent = "去锁档 ↑";
@@ -976,11 +985,11 @@ async function init() {
     else if (!isSignedIn()) renderCoachReport(null);
   } catch {}
 
-  // 首帧 0ms 立即用本地缓存画出今日任务与习惯芯片（告别“正在加载…”闪屏），云端返回后静默刷新！
+  // 首帧 0ms 立即用本地缓存画出今日任务框架（不覆盖真实红点计数，待云端核验完后精准写入！）
   todayHabit = { log_date: today, day_mode: "iron", sleep_level: 2 };
   renderWeekDots(new Set());
   renderHabitChips();
-  renderSchedule();
+  renderSchedule({ commitBadge: false });
 
   const signed = isSignedIn();
   const [

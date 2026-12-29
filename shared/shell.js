@@ -597,10 +597,10 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   document.getElementById("alAuthPill").onclick = () => { closeMoreSheet(); openAuthModal(); };
   document.getElementById("alFocusTrigger").onclick = () => { closeMoreSheet(); openFocusModal(); };
 
-  // 全站跨页主动提醒角标：在手机底栏「今日」与桌面顶栏「今日」实时显示今天还剩几项未闭环
+  // 全站跨页主动提醒角标：与首页「今日还差 N 项未闭环」严格 1:1 一致（不再私自 +1 导致跳号！）
   function paintPendingBadge(summary) {
     const info = summary || loadTodayPendingSummary();
-    const cnt = info ? (info.count + (info.locked ? 0 : 1)) : 0;
+    const cnt = info ? Math.max(0, Number(info.count) || 0) : 0;
     const mobToday = bottom.querySelector('a.al-tab[href]');
     const deskToday = topbar.querySelector('.al-desktop-nav a.al-top-link');
     [mobToday, deskToday].forEach((el, idx) => {
@@ -621,6 +621,9 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   }
   paintPendingBadge();
   window.addEventListener("ailearn:pending-updated", (e) => paintPendingBadge(e.detail));
+  window.addEventListener("storage", (e) => {
+    if (e.key === "ailearn_v4_pending_v1") paintPendingBadge();
+  });
 
   let prompted = false;
   window.addEventListener("ailearn:auth-required", () => {
