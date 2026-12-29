@@ -5,6 +5,12 @@
   "main": "src/index.js",
   "compatibility_date": "2026-11-16",
   "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "ailearn-api.xiaohaixiong.com",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true,
     "traces": {

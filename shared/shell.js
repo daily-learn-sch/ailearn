@@ -277,7 +277,7 @@ export function openAuthModal(reason = "") {
       })
       .catch(() => {
         const el = backdrop.querySelector("#alModalBillingBody");
-        if (el) el.textContent = "费用账本暂不可达（如在 5G 网络请切 Wi-Fi 或绑定自有域）";
+        if (el) el.textContent = "费用账本暂时不可达，请下拉刷新重试";
       });
 
     async function callWorkerTool(path, btn, label, bodyObj = null) {

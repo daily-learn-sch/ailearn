@@ -200,7 +200,7 @@ export async function callCoachApi(path, body = {}, { timeoutMs = 80000 } = {}) 
     if (isAbort || isNet) {
       const reachable = await probeApiGatewayReachable(apiBase);
       if (!reachable) {
-        throw new Error("🌐 连不上 AI 网关（国内 5G 访问 workers.dev 常被阻断或断网），请切换 Wi-Fi / 开启代理，或绑定自有域名直连");
+        throw new Error("🌐 连不上 AI 网关（ailearn-api.xiaohaixiong.com），请检查当前网络连通性后重试");
       }
       throw new Error("⏱️ AI 模型响应超时（本次已记入费用账本），请重试或切换免费 Workers AI");
     }

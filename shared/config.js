@@ -1,13 +1,13 @@
 // AI Learn 全局共享配置与纯函数工具（单一数据源）
-export const SITE_VERSION = "20261229-1150";
+export const SITE_VERSION = "20261229-1200";
 export const CURRENT_GOAL_FOCUS =
   "根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。";
 export const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
 export const SUPABASE_URL = "https://qydtzdewqkzonzwmxapa.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_979g0z6Xf84og_vjDliW-Q_Jyia_y4N";
 export const R2_BASE = "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev";
-// Cloudflare Worker API 地址（部署后启用秒级 Whisper 转写与督促接口；为空或不可达时前端优雅降级）
-export const DEFAULT_API_BASE = "https://ailearn-api.schaohai.workers.dev";
+// Cloudflare Worker API 地址（自有子域直连，国内 5G 免代理秒通；原 workers.dev 保留作应急回滚）
+export const DEFAULT_API_BASE = "https://ailearn-api.xiaohaixiong.com";
 export const ROOT_PATH = new URL("../", import.meta.url).pathname;
 
 export function getApiBase() {

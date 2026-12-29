@@ -1,4 +1,4 @@
-const CACHE_NAME = "ailearn-v20261229-51";
+const CACHE_NAME = "ailearn-v20261229-52";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",
@@ -46,6 +46,7 @@ self.addEventListener("fetch", (event) => {
   if (
     url.hostname.includes("supabase.co") ||
     url.hostname.includes("monitor.xiaohaixiong.com") ||
+    url.hostname.includes("ailearn-api.xiaohaixiong.com") ||
     url.hostname.includes("workers.dev") ||
     url.pathname.startsWith("/api/")
   ) {
