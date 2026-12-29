@@ -168,7 +168,8 @@
 import { esc, escAttr, shanghaiToday, scoreText } from "../shared/config.js";
 import {
   EUDIC_CORE_BOOK_NAME, loadDiaryEntries, cacheLocalDiaryEntry,
-  computeGoldenSentenceDay, pushToEudic, fetchEudicCoreWords, trackStudyEvent
+  computeGoldenSentenceDay, pushToEudic, fetchEudicCoreWords, trackStudyEvent,
+  isAutoSyncEudicEnabled, setAutoSyncEudicEnabled
 } from "../shared/v4.js";
 import { sbUploadStorage } from "../shared/supabase.js";
 import { addWordToSrs, loadReviewDeck } from "../shared/srs.js";
@@ -188,6 +189,11 @@ mountEngineSelect(document.getElementById("diaryEngineSlot"), {
 
 const today = shanghaiToday();
 document.getElementById("diaryDateText").textContent = today;
+const chkSyncEl = document.getElementById("chkSyncEudic");
+if (chkSyncEl) {
+  chkSyncEl.checked = isAutoSyncEudicEnabled();
+  chkSyncEl.onchange = () => setAutoSyncEudicEnabled(chkSyncEl.checked);
+}
 
 let entries = [];
 let loopPlaying = false;

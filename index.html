@@ -205,6 +205,26 @@
   color: #166534;
   font-weight: 650;
 }
+.defect-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+.defect-chip {
+  display: block;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.defect-chip.red { border-color: #fca5a5; background: #fef2f2; }
+.defect-chip.cured { border-color: #bbf7d0; background: #f0fdf4; }
+.defect-chip b { display: block; font-size: 0.78rem; }
+.defect-chip small { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
 @media (max-width: 560px) {
   .drawer-grid { grid-template-columns: 1fr; }
 }
@@ -311,6 +331,15 @@
     <div class="effect-strip" id="dynamicFeedBox">
       <div><b>🎯 动态调优透明窗：</b>正在汇总你的欧路新词与近 7 天薄弱点…</div>
     </div>
+
+    <!-- 个人 8 大顽固病灶消灭雷达（融合你 Murphy U1-43 红笔 + Andrea 6 课真纠错，直连近 14 天实战数据！） -->
+    <details id="defectRadarDetails" style="margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line)">
+      <summary style="cursor:pointer;font-weight:750;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none">
+        <span>🩺 个人 8 大病灶消灭榜</span>
+        <span class="badge amber tabular" id="defectRadarSummary" style="white-space:nowrap;flex:none">扫描中… ▾</span>
+      </summary>
+      <div id="defectRadarGrid" class="defect-grid"></div>
+    </details>
 
     <div class="grid-2" style="margin-top:10px;gap:9px">
       <div style="padding:9px 11px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line)">
@@ -470,6 +499,7 @@ import {
   loadStudyEvents, buildTodayIronSchedule, trackStudyEvent, fetchEudicSnapshot,
   parseModeLock, setModeLockNote, clearModeLockNote, saveTodayPendingSummary
 } from "./shared/v4.js";
+import { computePersonalDefectStatus } from "./shared/murphy-cards.js";
 import { isSignedIn } from "./shared/auth.js";
 import { sbGet } from "./shared/supabase.js";
 import { loadDailyCheckins } from "./shared/srs.js";
@@ -1002,7 +1032,7 @@ async function init() {
     signed ? sbGet("sentence_dictations", "select=drill_date,mistakes&order=drill_date.desc&limit=80") : Promise.resolve([]),
     signed ? sbGet("reading_sessions", "select=read_date,quiz_score,passed&order=created_at.desc&limit=30") : Promise.resolve([]),
     signed ? sbGet("englishpod_completions", "select=chapter,completed_at&limit=30") : Promise.resolve([]),
-    signed ? sbGet("speaking_sessions", "select=speak_date,band_est,category&order=created_at.desc&limit=30") : Promise.resolve([]),
+    signed ? sbGet("speaking_sessions", "select=speak_date,band_est,category,feedback&order=created_at.desc&limit=30") : Promise.resolve([]),
     signed ? sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=20") : Promise.resolve([]),
     loadDailyCheckins(),
     signed ? sbGet("coach_reports", "select=*&order=created_at.desc&limit=1") : Promise.resolve([]),
@@ -1058,10 +1088,12 @@ async function init() {
   epDone.forEach((r) => { const d = shanghaiYMD(r.completed_at); if (d) coreDates.add(d); });
   speakRows.forEach((r) => r.speak_date && coreDates.add(r.speak_date));
   writeRows.forEach((r) => r.write_date && coreDates.add(r.write_date));
-  diaries.forEach((r) => r.entry_date && coreDates.add(r.entry_date));
+  diaries.forEach((r) => {
+    if (r.entry_date && (Number(r.shadow_score || 0) >= 75 || r.shadowed === true)) coreDates.add(r.entry_date);
+  });
   Object.values(currMap).forEach((c) => {
     const d = shanghaiYMD(c.completed_at || c.updated_at);
-    if (d && (c.status === "done" || c.status === "in_progress")) coreDates.add(d);
+    if (d && c.status === "done") coreDates.add(d);
   });
   Object.values(habitsMap).forEach((h) => {
     if (h.log_date && (h.italki_done || h.murphy_unit)) coreDates.add(h.log_date);
@@ -1071,10 +1103,10 @@ async function init() {
   });
   coreDatesSet = coreDates;
 
-  // 今日各项真实完成态（同步兼容 5m 靶向听写、Murphy 旧债销账、微日记严格第 3 步跟读验证！）
+  // 今日各项真实完成态（全站铁面验真：A2 需复述验真 done、微日记需第 3 步跟读 ≥75、语法需真考过线！）
   const todayActs = Array.isArray(checkins[today]?.activities) ? checkins[today].activities : [];
-  const a2Today = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.updated_at) === today && (c.status === "done" || (c.steps_json && c.steps_json.quiz)));
-  const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.updated_at) === today && c.status === "done");
+  const a2Today = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
+  const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const drillDoneToday = drillsDone.some((r) => r.drill_date === today || shanghaiYMD(r.finished_at) === today)
     || todayActs.some((a) => String(a).startsWith("listening_"));
   const todayDiaries = diaries.filter((r) => r.entry_date === today);
@@ -1229,6 +1261,27 @@ async function init() {
       </div>`;
   };
   renderEudicAndFeed(eudicDash);
+
+  // 渲染个人 8 大历史顽固病灶消灭榜（有复发自动展开提醒，点任意项 1 键直达靶向治疗！）
+  const defects = computePersonalDefectStatus({ diaries, speaks: speakRows, sdRows, currMap, today });
+  const redCnt = defects.filter((d) => d.status === "red").length;
+  const curedCnt = defects.filter((d) => d.status === "cured").length;
+  const sumBadge = document.getElementById("defectRadarSummary");
+  if (sumBadge) {
+    sumBadge.textContent = redCnt > 0 ? `🔴 ${redCnt} 项复发 ▾` : `🟢 ${curedCnt}/8 稳住 ▾`;
+    sumBadge.className = `badge ${redCnt > 0 ? "danger" : "ok"} tabular`;
+  }
+  const detEl = document.getElementById("defectRadarDetails");
+  if (detEl && redCnt > 0) detEl.open = true;
+  const gridEl = document.getElementById("defectRadarGrid");
+  if (gridEl) {
+    gridEl.innerHTML = defects.map((d) => `
+      <a class="defect-chip ${d.status}" href="${escAttr(d.href)}">
+        <b>${esc(d.name)}</b>
+        <span style="font-size:.72rem;font-weight:700;color:${d.status === "red" ? "#b91c1c" : (d.status === "cured" ? "#166534" : "#92400e")}">${esc(d.statusLabel)}</span>
+        <small>${esc(d.lastSample ? `最近：${d.lastSample}` : d.origin)}</small>
+      </a>`).join("");
+  }
 
   const btnSyncEudic = document.getElementById("btnSyncEudicNow");
   if (btnSyncEudic) {

@@ -297,7 +297,8 @@
 import { esc, escAttr, fmtClock, shanghaiToday, REMOTE_INTERVIEW_BOSSES } from "../shared/config.js";
 import {
   VOICE_CAPSULE_PROMPT, EUDIC_CORE_BOOK_NAME, saveHabitLog,
-  loadVoiceCapsules, loadItalkiLessons, saveItalkiLesson, pushToEudic, trackStudyEvent
+  loadVoiceCapsules, loadItalkiLessons, saveItalkiLesson, pushToEudic, trackStudyEvent,
+  loadCurriculumProgress, saveCurriculumItem
 } from "../shared/v4.js";
 import { sbGet, sbUploadStorage } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin, loadReviewDeck } from "../shared/srs.js";
@@ -403,6 +404,7 @@ let currentCat = "stage1_daily";
 let currentPrompt = null;
 let currentRound = 1;
 let isCapsuleMode = false;
+let activeA2Retell = null;
 
 function markSpeakStep(id) {
   const el = document.getElementById(id);
@@ -881,6 +883,36 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
     markSpeakStep("spStepEval");
     trackStudyEvent("task_complete", { page: "speaking", category: currentPrompt?.category || currentCat, band: res.band_est });
 
+    // 外教 A2 真实复述验真自动通关回写（严禁空点，必须 ≥25 词且 Band ≥ 4.5 才自动给对应 A2 课打绿勾！）
+    let a2VerifyBanner = "";
+    if (activeA2Retell && activeA2Retell.key) {
+      const wordCnt = transcript.split(/\s+/).filter(Boolean).length;
+      const passedA2 = wordCnt >= 25 && Number(res.band_est || 0) >= 4.5;
+      if (passedA2) {
+        try {
+          const cm = await loadCurriculumProgress();
+          const prev = cm[activeA2Retell.key] || {};
+          await saveCurriculumItem({
+            item_key: activeA2Retell.key,
+            kind: "a2_listening",
+            title: activeA2Retell.title || activeA2Retell.key,
+            accuracy: prev.accuracy ?? null,
+            status: "done",
+            steps_json: { ...(prev.steps_json || {}), opened: true, retell: true, retell_band: res.band_est }
+          });
+          a2VerifyBanner = `<div style="padding:11px 13px;border-radius:12px;background:#dcfce7;border:1.5px solid #4ade80;color:#14532d;font-size:.88rem;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span><b>🎉 复述验真通过（${wordCnt}词 · Band ${esc(res.band_est)}）！</b>外教 A2 第 ${esc(activeA2Retell.num || "")} 课已自动打绿勾通关，并同步点亮首页绿灯！</span>
+            <a class="btn sm" href="../listening/index.html">回听力中心看下一课 →</a>
+          </div>`;
+          showToast(`🎉 外教 A2 第 ${activeA2Retell.num || ""} 课已通过复述验真自动通关！`, 4200);
+        } catch {}
+      } else {
+        a2VerifyBanner = `<div style="padding:10px 12px;border-radius:12px;background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;font-size:.85rem;margin-bottom:12px">
+          🔒 <b>外教 A2 第 ${esc(activeA2Retell.num || "")} 课暂未自动通关</b>：需说出至少 25 个英文词且达 Band 4.5（本次 ${wordCnt} 词 · Band ${esc(res.band_est)}）。先听一遍下方 i+1 示范再开口复述一次即自动打绿勾！
+        </div>`;
+      }
+    }
+
     const fb = res.feedback || {};
     const sc = fb.scores || {};
     const fixes = Array.isArray(fb.fixes) ? fb.fixes : [];
@@ -891,6 +923,7 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
     if (primaryRewrite) prefetchCoachTts(primaryRewrite, { mode: "studio" });
 
     card.innerHTML = `
+      ${a2VerifyBanner}
       <div class="card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🎯 AI 实时口语批改报告</h2>
@@ -1269,6 +1302,7 @@ async function init() {
     try {
       const rt = JSON.parse(retellRaw);
       currentCat = "external_retell";
+      activeA2Retell = rt.a2_key ? { key: rt.a2_key, num: rt.a2_num || "", title: rt.title || "" } : null;
       starter = {
         category: "external_retell",
         badge_cn: `🌍 课前/站外 60 秒复述 · ${rt.source || "素材"}`,

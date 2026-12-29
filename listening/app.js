@@ -32,10 +32,12 @@ async function fetchCloudSessions() {
   return map;
 }
 
-function renderA2Row(l, { isNext = false, isDone = false, justFinished = false } = {}) {
+function renderA2Row(l, { isNext = false, isDone = false } = {}) {
   const rec = currMap[l.key] || {};
   const st = rec.steps_json || {};
   const retellPayload = encodeURIComponent(JSON.stringify({
+    a2_key: l.key,
+    a2_num: l.num,
     source: `外教 A2 第 ${l.num} 课`,
     title: `${l.title} (${l.title_cn})`,
     prompt_en: l.retell_en,
@@ -47,30 +49,25 @@ function renderA2Row(l, { isNext = false, isDone = false, justFinished = false }
       <div class="a2-row-top">
         <div style="min-width:0;flex:1">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="badge ${isDone ? "ok" : (isNext ? "amber" : "gray")}">${isDone ? "✅ 已通关" : (isNext ? "🎯 当前主攻 · 今日必做" : `第 ${l.num} 课`)}</span>
+            <span class="badge ${isDone ? "ok" : (isNext ? "amber" : "gray")}">${isDone ? "✅ 已复述验真通关" : (isNext ? "🎯 当前主攻 · 今日必做" : `第 ${l.num} 课`)}</span>
             <b style="font-size:.96rem">${l.num}. ${esc(l.title)}</b>
           </div>
-          <div class="muted" style="font-size:.8rem;margin-top:3px">${esc(l.title_cn)}${rec.accuracy != null ? ` · 正确率 ${rec.accuracy}%` : ""}</div>
+          <div class="muted" style="font-size:.8rem;margin-top:3px">${esc(l.title_cn)}${rec.accuracy != null ? ` · 官网正确率 ${rec.accuracy}%` : ""}${st.retell_band ? ` · 复述 Band ${st.retell_band}` : ""}</div>
         </div>
       </div>
       <div class="btn-row" style="gap:7px;margin-top:9px">
-        <a class="btn sm${isNext ? "" : " secondary"}" href="${escAttr(l.url)}" target="_blank" rel="noopener">① 打开原题盲听 ↗</a>
-        <a class="btn sm ${isNext ? "ghost" : "secondary"}" href="../speaking/index.html?retell=${retellPayload}">③ 60s 复述进第 2 盏灯 →</a>
+        <a class="btn sm${isNext ? "" : " secondary"}" href="${escAttr(l.url)}" target="_blank" rel="noopener" data-open-a2="${l.key}">① 打开原题盲听 ↗</a>
+        <a class="btn sm ${isDone ? "secondary" : (isNext ? "" : "ghost")}" href="../speaking/index.html?retell=${retellPayload}">${isDone ? "🔄 再练 60s 复述" : "② 60s 复述验真（通关必做）→"}</a>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)">
-        <div class="btn-row" style="gap:6px">
-          <button type="button" class="a2-step-chip${st.quiz ? " on" : ""}" data-key="${l.key}" data-step="quiz">${st.quiz ? "✓" : "○"} ②-1 盲听做题</button>
-          <button type="button" class="a2-step-chip${st.transcript ? " on" : ""}" data-key="${l.key}" data-step="transcript">${st.transcript ? "✓" : "○"} ②-2 看原文重听</button>
-          <button type="button" class="a2-step-chip${st.retell ? " on" : ""}" data-key="${l.key}" data-step="retell">${st.retell ? "✓" : "○"} 复述/外教已聊</button>
+        <div class="btn-row" style="gap:6px;font-size:.75rem">
+          <span class="badge ${st.opened ? "ok" : "gray"}">${st.opened ? "✓ 已打开原题" : "○ 待打开原题"}</span>
+          <span class="badge ${st.retell || isDone ? "ok" : "amber"}">${st.retell || isDone ? `✓ 复述验真通过${st.retell_band ? ` (Band ${st.retell_band})` : ""}` : "🔒 待 60s 复述验真自动通关"}</span>
         </div>
         <label style="font-size:.78rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px">
-          正确率 <input class="acc-input" type="number" min="0" max="100" placeholder="如 80" value="${rec.accuracy ?? ""}" data-acc="${l.key}">%
+          原题正确率 <input class="acc-input" type="number" min="0" max="100" placeholder="如 80" value="${rec.accuracy ?? ""}" data-acc="${l.key}">%
         </label>
       </div>
-      ${justFinished ? `<div style="margin-top:10px;padding:10px 12px;border-radius:11px;background:#dcfce7;color:#14532d;font-size:.84rem;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <b>🎉 第 1 盏灯已点亮！趁热打铁直通第 2 盏灯：</b>
-        <a class="btn sm" href="../speaking/index.html?retell=${retellPayload}">🎙️ 去 60s 复述 →</a>
-      </div>` : ""}
     </div>`;
 }
 
@@ -115,25 +112,23 @@ function renderA2List() {
   const box = document.getElementById("a2List");
   box.innerHTML = html;
 
-  box.querySelectorAll("[data-step]").forEach((btn) => {
-    btn.onclick = async () => {
-      const key = btn.dataset.key;
-      const step = btn.dataset.step;
+  box.querySelectorAll("[data-open-a2]").forEach((a) => {
+    a.addEventListener("click", async () => {
+      const key = a.dataset.openA2;
       const lesson = A2_LISTENING_LESSONS.find((x) => x.key === key);
       const prev = currMap[key] || { steps_json: {} };
-      const nextSteps = { ...(prev.steps_json || {}), [step]: !prev.steps_json?.[step] };
-      const done = !!(nextSteps.quiz && nextSteps.transcript);
+      const nextSteps = { ...(prev.steps_json || {}), opened: true };
+      const isAlreadyDone = prev.status === "done";
       currMap[key] = await saveCurriculumItem({
         item_key: key,
         kind: "a2_listening",
         title: lesson ? lesson.title : key,
-        status: done ? "done" : (nextSteps.quiz || nextSteps.transcript || nextSteps.retell ? "in_progress" : "todo"),
+        accuracy: prev.accuracy ?? null,
+        status: isAlreadyDone ? "done" : "in_progress",
         steps_json: nextSteps
       });
-      if (done) lastJustFinishedKey = key;
       renderA2List();
-      showToast(done ? `🎉 外教 A2 第 ${lesson?.num} 课已点亮第 1 盏灯！` : "已同步本课进度");
-    };
+    });
   });
 
   box.querySelectorAll("[data-acc]").forEach((inp) => {
@@ -142,19 +137,18 @@ function renderA2List() {
       const lesson = A2_LISTENING_LESSONS.find((x) => x.key === key);
       const val = inp.value === "" ? null : Math.max(0, Math.min(100, Math.round(Number(inp.value))));
       const prev = currMap[key] || { steps_json: {} };
-      const nextSteps = { ...(prev.steps_json || {}), quiz: val != null ? true : prev.steps_json?.quiz };
-      const done = !!(nextSteps.quiz && nextSteps.transcript);
+      const nextSteps = { ...(prev.steps_json || {}), opened: true, quiz: val != null };
+      const isAlreadyDone = prev.status === "done";
       currMap[key] = await saveCurriculumItem({
         item_key: key,
         kind: "a2_listening",
         title: lesson ? lesson.title : key,
         accuracy: val,
         steps_json: nextSteps,
-        status: done ? "done" : "in_progress"
+        status: isAlreadyDone ? "done" : "in_progress"
       });
-      if (done) lastJustFinishedKey = key;
       renderA2List();
-      showToast(val != null ? `已记录第 ${lesson?.num} 课正确率 ${val}%` : "已清空正确率");
+      showToast(val != null ? `已记录第 ${lesson?.num} 课正确率 ${val}%（完成 60s 复述验真后自动通关）` : "已清空正确率");
     };
   });
 }

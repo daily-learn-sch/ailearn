@@ -211,6 +211,18 @@
     <div id="calBox" class="muted">加载中…</div>
   </section>
 
+  <!-- 个人 8 大历史病灶消灭雷达（融合 Murphy U1-43 红笔 + Andrea 6 课纠错） -->
+  <section class="card" id="defect-radar">
+    <div class="card-head">
+      <div>
+        <span class="badge amber">🩺 专属历史资产追踪</span>
+        <h2 style="margin-top:4px">个人 8 大顽固病灶消灭榜（近 14 天实时扫描）</h2>
+      </div>
+      <a class="btn sm ghost" href="../grammar/index.html">去蓝皮书销账 →</a>
+    </div>
+    <div id="statDefectBox" class="muted">扫描近 14 天微日记 / 口语 / 听写记录中…</div>
+  </section>
+
   <!-- 欧路每日同步快照 & 全站自动推词日志 -->
   <section class="card" id="eudic-sync">
     <div class="card-head">
@@ -235,7 +247,7 @@
 
 <script type="module">
 import {
-  shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, fmtTime,
+  shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, escAttr, fmtTime,
   currentStreak, bestStreak, WK_CATS, wkAggregate, computeStrictDualTracks
 } from "../shared/config.js";
 import { getTodayFocusStats, hydrateFocusFromCloud } from "../shared/focus.js";
@@ -245,6 +257,7 @@ import {
   loadDiaryEntries, loadVoiceCapsules, loadExternalBenchmarks, saveExternalBenchmark,
   loadStudyEvents, buildWeeklyCoachReportMarkdown, fetchEudicSnapshot
 } from "../shared/v4.js";
+import { computePersonalDefectStatus } from "../shared/murphy-cards.js";
 import { sbGet } from "../shared/supabase.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection, speakNatural, fetchAiBilling, updateAiBudget } from "../shared/coach.js";
@@ -346,7 +359,7 @@ async function init() {
     sbGet("englishpod_completions", "select=chapter,completed_at&limit=100"),
     loadDailyCheckins(),
     loadReviewDeck(),
-    sbGet("speaking_sessions", "select=speak_date,band_est,category,prompt_en&order=created_at.desc&limit=60"),
+    sbGet("speaking_sessions", "select=speak_date,band_est,category,prompt_en,feedback&order=created_at.desc&limit=60"),
     sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=60"),
     loadIeltsAttempts(60),
     loadHabitLogs(28),
@@ -660,6 +673,20 @@ async function init() {
   document.querySelectorAll(".spk-w").forEach((b) => {
     b.onclick = () => speakNatural(b.dataset.w, { rate: 0.94, mode: "fast" });
   });
+
+  // 渲染个人 8 大历史病灶消灭明细
+  const defList = computePersonalDefectStatus({ diaries, speaks, sdRows: sd, currMap, today });
+  const defBox = document.getElementById("statDefectBox");
+  if (defBox) {
+    defBox.innerHTML = `<table class="table" style="font-size:.82rem">
+      <tr><th>顽固病灶（来源）</th><th>近 14 天状态</th><th>最近实录 / 直达</th></tr>
+      ${defList.map((d) => `<tr>
+        <td><b>${esc(d.name)}</b><div class="muted" style="font-size:.73rem">${esc(d.origin)}</div></td>
+        <td style="white-space:nowrap"><span class="badge ${d.status === "red" ? "danger" : (d.status === "cured" ? "ok" : "amber")}">${esc(d.statusLabel)}</span></td>
+        <td>${d.lastSample ? `<code>${esc(d.lastSample)}</code> ` : ""}<a href="../${escAttr(d.href)}" style="font-weight:700">去攻克 →</a></td>
+      </tr>`).join("")}
+    </table>`;
+  }
 
   // 最近记录
   document.getElementById("recentTable").innerHTML = drills.length

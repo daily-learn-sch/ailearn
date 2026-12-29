@@ -384,14 +384,31 @@ function renderStudy() {
 
 function renderCheckinSummary() {
   const scores = Object.values(turnScores);
-  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
-  document.getElementById("epSummary").textContent =
+  const minTurns = Math.min(3, turns.length || 3);
+  const gradedCnt = scores.length;
+  const avg = gradedCnt ? Math.round(scores.reduce((a, b) => a + b, 0) / gradedCnt) : null;
+  const gateOk = gradedCnt >= minTurns;
+  const btn = document.getElementById("btnFinishEp");
+  document.getElementById("epSummary").innerHTML =
     `第一遍盲听自评 ${document.getElementById("rate1").value}% → 精学后 ${document.getElementById("rate2").value}%` +
     (avg != null ? ` · 逐句听写均分 ${avg} 分` : "") +
-    ` · 已收录 B 类听辨盲区词 ${errorBuckets.B.size} 个。`;
+    ` · 已收录 B 类听辨盲区词 ${errorBuckets.B.size} 个。` +
+    (gateOk
+      ? `<div style="margin-top:6px;color:var(--brand-ink);font-weight:700">✅ 已完成 ${gradedCnt} / ${minTurns} 句真实听写判分，可打卡通关！</div>`
+      : `<div style="margin-top:6px;color:#b45309;font-weight:700">🔒 铁面验真：请先在「2 · 核心句听写」至少完成 ${minTurns} 句听写判分（当前 ${gradedCnt} / ${minTurns} 句），禁止空点打卡！</div>`);
+  if (btn) {
+    btn.disabled = !gateOk;
+    btn.textContent = gateOk ? "✅ 完成本章 20m 原子精听打卡" : `🔒 还差 ${minTurns - gradedCnt} 句听写判分（点上方「2 · 听写」）`;
+  }
 }
 
 document.getElementById("btnFinishEp").onclick = async () => {
+  const minTurns = Math.min(3, turns.length || 3);
+  if (Object.keys(turnScores).length < minTurns) {
+    showToast(`🔒 请先完成至少 ${minTurns} 句听写判分后再打卡`, 3400);
+    showStage("dict");
+    return;
+  }
   const btn = document.getElementById("btnFinishEp");
   btn.disabled = true;
   const r1 = Number(document.getElementById("rate1").value);

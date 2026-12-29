@@ -950,6 +950,10 @@ function finishQuiz() {
 }
 
 function extCheckin() {
+  if (elapsed < 60) {
+    showToast(`🔒 外链精读需至少沉浸阅读 60 秒（当前 ${elapsed} 秒），防止空点打卡`, 3400);
+    return;
+  }
   saveSession(100, true);
   document.getElementById("quizGate").classList.add("hidden");
   const rw = document.getElementById("resultWrap");

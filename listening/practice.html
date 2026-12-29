@@ -655,7 +655,27 @@ async function finishDictationStep() {
   document.querySelector('#stepper [data-step="dict"]').classList.add("done");
 
   if (isQuickMode) {
-    // 5 分钟靶向听写：确保云端 session + daily_checkins + 本地进度全部写齐，并自动收起专注舱！
+    if (avg < 60) {
+      const box = document.getElementById("dictSummaryBox");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div style="font-weight:750;font-size:1rem;color:#b45309">🔒 铁面验真未过线 · 本次听写均分 ${avg} 分（需 ≥60 分才计入今日保底通关）</div>
+        <p style="margin:6px 0 10px;font-size:.86rem">先点每句下方的「🤖 为什么没听清 + 详细精讲」看透连读与错词，再重刷这 3 句拿到 ≥60 分即刻点亮绿灯！</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btnRetryQuickDict">🔄 重刷这 3 句冲 ≥60 分</button>
+          <button type="button" class="btn secondary" id="btnGoShadowFromLow">先去跟读找语感 →</button>
+        </div>`;
+      document.getElementById("btnRetryQuickDict").onclick = () => {
+        senIdx = 0;
+        senResults = [];
+        box.classList.add("hidden");
+        loadDictSentence();
+      };
+      document.getElementById("btnGoShadowFromLow").onclick = () => goStep("shadowing");
+      showToast(`本次 ${avg} 分未达 60 分及格线，看错因后重刷一遍即可通关`, 3600);
+      return;
+    }
+    // 5 分钟靶向听写达标（≥60 分）：确保云端 session + daily_checkins + 本地进度全部写齐，并自动收起专注舱！
     await ensureSession();
     if (sbOk && sessionId) {
       try {
@@ -696,10 +716,20 @@ async function finishDictationStep() {
     <div class="btn-row">
       <button type="button" class="btn" id="btnGoShadow">下一步：跟读与 A/B 对比 →</button>
       ${allWrongWords.length ? `<button type="button" class="btn sm ghost" id="btnPushDictEudic">↗ 推 ${allWrongWords.length} 错词到欧路</button>` : ""}
-      <button type="button" class="btn secondary" id="btnQuickFinish">先打卡收工</button>
+      ${avg >= 75 ? `<button type="button" class="btn secondary" id="btnQuickFinish">达标直接收工 ✅</button>` : `<button type="button" class="btn secondary" id="btnRetryDict75">🔄 重刷听写冲 ≥75 分</button>`}
     </div>`;
   document.getElementById("btnGoShadow").onclick = () => goStep("shadowing");
-  document.getElementById("btnQuickFinish").onclick = () => finishAllTraining();
+  const qfBtn = document.getElementById("btnQuickFinish");
+  if (qfBtn) qfBtn.onclick = () => finishAllTraining();
+  const r75Btn = document.getElementById("btnRetryDict75");
+  if (r75Btn) {
+    r75Btn.onclick = () => {
+      senIdx = 0;
+      senResults = [];
+      box.classList.add("hidden");
+      loadDictSentence();
+    };
+  }
   const buildWordItems = (list) => list.map((w) => {
     const hitSen = (drill?.sentences || []).find((s) => String(s.text || "").toLowerCase().includes(w.toLowerCase()));
     return { word: w, context_line: hitSen ? hitSen.text : (drill?.passage || "").slice(0, 200), star: 3 };

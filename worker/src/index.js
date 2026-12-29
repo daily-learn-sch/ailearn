@@ -238,6 +238,8 @@ async function appendEudicAutoSyncLog(env, entry) {
   } catch {}
 }
 
+const EUDIC_AUTO_DAILY_CAP = 8;
+
 async function autoSyncHighValueWordsToEudic(
   env,
   candidates,
@@ -246,6 +248,32 @@ async function autoSyncHighValueWordsToEudic(
   if (!enabled || !env.EUDIC_API_TOKEN) {
     return { ok: false, configured: !!env.EUDIC_API_TOKEN, pushed: 0, words: [], skipped: !enabled };
   }
+  // 每日自动同步硬上限保护（默认 8 词/天，防止囤词重新撑爆「01_核心高频与实战词」！）
+  const today = shanghaiToday();
+  let todayAutoCount = 0;
+  try {
+    const curLog = await r2GetJson(env, R2_EUDIC_AUTOSYNC_KEY, { items: [] });
+    const todayWords = new Set(
+      (Array.isArray(curLog?.items) ? curLog.items : [])
+        .filter((x) => x.date === today && x.source !== "手动推送")
+        .flatMap((x) => x.words || [])
+        .map((w) => String(w).toLowerCase())
+    );
+    todayAutoCount = todayWords.size;
+  } catch {}
+  const remainingQuota = Math.max(0, EUDIC_AUTO_DAILY_CAP - todayAutoCount);
+  if (remainingQuota <= 0) {
+    return {
+      ok: true,
+      configured: true,
+      pushed: 0,
+      words: [],
+      capped: true,
+      dailyCap: EUDIC_AUTO_DAILY_CAP,
+      message: `今日自动同步已达 ${EUDIC_AUTO_DAILY_CAP} 词护栏上限（防词本膨胀，仍可手动精选推送）`
+    };
+  }
+  const effectiveMax = Math.min(maxItems, remainingQuota);
   const arr = Array.isArray(candidates) ? candidates : [candidates];
   const filtered = [];
   const seen = new Set();
@@ -265,7 +293,7 @@ async function autoSyncHighValueWordsToEudic(
       context_line: ctx,
       star: Math.max(1, Math.min(5, Number((typeof c === "object" && c?.star) || star) || 3))
     });
-    if (filtered.length >= maxItems) break;
+    if (filtered.length >= effectiveMax) break;
   }
   if (!filtered.length) {
     return { ok: true, configured: true, pushed: 0, words: [] };
