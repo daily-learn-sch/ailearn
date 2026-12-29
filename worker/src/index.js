@@ -1681,11 +1681,13 @@ ${transcript}`;
     capsuleSaved = !!capRes?.ok;
   }
 
-  await recordServerCheckin(env, {
-    activity: capsuleMode ? "voice_capsule" : "speaking_60s",
-    seconds: Math.max(60, seconds),
-    score: Math.round(bandEst * 10)
-  });
+  if (spokenWords >= 12 && bandEst >= 4.0) {
+    await recordServerCheckin(env, {
+      activity: capsuleMode ? "voice_capsule" : "speaking_60s",
+      seconds: Math.max(60, seconds),
+      score: Math.round(bandEst * 10)
+    });
+  }
 
   const speakContext = String(fb.i_plus_1_rewrite || promptEn || "").slice(0, 260);
   const eudic = await autoSyncHighValueWordsToEudic(
@@ -2247,11 +2249,13 @@ ${userText}`;
     model_used: modelUsed
   }).catch(() => {});
 
-  await recordServerCheckin(env, {
-    activity: "micro_writing",
-    seconds: 120,
-    score
-  });
+  if (score >= 60) {
+    await recordServerCheckin(env, {
+      activity: "micro_writing",
+      seconds: 120,
+      score
+    });
+  }
 
   const wCtx = String(fb.band7_upgrade || fb.corrected || userText).slice(0, 260);
   const wCandidates = [
@@ -2339,8 +2343,8 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
     sbAdminGet(env, "drill_sessions", `drill_date=eq.${today}&finished_at=not.is.null&select=id&limit=1`),
     sbAdminGet(env, "reading_sessions", `read_date=eq.${today}&passed=eq.true&select=id&limit=1`),
     sbAdminGet(env, "sentence_dictations", `drill_date=eq.${today}&select=id&limit=1`),
-    sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id&limit=1`),
-    sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id&limit=1`),
+    sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id,band_est&limit=10`),
+    sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id,score&limit=10`),
     sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`),
     sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&select=id,shadow_score&limit=5`),
     sbAdminGet(env, "daily_habit_logs", `log_date=eq.${today}&select=eudic_done,listening_done,italki_done,murphy_unit,day_mode,note&limit=1`),
@@ -2353,14 +2357,17 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
   const modeLabel = mode === "fallback" ? "🛡️ 15m 保底档" : mode === "deep" ? "🚀 充裕深潜档" : "🎯 工作日铁面档";
   const todayActs = Array.isArray(checkins[0]?.activities) ? checkins[0].activities : [];
 
-  const a2Today = (currs || []).some((c) => c.kind === "a2_listening" && String(c.updated_at || "").slice(0, 10) === today && c.status !== "todo");
+  const realActs = todayActs.filter((a) => !String(a).startsWith("focus_"));
+  const a2Today = (currs || []).some((c) => c.kind === "a2_listening" && String(c.updated_at || "").slice(0, 10) === today && c.status === "done");
   const murphyToday = !!h.murphy_unit || (currs || []).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && String(c.updated_at || "").slice(0, 10) === today && c.status === "done");
-  const listenDone = !!(a2Today || drills.length || sds.length || todayActs.some((a) => String(a).startsWith("listening_") || a === "englishpod"));
-  const readDone = !!(reads.length || todayActs.includes("reading"));
+  const listenDone = !!(a2Today || drills.length || realActs.some((a) => String(a).startsWith("listening_") || String(a).startsWith("englishpod")));
+  const readDone = !!(reads.length || realActs.includes("reading"));
   const diaryShadowed = diaries.some((d) => Number(d.shadow_score || 0) >= 75);
   const diaryAny = diaries.length > 0;
-  const outputDone = !!(speaks.length || writes.length || diaryShadowed || h.italki_done || todayActs.includes("speaking"));
-  const anyCore = !!(listenDone || readDone || outputDone || murphyToday || ielts.length || checkins.length);
+  const validSpeaks = (speaks || []).filter((s) => s.band_est == null ? true : Number(s.band_est) >= 4.0);
+  const validWrites = (writes || []).filter((w) => w.score == null ? true : Number(w.score) >= 60);
+  const outputDone = !!(validSpeaks.length || validWrites.length || diaryShadowed || h.italki_done || realActs.includes("speaking") || realActs.includes("speaking_60s") || realActs.includes("micro_writing"));
+  const anyCore = !!(listenDone || readDone || outputDone || murphyToday || ielts.length || realActs.length);
 
   const missing = [];
   if (!lockMatch && !anyCore) missing.push("🔒 尚未锁定今日档位（打开首页选定并锁定，当天不可更改）");
@@ -2603,7 +2610,13 @@ Requirements: exactly 3 items in sentences, exactly 3 items in shadow_sentences,
     audioSizes[`${today}.mp3`] = mainRes.bytes;
     const sentences = senRaw.map((s, i) => {
       audioSizes[`${today}-s${i}.mp3`] = senResList[i].bytes;
-      return { text: s.text, hint_cn: s.hint_cn || "", audio: senResList[i].url };
+      return {
+        text: s.text,
+        hint_cn: s.hint_cn || "",
+        translation_cn: s.translation_cn || "",
+        key_points_cn: s.key_points_cn || "",
+        audio: senResList[i].url
+      };
     });
     const shadowSentences = shRaw.map((s, i) => {
       audioSizes[`${today}-sh${i}.mp3`] = shResList[i].bytes;
@@ -3052,7 +3065,7 @@ Return STRICT valid JSON only:
   "topic": "Short English Title",
   "topic_cn": "简短中文标题",
   "passage": "Full spoken passage (2-3 short paragraphs separated by \\n\\n)",
-  "sentences": [{"text": "Exact verbatim sentence from passage (12-22 words)", "hint_cn": "8-18字中文提示"}],
+  "sentences": [{"text": "Exact verbatim sentence from passage (12-22 words)", "hint_cn": "8-18字中文提示", "translation_cn": "准确自然的完整中文翻译（判分后展示）", "key_points_cn": "1句点透本句最核心的语法结构或地道短语（判分后展示）"}],
   "shadow_sentences": [{"text": "Clear ${shadowLevel} spoken sentence (8-15 words)"}],
   "coach_rationale": "2句中文说明本套加餐精听瞄准的弱项",
   "vocab": [{"word": "word or phrase", "phonetic": "/.../", "note": "中文释义与连读提示"}]
@@ -3075,7 +3088,13 @@ Requirements: exactly 3 sentences, exactly 3 shadow_sentences, 6-10 vocab items.
   // 并行合成 7 条 Aura-2 MP3 直写 R2 extra/ 目录（快速返回）
   const mainP = synthesizeToR2(env, gen.passage, `extra/${tag}.mp3`);
   const sentPs = (gen.sentences || []).slice(0, 3).map((s, i) =>
-    synthesizeToR2(env, s.text, `extra/${tag}-s${i}.mp3`).then((r) => ({ text: s.text, hint_cn: s.hint_cn || "", audio: r.url }))
+    synthesizeToR2(env, s.text, `extra/${tag}-s${i}.mp3`).then((r) => ({
+      text: s.text,
+      hint_cn: s.hint_cn || "",
+      translation_cn: s.translation_cn || "",
+      key_points_cn: s.key_points_cn || "",
+      audio: r.url
+    }))
   );
   const shPs = (gen.shadow_sentences || []).slice(0, 3).map((s, i) =>
     synthesizeToR2(env, s.text, `extra/${tag}-sh${i}.mp3`).then((r) => ({ text: s.text, audio: r.url }))
@@ -3223,15 +3242,24 @@ ${MURPHY_TOP_9_RULES}
   });
 
   const data = out.json || {};
+  // 服务端随机打乱每题 4 个选项并重算 answer 索引，彻底消灭大模型偏爱选 B 的作弊倾向！
   const items = Array.isArray(data.items)
     ? data.items
         .filter((it) => it && it.prompt && Array.isArray(it.choices) && it.choices.length === 4)
-        .map((it) => ({
-          prompt: String(it.prompt),
-          choices: it.choices.map((c) => String(c)),
-          answer: Math.max(0, Math.min(3, Number(it.answer) || 0)),
-          explain: String(it.explain || "")
-        }))
+        .map((it) => {
+          const origAns = Math.max(0, Math.min(3, Number(it.answer) || 0));
+          const tagged = it.choices.map((c, idx) => ({ text: String(c), isAns: idx === origAns }));
+          for (let i = tagged.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+          }
+          return {
+            prompt: String(it.prompt),
+            choices: tagged.map((x) => x.text),
+            answer: Math.max(0, tagged.findIndex((x) => x.isAns)),
+            explain: String(it.explain || "")
+          };
+        })
     : [];
   if (items.length < 4) {
     return jsonResp(req, { ok: false, error: "AI 语法题目生成不完整，请重试" }, 500);
@@ -3513,7 +3541,7 @@ export default {
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v4.1",
+        version: "v4.5",
         defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
         focus: SYSTEM_MISSION,
         today: shanghaiToday(),

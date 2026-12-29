@@ -315,15 +315,21 @@ export function cacheLocalDiaryEntry(entry) {
   const list = readLs(LS_DIARY, []);
   const next = [entry, ...list.filter((x) => !(entry.id && x.id === entry.id))].slice(0, 60);
   writeLs(LS_DIARY, next);
-  try {
-    window.dispatchEvent(new CustomEvent("ailearn:task-completed", { detail: { activity: "micro_diary" } }));
-  } catch {}
+  if (Number(entry.shadow_score || 0) >= 75 || entry.shadowed === true) {
+    try {
+      window.dispatchEvent(new CustomEvent("ailearn:task-completed", { detail: { activity: "micro_diary" } }));
+    } catch {}
+  }
 }
 
 export function computeGoldenSentenceDay(entries = []) {
   const uniqueDates = new Set(
     (entries || [])
-      .filter((e) => e && e.entry_date && e.entry_date > BASELINE_STREAKS.goldenBaseDate)
+      .filter((e) => {
+        if (!e || !e.entry_date || e.entry_date <= BASELINE_STREAKS.goldenBaseDate) return false;
+        if (e.shadow_score == null && e.shadowed == null) return true;
+        return Number(e.shadow_score || 0) >= 75 || e.shadowed === true;
+      })
       .map((e) => e.entry_date)
   );
   const today = shanghaiToday();

@@ -413,32 +413,39 @@ async function init() {
     if (!arr.includes(k)) arr.push(k);
     dayMap.set(d, arr);
   };
+  const passedSpeaks = speaks.filter((r) => r.band_est == null ? true : Number(r.band_est) >= 4.0);
+  const passedWrites = writes.filter((r) => r.score == null ? true : Number(r.score) >= 60);
   drills.forEach((r) => mark(r.drill_date, "精听"));
   sd.forEach((r) => mark(r.drill_date, "听写"));
   sh.forEach((r) => mark(r.drill_date, "跟读"));
-  reading.forEach((r) => mark(r.read_date, "阅读"));
-  speaks.forEach((r) => mark(r.speak_date, "微口语"));
-  writes.forEach((r) => mark(r.write_date, "微写作"));
-  diaries.forEach((r) => mark(r.entry_date, "微日记"));
+  reading.forEach((r) => { if (r.passed) mark(r.read_date, "阅读"); });
+  passedSpeaks.forEach((r) => mark(r.speak_date, "微口语"));
+  passedWrites.forEach((r) => mark(r.write_date, "微写作"));
+  diaries.forEach((r) => {
+    if (Number(r.shadow_score || 0) >= 75 || r.shadowed === true) mark(r.entry_date, "微日记");
+  });
   ieltsRows.forEach((r) => mark(r.attempt_date, "雅思冲刺"));
   epDone.forEach((r) => mark(shanghaiYMD(r.completed_at), "EnglishPod"));
   Object.values(habitsMap).forEach((h) => {
     if (h.italki_done) mark(h.log_date, "外教1v1");
     if (h.murphy_unit) mark(h.log_date, "蓝皮书");
   });
-  Object.keys(checkins).forEach((d) => mark(d, "每日保底"));
+  Object.entries(checkins).forEach(([d, c]) => {
+    const real = Array.isArray(c?.activities) ? c.activities.filter((a) => !String(a).startsWith("focus_")) : [];
+    if (real.length) mark(d, "每日保底");
+  });
 
-  // ---------- 渲染本周铁面执行矩阵（彻底取代 Obsidian 周表） ----------
+  // ---------- 渲染本周铁面执行矩阵（与首页、后端提醒 100% 同口径：严禁半成品充数！） ----------
   const mon = mondayOf(today);
   const weekDays = [];
   for (let i = 0; i < 7; i++) {
     const d = addDays(mon, i);
     const h = habitsMap[d] || {};
-    const a2Hit = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.updated_at) === d && c.status !== "todo");
-    const murphyHit = !!h.murphy_unit || Object.values(currMap).some((c) => c.kind === "murphy_grammar" && shanghaiYMD(c.updated_at) === d && c.status === "done");
+    const a2Hit = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.completed_at || c.updated_at) === d && c.status === "done");
+    const murphyHit = !!h.murphy_unit || Object.values(currMap).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.completed_at || c.updated_at) === d && c.status === "done");
     const listening = drills.some((x) => x.drill_date === d) || epDone.some((x) => shanghaiYMD(x.completed_at) === d) || a2Hit;
-    const speaking = speaks.some((x) => x.speak_date === d);
-    const diary = diaries.some((x) => x.entry_date === d);
+    const speaking = passedSpeaks.some((x) => x.speak_date === d);
+    const diary = diaries.some((x) => x.entry_date === d && (Number(x.shadow_score || 0) >= 75 || x.shadowed === true));
     const readOk = reading.some((x) => x.read_date === d && x.passed);
     const italki = !!h.italki_done;
     const eudic = !!h.eudic_done;

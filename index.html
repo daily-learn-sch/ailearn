@@ -35,15 +35,15 @@
 .week-dots {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-  margin-top: 12px;
+  gap: 5px;
+  margin-top: 9px;
 }
 .week-dot {
   text-align: center;
-  padding: 6px 2px;
-  border-radius: 10px;
+  padding: 5px 2px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.09);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: rgba(255, 255, 255, 0.78);
 }
 .week-dot.done {
@@ -232,22 +232,14 @@
 </head>
 <body>
 <main class="al-main">
-  <!-- 0. 精炼单目标北极星（紧凑不占屏，始终提醒主航道） -->
-  <div class="north-star-bar" id="northStarBar" style="padding:9px 12px;margin-bottom:11px;font-size:.81rem">
-    <span style="font-size:1rem;line-height:1.2">🧭</span>
-    <div>
-      <b id="northStarBadge">Stage 1（90 天 4.25 → 5.5）</b>：
-      <span id="northStarText">清空外教 A2 12 课 · 每日微日记/开口激活 8,490 词 · 语法错密减半。</span>
-    </div>
-  </div>
-
-  <!-- 1. 顶部静谧主控 Hero：3 档生活状态 + 诚实双账本（核心提分 vs 保温连胜三项等权实时跳动） -->
-  <section class="card hero" id="heroCard" style="padding:15px 16px">
+  <!-- 1. 顶部静谧主控 Hero：整合单目标北极星 + 3 档锁死节奏 + 诚实双账本（省出首屏 76px，打开即开练！） -->
+  <section class="card hero" id="heroCard" style="padding:14px 16px">
     <div class="hero-meta-row">
-      <span class="muted" id="heroDate" style="font-size:.8rem">正在同步你的节奏…</span>
+      <span class="muted" id="heroDate" style="font-size:.79rem">正在同步你的节奏…</span>
       <span class="stage-pill" id="stagePill">🌱 Stage 1 · 4.25 → 5.5</span>
     </div>
-    <h1 style="margin:5px 0 10px;font-size:1.25rem;line-height:1.3" id="heroHeadline">早安，先点亮今日绿灯</h1>
+    <h1 style="margin:5px 0 4px;font-size:1.22rem;line-height:1.3" id="heroHeadline">早安，先点亮今日绿灯</h1>
+    <div style="font-size:.76rem;color:rgba(255,255,255,.82);margin-bottom:10px;line-height:1.45" id="northStarText">🧭 90 天唯一主线：清空外教 A2 12 课 · 每日输出激活 8,490 词 · 语法错密减半</div>
 
     <!-- 3 档真实生活状态切换（每日首次选定锁死，当天不可随意降档逃避） -->
     <div class="v4-segmented" id="modeSegment" role="tablist" aria-label="今日生活档位">
@@ -263,27 +255,54 @@
     <!-- 诚实双账本：绝不把保温打卡混算进核心提分！ -->
     <div class="v4-dual-ledger">
       <div class="v4-ledger-box core">
-        <div style="font-size:.73rem;opacity:.85">🔥 本周核心提分（自动计）</div>
-        <div style="font-size:1.14rem;font-weight:800;margin-top:2px" class="tabular" id="coreScoreText">0 / 7 天达标</div>
-        <div style="font-size:.72rem;opacity:.82;margin-top:2px" id="coreSubText">A2 0/12 · 旧债 0/12 · 微日记 0</div>
+        <div style="font-size:.71rem;opacity:.86">🔥 本周核心提分</div>
+        <div style="font-size:1.06rem;font-weight:800;margin-top:2px" class="tabular" id="coreScoreText">0 / 7 天达标</div>
+        <div style="font-size:.69rem;opacity:.84;margin-top:2px;line-height:1.35" id="coreSubText">A2 0/12 · 旧债 0/12 · 微日记 0</div>
       </div>
       <div class="v4-ledger-box">
-        <div style="font-size:.73rem;opacity:.85">🛡️ 保温连胜（三项等权 · 不断链）</div>
-        <div style="font-size:.95rem;font-weight:800;margin-top:3px" class="tabular" id="warmScoreText">欧路 379天 · 听力 884天 · 金句 417天</div>
-        <div style="font-size:.71rem;opacity:.82;margin-top:2px" id="warmSubText">仅保温不断链 ≠ 核心提分</div>
+        <div style="font-size:.71rem;opacity:.86">🛡️ 保温连胜（不断链）</div>
+        <div style="font-size:.86rem;font-weight:800;margin-top:3px;line-height:1.35" class="tabular" id="warmScoreText">欧路 379 · 听力 884 · 金句 417</div>
+        <div style="font-size:.69rem;opacity:.82;margin-top:2px" id="warmSubText">仅保温 ≠ 核心提分</div>
       </div>
     </div>
 
     <div class="week-dots" id="weekDots"></div>
   </section>
 
-  <!-- 1.5 置顶主动未完成提醒雷达（每次打开第一眼看到今天还差什么，绝不遗漏！） -->
+  <!-- 1.5 时段感知「此刻唯一最优行动」& 未完成雷达条 -->
   <div class="radar-bar" id="pendingRadarBar">
     <div style="min-width:0;flex:1" id="pendingRadarText">🔔 正在核验今日未完成项…</div>
-    <a class="btn sm amber" id="pendingRadarBtn" href="#routineSection" style="flex:none;min-height:30px;padding:4px 10px;font-size:.76rem">查看清单 ↓</a>
+    <a class="btn sm amber" id="pendingRadarBtn" href="#missionSection" style="flex:none;min-height:30px;padding:4px 10px;font-size:.76rem">查看清单 ↓</a>
   </div>
 
-  <!-- 1.8 学情全景 & 打卡实效仪表盘（一进门 3 秒看清当前真实水平、近 7 天效果、欧路同步与下轮动态喂料！） -->
+  <!-- 2. 第一执行区：今日铁面核心硬任务（行动优先，首屏即开练！） -->
+  <section class="card" id="missionSection">
+    <div class="card-head">
+      <div>
+        <span class="badge" id="modeBadge">🎯 工作日铁面档</span>
+        <h2 style="margin-top:5px" id="missionHeading">🌅 今日核心提分（亮灯即通关）</h2>
+      </div>
+      <span class="badge gray tabular" id="lampCounter">0 / 2 盏灯</span>
+    </div>
+
+    <div class="first-thing-banner" id="protocolBanner">
+      <span>⚡</span>
+      <span id="protocolText">起床后碰任何杂事前，先点亮下面 2 盏绿灯。</span>
+    </div>
+
+    <div id="coreTasksBox"><div class="muted">正在加载今日铁面任务…</div></div>
+
+    <!-- 陪产假 / 周末充裕深潜块（切到 🚀 充裕深潜 才展开） -->
+    <div id="deepSection" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <b style="font-size:.94rem;color:#1d4ed8">🚀 充裕深潜加餐块（陪产假 / 周末 · 每块 25m 务必休息 5m）</b>
+        <span class="badge blue">防透支分块</span>
+      </div>
+      <div id="deepTasksBox"></div>
+    </div>
+  </section>
+
+  <!-- 3. 学情全景 & 打卡实效仪表盘（紧邻行动区：实时水平 + 8 大病灶消灭榜 + 欧路联动） -->
   <section class="card" id="progressGaugeCard">
     <div class="card-head">
       <div>
@@ -357,34 +376,7 @@
     </div>
   </section>
 
-  <!-- 2. 第一执行区：今日铁面核心硬任务（行动优先，不让图表挡在前面！） -->
-  <section class="card" id="missionSection">
-    <div class="card-head">
-      <div>
-        <span class="badge" id="modeBadge">🎯 工作日铁面档</span>
-        <h2 style="margin-top:5px" id="missionHeading">🌅 今日核心提分（亮灯即通关）</h2>
-      </div>
-      <span class="badge gray tabular" id="lampCounter">0 / 2 盏灯</span>
-    </div>
-
-    <div class="first-thing-banner" id="protocolBanner">
-      <span>⚡</span>
-      <span id="protocolText">起床后碰任何杂事前，先点亮下面 2 盏绿灯。</span>
-    </div>
-
-    <div id="coreTasksBox"><div class="muted">正在加载今日铁面任务…</div></div>
-
-    <!-- 陪产假 / 周末充裕深潜块（切到 🚀 充裕深潜 才展开） -->
-    <div id="deepSection" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <b style="font-size:.94rem;color:#1d4ed8">🚀 充裕深潜加餐块（陪产假 / 周末 · 每块 25m 务必休息 5m）</b>
-        <span class="badge blue">防透支分块</span>
-      </div>
-      <div id="deepTasksBox"></div>
-    </div>
-  </section>
-
-  <!-- 3. 严厉收官总清单：站外保温连胜（欧路 + 每日听力 + 金句）+ 缺一不报收官！ -->
+  <!-- 4. 严厉收官总清单：站外保温连胜（欧路 + 每日听力 + 金句）+ 缺一不报收官！ -->
   <section class="card" id="routineSection">
     <div class="card-head">
       <div>
@@ -556,8 +548,8 @@ function getWarmCounts() {
 
 function renderWarmStreaks() {
   const w = getWarmCounts();
-  document.getElementById("warmScoreText").textContent = `欧路 ${w.eudicTotal}天 · 听力 ${w.listenTotal}天 · 金句 ${w.goldenTotal}天`;
-  document.getElementById("warmSubText").textContent = `仅保温不断链 ≠ 核心提分`;
+  document.getElementById("warmScoreText").textContent = `欧路 ${w.eudicTotal} · 听 ${w.listenTotal} · 句 ${w.goldenTotal}`;
+  document.getElementById("warmSubText").textContent = `仅保温 ≠ 核心提分`;
 }
 
 function renderWeekDots(coreDateSet, todayPassedCnt = 0, todayTotalCnt = 2) {
@@ -592,7 +584,7 @@ function renderModeButtons() {
   if (!bar || !txt || !btn) return;
   if (locked) {
     bar.classList.add("locked");
-    txt.textContent = `🔒 今日已锁死「${MODE_NAMES[currentMode] || currentMode}」${modeLockInfo.lockedAt ? `（${modeLockInfo.lockedAt} 锁定）` : ""} · 特殊情况请找教练沟通解锁`;
+    txt.textContent = `🔒 ${modeLockInfo.lockedAt ? `${modeLockInfo.lockedAt} 已锁` : "今日已锁"}「${(MODE_NAMES[currentMode] || currentMode).replace(/^[^\s]+\s*/, "")}」· 特殊变动找教练`;
     btn.classList.add("hidden");
   } else {
     bar.classList.remove("locked");
@@ -741,11 +733,25 @@ function renderSchedule({ commitBadge = true } = {}) {
       radarBtn.className = "btn sm amber";
     } else if (pendingItems.length > 0) {
       radarBar.classList.remove("done");
+      const shHr = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date()));
+      const firstCore = plan.coreTasks.find((t) => !t.passed);
       const preview = pendingItems.map((it) => `${it.icon} ${it.short}`).join(" · ");
-      radarTxt.innerHTML = `🔔 <b>今日还差 ${pendingItems.length} 项未闭环</b>：${esc(preview)}`;
-      radarBtn.textContent = "去补齐 ↓";
-      radarBtn.href = "#routineSection";
-      radarBtn.className = "btn sm amber";
+      if (shHr >= 5 && shHr < 11 && firstCore) {
+        radarTxt.innerHTML = `🌅 <b>早间黄金块 · 此刻先点亮</b>：${esc(firstCore.title.replace(/^[^\s]+\s*/, ""))}（余 ${pendingItems.length} 项）`;
+        radarBtn.textContent = "立刻开练 →";
+        radarBtn.href = firstCore.href;
+        radarBtn.className = "btn sm";
+      } else if (shHr >= 11 && shHr < 17 && !h.eudic_done) {
+        radarTxt.innerHTML = `☀️ <b>午间碎片手机档（还差 ${pendingItems.length} 项）</b>：适合刷欧路 40 词 + 随身连播金句`;
+        radarBtn.textContent = "去收口 ↓";
+        radarBtn.href = "#routineSection";
+        radarBtn.className = "btn sm amber";
+      } else {
+        radarTxt.innerHTML = `🔔 <b>今日还差 ${pendingItems.length} 项未闭环</b>：${esc(preview)}`;
+        radarBtn.textContent = "去补齐 ↓";
+        radarBtn.href = firstCore ? firstCore.href : "#routineSection";
+        radarBtn.className = "btn sm amber";
+      }
     } else {
       radarBar.classList.add("done");
       radarTxt.innerHTML = `✅ <b>今日全部闭环！</b> 核心 ${passedCnt}/${totalCnt} · 保温 3/3（欧路/听力/金句），今晚安心休息。`;
@@ -787,8 +793,8 @@ function renderSchedule({ commitBadge = true } = {}) {
       </div>`;
     evBox.querySelectorAll("[data-quick-habit]").forEach((btn) => {
       btn.onclick = () => {
-        if (btn.dataset.quickHabit === "eudic") toggleHabitField("eudic_done", { eudic_words: 40 });
-        else if (btn.dataset.quickHabit === "listening") toggleHabitField("listening_done", { listening_min: 20 });
+        if (btn.dataset.quickHabit === "eudic") logExternalHabitWithCount("eudic");
+        else if (btn.dataset.quickHabit === "listening") logExternalHabitWithCount("listening");
       };
     });
   }
@@ -848,8 +854,32 @@ async function toggleHabitField(field, extra = {}) {
   showToast(nextVal ? "✅ 已 1 秒同步云端总账并刷新今日收官核验" : "已取消勾选，收官核验已更新");
 }
 
-document.getElementById("chipEudic").onclick = () => toggleHabitField("eudic_done", { eudic_words: todayHabit?.eudic_done ? 0 : 40 });
-document.getElementById("chipExtListen").onclick = () => toggleHabitField("listening_done", { listening_min: todayHabit?.listening_done ? 0 : 20 });
+function logExternalHabitWithCount(kind) {
+  if (kind === "eudic") {
+    if (todayHabit?.eudic_done) {
+      toggleHabitField("eudic_done", { eudic_words: 0 });
+      return;
+    }
+    const raw = prompt("确认今日已在欧路完成听音复习？请输入实际复习词数（默认 40 词）：", "40");
+    if (raw === null) return;
+    const words = Math.max(10, Math.min(500, Math.round(Number(raw) || 40)));
+    toggleHabitField("eudic_done", { eudic_words: words });
+    return;
+  }
+  if (kind === "listening") {
+    if (todayHabit?.listening_done) {
+      toggleHabitField("listening_done", { listening_min: 0 });
+      return;
+    }
+    const raw = prompt("确认今日已完成每日英语听力泛听？请输入实际分钟数（默认 20 分钟）：", "20");
+    if (raw === null) return;
+    const mins = Math.max(5, Math.min(240, Math.round(Number(raw) || 20)));
+    toggleHabitField("listening_done", { listening_min: mins });
+  }
+}
+
+document.getElementById("chipEudic").onclick = () => logExternalHabitWithCount("eudic");
+document.getElementById("chipExtListen").onclick = () => logExternalHabitWithCount("listening");
 document.getElementById("chipItalki").onclick = () => toggleHabitField("italki_done", { italki_teacher: "Andrea" });
 
 document.querySelectorAll("#sleepBtns [data-sleep]").forEach((b) => {
@@ -1081,16 +1111,18 @@ async function init() {
     currentMode = todayHabit.day_mode || "iron";
   }
 
-  // 聚合本周核心提分达标日期（严格排除纯保温打卡！）
+  // 聚合本周核心提分达标日期（全站严格验真：未跟读日记 / 不及格写作 / 敷衍口语 / 假专注一律不计数！）
+  const passedDiaries = diaries.filter((r) => Number(r.shadow_score || 0) >= 75 || r.shadowed === true);
+  const passedSpeaks = speakRows.filter((r) => r.band_est == null ? true : Number(r.band_est) >= 4.0);
+  const passedWrites = writeRows.filter((r) => r.score == null ? true : Number(r.score) >= 60);
+
   const coreDates = new Set();
   drillsDone.forEach((r) => r.drill_date && coreDates.add(r.drill_date));
   readSess.forEach((r) => r.passed && r.read_date && coreDates.add(r.read_date));
   epDone.forEach((r) => { const d = shanghaiYMD(r.completed_at); if (d) coreDates.add(d); });
-  speakRows.forEach((r) => r.speak_date && coreDates.add(r.speak_date));
-  writeRows.forEach((r) => r.write_date && coreDates.add(r.write_date));
-  diaries.forEach((r) => {
-    if (r.entry_date && (Number(r.shadow_score || 0) >= 75 || r.shadowed === true)) coreDates.add(r.entry_date);
-  });
+  passedSpeaks.forEach((r) => r.speak_date && coreDates.add(r.speak_date));
+  passedWrites.forEach((r) => r.write_date && coreDates.add(r.write_date));
+  passedDiaries.forEach((r) => r.entry_date && coreDates.add(r.entry_date));
   Object.values(currMap).forEach((c) => {
     const d = shanghaiYMD(c.completed_at || c.updated_at);
     if (d && c.status === "done") coreDates.add(d);
@@ -1099,11 +1131,12 @@ async function init() {
     if (h.log_date && (h.italki_done || h.murphy_unit)) coreDates.add(h.log_date);
   });
   Object.entries(checkins || {}).forEach(([d, c]) => {
-    if (c && Array.isArray(c.activities) && c.activities.length) coreDates.add(d);
+    const real = Array.isArray(c?.activities) ? c.activities.filter((a) => !String(a).startsWith("focus_")) : [];
+    if (real.length) coreDates.add(d);
   });
   coreDatesSet = coreDates;
 
-  // 今日各项真实完成态（全站铁面验真：A2 需复述验真 done、微日记需第 3 步跟读 ≥75、语法需真考过线！）
+  // 今日各项真实完成态（全站铁面验真：A2 需复述验真 done、微日记需第 3 步跟读 ≥75、口语需 ≥Band 4.0、语法需真考过线！）
   const todayActs = Array.isArray(checkins[today]?.activities) ? checkins[today].activities : [];
   const a2Today = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
@@ -1118,7 +1151,7 @@ async function init() {
     epDoneToday: epDone.some((r) => shanghaiYMD(r.completed_at) === today) || todayActs.includes("englishpod"),
     drillDoneToday,
     readDoneToday: readSess.some((r) => r.read_date === today && r.passed) || todayActs.includes("reading"),
-    speakDoneToday: speakRows.some((r) => r.speak_date === today) || todayActs.includes("speaking"),
+    speakDoneToday: passedSpeaks.some((r) => r.speak_date === today) || todayActs.includes("speaking") || todayActs.includes("speaking_60s"),
     diaryDoneToday: diaryFullDoneToday,
     diaryDraftToday,
     murphyDoneToday: murphyToday,
@@ -1136,7 +1169,7 @@ async function init() {
     await lockTodayMode(currentMode, { silent: true });
   }
 
-  // 本周统计渲染
+  // 本周统计渲染（严格同口径：只计完整过关的微日记与口语！）
   const mon = mondayOf(today);
   let weekCoreDays = 0;
   for (let i = 0; i < 7; i++) {
@@ -1145,10 +1178,10 @@ async function init() {
   const a2Done = Object.values(currMap).filter((c) => c.kind === "a2_listening" && c.status === "done").length;
   const murphyDone = Object.values(currMap).filter((c) => c.kind === "murphy_grammar" && c.status === "done").length;
   const murphyDebtDone = Object.values(currMap).filter((c) => c.kind === "murphy_debt" && c.status === "done").length;
-  const diaryWeek = diaries.filter((d) => d.entry_date && d.entry_date >= mon).length;
+  const diaryWeek = passedDiaries.filter((d) => d.entry_date && d.entry_date >= mon).length;
 
-  document.getElementById("northStarBadge").textContent = "Stage 1（90 天 4.25 → 5.5）";
-  document.getElementById("northStarText").textContent = "清空外教 A2 12 课 · 每日微日记/开口激活 8,490 词 · 语法错密减半。";
+  const nsTextEl = document.getElementById("northStarText");
+  if (nsTextEl) nsTextEl.textContent = "🧭 90 天唯一主线（4.25 → 5.5）：清空外教 A2 12 课 · 每日输出激活 8,490 词 · 语法错密减半";
   document.getElementById("coreScoreText").textContent = `${weekCoreDays} / 7 天达标`;
   document.getElementById("coreSubText").textContent = `A2 ${a2Done}/12 · 旧债 ${murphyDebtDone}/12 · 新蓝皮 +${murphyDone} · 微日记 ${diaryWeek}`;
 
@@ -1156,8 +1189,8 @@ async function init() {
   goldenInfo = computeGoldenSentenceDay(diaries);
   renderWarmStreaks();
 
-  // 可视化目标距离仪表（仅由不可自欺硬指标驱动：A2 40% + 旧债清仓 25% + 真实输出次数 35%）
-  const realOutputs = diaries.length + speakRows.length + italkiLessons.filter((l) => l.status === "completed").length;
+  // 可视化目标距离仪表（仅由不可自欺硬指标驱动：A2 40% + 旧债清仓 25% + 真实达标输出 35%）
+  const realOutputs = passedDiaries.length + passedSpeaks.length + italkiLessons.filter((l) => l.status === "completed").length;
   const stage1Pct = Math.min(
     100,
     Math.round((Math.min(12, a2Done) / 12) * 40 + (Math.min(12, murphyDebtDone) / 12) * 25 + (Math.min(30, realOutputs) / 30) * 35)
@@ -1204,8 +1237,8 @@ async function init() {
   const focusSec7d = (studyEvents || [])
     .filter((e) => e.event_date && e.event_date >= d7 && (e.event_type === "focus_complete" || e.page === "focus"))
     .reduce((acc, e) => acc + (Number(e.duration_sec) || 0), 0);
-  const out7d = diaries.filter((d) => d.entry_date && d.entry_date >= d7).length
-    + speakRows.filter((s) => s.speak_date && s.speak_date >= d7).length
+  const out7d = passedDiaries.filter((d) => d.entry_date && d.entry_date >= d7).length
+    + passedSpeaks.filter((s) => s.speak_date && s.speak_date >= d7).length
     + Object.values(habitsMap).filter((h) => h && h.log_date >= d7 && h.italki_done).length;
   const topWeakCat = (() => {
     const cnt = { ed: 0, prep: 0, articles: 0, s: 0, content: 0 };

@@ -1,7 +1,7 @@
 // XHX Learn v4.1.4 反分心专注舱引擎（零遮屏顶栏实时倒计时 + 绝不重置已计时间 + 打卡自动收工 + 切后台防分心）
 import { shanghaiToday, fmtClock, esc, resolveRoot } from "./config.js";
-import { recordDailyCheckin } from "./srs.js";
 import { fetchCloudStudyState, pushCloudStudyState, mergeFocusStats } from "./sync.js";
+import { trackStudyEvent } from "./v4.js";
 
 const ACTIVE_FOCUS_KEY = "ailearn_active_focus_v1";
 const FOCUS_STATS_KEY = "ailearn_focus_stats_v1";
@@ -153,14 +153,16 @@ export function stopFocusBlock({ completed = false, skipCheckin = false } = {}) 
           if (st.id && !cur.completedIds.includes(st.id)) cur.completedIds.push(st.id);
         }
       });
+      if ((st.focusedSec || 0) >= 60) {
+        trackStudyEvent("focus_complete", {
+          page: "focus",
+          duration_sec: Math.round(st.focusedSec || 0),
+          title: String(st.title || "").slice(0, 60),
+          completed: !!completed
+        }).catch(() => {});
+      }
     }
-    if (completed && !skipCheckin) {
-      recordDailyCheckin({
-        mode: (st.focusedSec || 0) >= 600 ? "standard_15min" : "quick_3min",
-        activity: `focus_${st.id || "block"}`,
-        seconds: Math.max(60, st.focusedSec || 180)
-      }).catch(() => {});
-    }
+    // 严格铁律：专注舱只记真实专注时长，绝不写入伪造的 focus_* 打卡以防混充今日核心达标！
   }
   saveActive(null);
   document.body.classList.remove("al-focus-mode", "al-focus-active");

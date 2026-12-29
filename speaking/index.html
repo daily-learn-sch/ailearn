@@ -161,7 +161,7 @@
   <!-- 题目卡 -->
   <section class="prompt-box" id="promptCard">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="mission-tag" id="promptBadge">💼 海外 Java 面试</span>
+      <span class="mission-tag" id="promptBadge">🌱 Stage 1 · 加载中…</span>
       <button type="button" class="btn sm" id="btnPlayPrompt" style="background:rgba(255,255,255,.16);color:#fff;min-height:32px">🔊 听题干</button>
     </div>
     <div class="prompt-q" id="promptEn">Loading…</div>
@@ -294,7 +294,7 @@
 <audio id="minePlayer" playsinline style="display:none"></audio>
 
 <script type="module">
-import { esc, escAttr, fmtClock, shanghaiToday, REMOTE_INTERVIEW_BOSSES } from "../shared/config.js";
+import { esc, escAttr, fmtClock, shanghaiToday, scoreText, REMOTE_INTERVIEW_BOSSES } from "../shared/config.js";
 import {
   VOICE_CAPSULE_PROMPT, EUDIC_CORE_BOOK_NAME, saveHabitLog,
   loadVoiceCapsules, loadItalkiLessons, saveItalkiLesson, pushToEudic, trackStudyEvent,
@@ -972,6 +972,14 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
           </div>
           <div style="font-size:1rem;line-height:1.8;color:#14532d;font-weight:500">${esc(primaryRewrite)}</div>
           ${fb.next_tip_cn ? `<div style="margin-top:8px;font-size:.84rem;color:var(--brand-ink)">💡 <b>跟读重点：</b>${esc(fb.next_tip_cn)}</div>` : ""}
+          <div style="margin-top:10px;padding-top:9px;border-top:1px dashed #86efac">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="font-size:.81rem;font-weight:700;color:#14532d">🎙️ 第三步真验：开口跟读这段 i+1 拿 ≥75 分</span>
+              <button type="button" class="btn sm" id="btnShadowRewrite">🎤 跟读这段拿分</button>
+            </div>
+            <div id="speakShadowStatus" class="muted" style="font-size:.78rem;margin-top:5px">听完上方真人示范后，按下跟读大声说一遍（Whisper 实时逐词比对）。</div>
+            <div id="speakShadowResult"></div>
+          </div>
         </div>` : ""}
 
       ${b7Rewrite && b7Rewrite !== primaryRewrite ? `
@@ -1037,15 +1045,75 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
         onState: (s) => {
           if (s === "loading") el.textContent = "⏳ 合成人声…";
           else if (s === "playing") el.textContent = "⏹ 停止";
-          else {
-            el.textContent = idleLabel;
-            markSpeakStep("spStepPlay");
-          }
+          else el.textContent = idleLabel;
         }
       });
     };
     bindTtsBtn(slowBtn, 0.85, "🔊 0.85x 慢听");
     bindTtsBtn(normBtn, 1.0, "▶ 真人示范");
+
+    // 第三步真录音跟读验证（与微日记一致，必须真实开口拿 ≥75 分才点亮第 3 步！）
+    const shBtn = document.getElementById("btnShadowRewrite");
+    if (shBtn && primaryRewrite) {
+      let shRec = { recording: false, stream: null, recorder: null, start: 0 };
+      shBtn.onclick = async () => {
+        const stEl = document.getElementById("speakShadowStatus");
+        const resEl = document.getElementById("speakShadowResult");
+        if (shRec.recording) {
+          if (Date.now() - shRec.start < REC_STOP_GUARD_MS) return;
+          shRec.recording = false;
+          shBtn.disabled = true;
+          shBtn.textContent = "⏳ Whisper 判分中…";
+          try { shRec.recorder?.stop(); } catch {}
+          return;
+        }
+        if (!canRecordAudio()) { stEl.textContent = "当前浏览器不支持麦克风录音"; return; }
+        pauseAllPageAudio();
+        shBtn.disabled = true;
+        shBtn.textContent = "开启麦克风…";
+        try {
+          const picked = document.getElementById("micSelect")?.value || "";
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: picked ? { deviceId: { exact: picked }, echoCancellation: true } : { echoCancellation: true } });
+          shRec.stream = stream;
+          const track = stream.getAudioTracks()[0];
+          const ok = await waitForAudibleTrack(track);
+          if (!ok) { releaseOwnedStream(shRec, stream); shBtn.disabled = false; shBtn.textContent = "🎤 跟读这段拿分"; stEl.textContent = retryMsgText({ reason: "unready" }); return; }
+          if (track && !track.muted) await new Promise((r) => setTimeout(r, REC_SETTLE_MS));
+          const chunks = [];
+          const rec = new MediaRecorder(stream);
+          shRec.recorder = rec;
+          rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+          rec.onstop = () => {
+            setTimeout(async () => {
+              releaseOwnedStream(shRec, stream);
+              const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+              const txt = await transcribeViaWorker(blob, primaryRewrite);
+              shBtn.disabled = false;
+              shBtn.textContent = "🎤 再跟读提分";
+              if (!txt) { stEl.textContent = "⚠️ 未识别到清晰英文，请大声再读一次。"; return; }
+              const graded = scoreText(primaryRewrite, txt);
+              const passed = graded.score >= 75;
+              stEl.textContent = passed ? `🎉 跟读通关 ${graded.score} 分！第 3 步已点亮！` : `💪 本次 ${graded.score} 分（目标 ≥75 分），对照红标词再读 1 遍！`;
+              resEl.innerHTML = `<div class="diff-box" style="margin-top:6px;font-size:.88rem">${graded.html}</div>`;
+              if (passed) {
+                markSpeakStep("spStepPlay");
+                showToast(`🎉 i+1 跟读 ${graded.score} 分通关！`);
+              }
+            }, REC_FLUSH_MS);
+          };
+          rec.start();
+          shRec.start = Date.now();
+          shRec.recording = true;
+          shBtn.disabled = false;
+          shBtn.textContent = "⏹ 读完了，停止判分";
+          stEl.textContent = "🎙️ 录音中… 请大声跟读上面绿色 i+1 自然口语版";
+        } catch {
+          shBtn.disabled = false;
+          shBtn.textContent = "🎤 跟读这段拿分";
+          stEl.textContent = "⚠️ 无法开启麦克风，请检查浏览器权限";
+        }
+      };
+    }
     card.querySelectorAll(".add-phrase").forEach((b) => {
       b.onclick = async () => {
         const ph = phrases[Number(b.dataset.idx)];
@@ -1076,12 +1144,17 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
       };
     }
 
-    await recordDailyCheckin({
-      mode: "quick_3min",
-      activity: isCapsuleMode ? "voice_capsule" : "speaking_60s",
-      seconds: Math.max(60, recState.seconds || 60),
-      score: Math.round((res.band_est || 5.0) * 10)
-    });
+    const spWordCnt = transcript.split(/\s+/).filter(Boolean).length;
+    if (spWordCnt >= 12 && Number(res.band_est || 0) >= 4.0) {
+      await recordDailyCheckin({
+        mode: "quick_3min",
+        activity: isCapsuleMode ? "voice_capsule" : "speaking_60s",
+        seconds: Math.max(60, recState.seconds || 60),
+        score: Math.round((res.band_est || 5.0) * 10)
+      });
+    } else {
+      showToast(`⚠️ 本次仅说 ${spWordCnt} 词（需 ≥12 词且 Band ≥4.0 才计入今日口语通关）`, 3800);
+    }
     loadHistory();
     loadCapsules();
     card.scrollIntoView({ behavior: "smooth", block: "start" });

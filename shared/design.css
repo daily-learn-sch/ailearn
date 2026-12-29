@@ -1359,7 +1359,8 @@ body.al-focus-mode .al-bottom-nav:hover {
   .skill-barrel-grid { grid-template-columns: repeat(2, 1fr); }
   .boss-grid { grid-template-columns: repeat(2, 1fr); }
   .pass-bar { grid-template-columns: 1fr; gap: 6px; }
-  .v4-dual-ledger { grid-template-columns: 1fr; }
+  .v4-dual-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+  .v4-ledger-box { padding: 9px 10px; border-radius: 12px; }
   .al-top-link.hide-xs { display: none; }
 }
 @media (max-width: 374px) {

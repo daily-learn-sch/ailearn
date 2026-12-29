@@ -469,15 +469,19 @@ document.getElementById("btnSubmitWrite").onclick = async () => {
     const playBtn = document.getElementById("btnPlayWriteUp");
     if (playBtn && fb.band7_upgrade) playBtn.onclick = () => playCoachTts(fb.band7_upgrade, { rate: 0.95 });
 
-    // 成功造句的词自动推进一次 SRS 复习状态并计入今日打卡！
-    for (const w of writeTargets) {
-      if (w && w.term && fullDeck.some((c) => c.term === w.term)) {
-        const card = fullDeck.find((c) => c.term === w.term);
-        if (card) saveSrsCard(scheduleNext(card, 4)).catch(() => {});
+    if (Number(res.score || 0) >= 60) {
+      // 仅 ≥60 分达标造句才推进 SRS 复习并计入今日微写作打卡！
+      for (const w of writeTargets) {
+        if (w && w.term && fullDeck.some((c) => c.term === w.term)) {
+          const card = fullDeck.find((c) => c.term === w.term);
+          if (card) saveSrsCard(scheduleNext(card, 4)).catch(() => {});
+        }
       }
+      await recordDailyCheckin({ mode: "quick_3min", activity: "micro_writing", seconds: 120, score: res.score });
+      showToast(`✅ 微写作 ${res.score} 分达标，已计入今日打卡！`);
+    } else {
+      showToast(`⚠️ 本次微写作 ${res.score} 分（需 ≥60 分才算通关），对照红笔修正再改写一遍！`, 4000);
     }
-    await recordDailyCheckin({ mode: "quick_3min", activity: "micro_writing", seconds: 120, score: res.score });
-    showToast("✅ 微写作批改完成，已计入今日打卡！");
   } catch (e) {
     out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;
   } finally {
