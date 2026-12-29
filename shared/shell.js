@@ -233,6 +233,10 @@ export function openAuthModal(reason = "") {
             <span style="font-size:.84rem;font-weight:700">⚙️ 默认 AI 引擎与深度</span>
             <span id="alModalEngineSlot"></span>
           </div>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--line);margin-bottom:10px;font-size:.8rem;cursor:pointer">
+            <span>🔁 <b>高价值词/短语自动同步欧路</b><br><small class="muted">口语/精听/阅读标星/日记/写作自动带原句推入核心本</small></span>
+            <input type="checkbox" id="alAutoEudicChk" style="width:18px;height:18px;flex:none;accent-color:var(--brand)">
+          </label>
           <div class="grid-2">
             <button class="btn sm ghost full" id="alTestProvidersBtn" type="button">🧪 检测 3 家模型</button>
             <button class="btn sm secondary full" id="alTestRemindBtn" type="button">📧 测试保底邮件</button>
@@ -257,6 +261,16 @@ export function openAuthModal(reason = "") {
     mountEngineSelect(backdrop.querySelector("#alModalEngineSlot"), {
       onChange: (p, d) => showToast(`已全局切换：${formatAiSelection(p, d)}`)
     });
+    const eudicChk = backdrop.querySelector("#alAutoEudicChk");
+    if (eudicChk) {
+      let curOn = true;
+      try { curOn = localStorage.getItem("ailearn_eudic_autosync_v1") !== "0"; } catch {}
+      eudicChk.checked = curOn;
+      eudicChk.onchange = () => {
+        try { localStorage.setItem("ailearn_eudic_autosync_v1", eudicChk.checked ? "1" : "0"); } catch {}
+        showToast(eudicChk.checked ? "✅ 已开启全站高价值词自动同步欧路" : "⏸ 已暂停自动同步欧路（仍可手动点推）");
+      };
+    }
 
     // 实时加载今日费用与月度汇总摘要
     fetchAiBilling()

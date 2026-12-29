@@ -244,7 +244,7 @@ import { isSignedIn } from "../shared/auth.js";
 import { sbGet, sbPost, sbPatch, sbUploadStorage } from "../shared/supabase.js";
 import { createAudioDeck } from "../shared/player.js";
 import { recordDailyCheckin, addWordToSrs } from "../shared/srs.js";
-import { pushToEudic, EUDIC_CORE_BOOK_NAME } from "../shared/v4.js";
+import { pushToEudic, EUDIC_CORE_BOOK_NAME, isAutoSyncEudicEnabled } from "../shared/v4.js";
 import {
   REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
   isIOSDevice, canRecordAudio, canLocalSpeechRecognition,
@@ -688,9 +688,11 @@ async function finishDictationStep() {
   )].slice(0, 12);
   const pDict = document.getElementById("pStepDict");
   if (pDict && avg >= 75) { pDict.classList.add("ok"); pDict.querySelector(".dot").textContent = "✓"; }
+  const DICT_STOP = new Set(["the","and","for","are","but","not","you","all","can","had","her","was","one","our","out","has","his","how","its","may","new","now","old","see","two","way","who","did","get","let","put","say","she","too","use","that","with","have","this","will","your","from","they","know","want","been","good","much","some","time","very","when","come","here","just","like","long","make","many","more","only","over","such","take","than","them","well","were","what","into","about","after","could","their","there","these","think","which","would"]);
+  const highValWrongWords = allWrongWords.filter((w) => !DICT_STOP.has(String(w).toLowerCase())).slice(0, 5);
   box.innerHTML = `
     <div style="font-weight:700;font-size:1rem">${avg >= 75 ? "✅ 听写达标" : "⚠️ 听写完成"} · 平均 ${avg} 分${avg < 75 ? "（建议 ≥75 分，可看错因后重刷）" : ""}</div>
-    <p style="margin:4px 0 10px;font-size:.86rem">错词已自动收入站内错词本。${allWrongWords.length ? `本篇暴露 ${allWrongWords.length} 个薄弱词，可一键推入欧路核心本。` : "继续 2 分钟跟读即可点亮全部通关灯！"}</p>
+    <p style="margin:4px 0 10px;font-size:.86rem" id="dictEudicAutoMsg">错词已自动收入站内错词本。${highValWrongWords.length ? (isAutoSyncEudicEnabled() ? `正在自动带原句同步 ${highValWrongWords.length} 个高价值薄弱词至欧路核心本…` : `本篇暴露 ${allWrongWords.length} 个薄弱词，可一键推入欧路核心本。`) : "继续 2 分钟跟读即可点亮全部通关灯！"}</p>
     <div class="btn-row">
       <button type="button" class="btn" id="btnGoShadow">下一步：跟读与 A/B 对比 →</button>
       ${allWrongWords.length ? `<button type="button" class="btn sm ghost" id="btnPushDictEudic">↗ 推 ${allWrongWords.length} 错词到欧路</button>` : ""}
@@ -698,15 +700,26 @@ async function finishDictationStep() {
     </div>`;
   document.getElementById("btnGoShadow").onclick = () => goStep("shadowing");
   document.getElementById("btnQuickFinish").onclick = () => finishAllTraining();
+  const buildWordItems = (list) => list.map((w) => {
+    const hitSen = (drill?.sentences || []).find((s) => String(s.text || "").toLowerCase().includes(w.toLowerCase()));
+    return { word: w, context_line: hitSen ? hitSen.text : (drill?.passage || "").slice(0, 200), star: 3 };
+  });
   const pe = document.getElementById("btnPushDictEudic");
+  if (highValWrongWords.length && isAutoSyncEudicEnabled()) {
+    pushToEudic(buildWordItems(highValWrongWords), EUDIC_CORE_BOOK_NAME, "", "精听听写")
+      .then((r) => {
+        const msgEl = document.getElementById("dictEudicAutoMsg");
+        if (r && r.ok && r.pushed) {
+          if (msgEl) msgEl.textContent = `✅ 错词已入站内错词本，并自动带原句同步 ${r.pushed} 个高价值词（${(r.words || []).join(" · ")}）至欧路核心本！`;
+          if (pe) pe.textContent = `✅ 已自动推欧路 (${r.pushed} 词)`;
+        }
+      })
+      .catch(() => {});
+  }
   if (pe) {
     pe.onclick = async () => {
       pe.disabled = true;
-      const wordItems = allWrongWords.map((w) => {
-        const hitSen = (drill?.sentences || []).find((s) => String(s.text || "").toLowerCase().includes(w.toLowerCase()));
-        return { word: w, context_line: hitSen ? hitSen.text : (drill?.passage || "").slice(0, 200), star: 3 };
-      });
-      const r = await pushToEudic(wordItems);
+      const r = await pushToEudic(buildWordItems(allWrongWords), EUDIC_CORE_BOOK_NAME, "", "精听听写");
       if (r.ok) {
         pe.textContent = `✅ 已带例句推入欧路 (${r.pushed} 词)`;
         showToast(`✅ 已带原句推送至欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
@@ -775,7 +788,7 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes,
             <div style="margin-top:3px;font-weight:650;color:#14532d">${esc(res.oral_imitation_en)}</div>
           </div>` : ""}
           ${res.drill_10s ? `<div style="margin-top:6px;color:var(--brand-ink);font-weight:600;font-size:.85rem">⚡ 10 秒模仿口诀：${esc(res.drill_10s)}</div>` : ""}
-          ${phrases.length ? `<div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm ghost" data-push-ph="1">↗ 推核心表达 (${phrases.join(" / ")}) 到欧路</button></div>` : ""}
+          ${res.eudic?.pushed > 0 ? `<div style="margin-top:8px;font-size:.78rem;color:var(--brand-ink);font-weight:650">✅ 已自动带原句同步至欧路核心本：${esc((res.eudic.words || []).join(" · "))}</div>` : (phrases.length ? `<div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm ghost" data-push-ph="1">↗ 推核心表达 (${phrases.join(" / ")}) 到欧路</button></div>` : "")}
         </div>`;
       const playImi = box.querySelector("[data-play-imi]");
       if (playImi && res.oral_imitation_en) {

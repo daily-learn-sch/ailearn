@@ -498,7 +498,7 @@ export async function loadStudyEvents(days = 14) {
   const since = addDays(shanghaiToday(), -(days - 1));
   if (isSignedIn() && !missingTables.has("study_events")) {
     try {
-      const rows = await sbGet("study_events", `event_date=gte.${since}&page=not.in.(ai_billing,ai_budget_cfg)&order=created_at.desc&limit=300`);
+      const rows = await sbGet("study_events", `event_date=gte.${since}&page=not.in.(ai_billing,ai_budget_cfg,eudic_snapshot)&order=created_at.desc&limit=300`);
       if (Array.isArray(rows)) {
         writeLs(LS_EVENTS, rows);
         return rows;
@@ -508,12 +508,30 @@ export async function loadStudyEvents(days = 14) {
     }
   }
   return Array.isArray(local)
-    ? local.filter((e) => (!e.event_date || e.event_date >= since) && e.page !== "ai_billing" && e.page !== "ai_budget_cfg")
+    ? local.filter((e) => (!e.event_date || e.event_date >= since) && e.page !== "ai_billing" && e.page !== "ai_budget_cfg" && e.page !== "eudic_snapshot")
     : [];
 }
 
-// ---------- 6. 欧路 OpenAPI 前端安全客户端（v4.1 支持携带真实语境例句 context_line 与星级！） ----------
-export async function pushToEudic(words, categoryName = EUDIC_CORE_BOOK_NAME, contextLine = "") {
+const LS_EUDIC_AUTOSYNC = "ailearn_eudic_autosync_v1";
+
+export function isAutoSyncEudicEnabled() {
+  try {
+    const v = localStorage.getItem(LS_EUDIC_AUTOSYNC);
+    return v === null ? true : v !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoSyncEudicEnabled(on) {
+  try {
+    localStorage.setItem(LS_EUDIC_AUTOSYNC, on ? "1" : "0");
+  } catch {}
+  return !!on;
+}
+
+// ---------- 6. 欧路 OpenAPI 前端安全客户端（v4.3 支持每日快照拉取 + 全站自动同步带原句与来源日志） ----------
+export async function pushToEudic(words, categoryName = EUDIC_CORE_BOOK_NAME, contextLine = "", source = "站内同步") {
   const arr = Array.isArray(words) ? words : [words];
   const items = arr
     .map((w) => {
@@ -536,10 +554,29 @@ export async function pushToEudic(words, categoryName = EUDIC_CORE_BOOK_NAME, co
       items,
       words: items.map((x) => x.word),
       context_line: String(contextLine || "").trim(),
-      category_name: categoryName
+      category_name: categoryName,
+      source
     })
   });
   return resp.json().catch(() => ({ ok: false, message: `HTTP ${resp.status}` }));
+}
+
+export async function fetchEudicSnapshot(forceRefresh = false) {
+  if (!isSignedIn()) return null;
+  try {
+    const token = await getAccessToken();
+    const resp = await fetch(
+      `${getApiBase()}${forceRefresh ? "/api/eudic/snapshot/refresh" : "/api/eudic/snapshot"}`,
+      {
+        method: forceRefresh ? "POST" : "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store"
+      }
+    );
+    return await resp.json();
+  } catch (e) {
+    return { ok: false, error: e.message || "网络异常" };
+  }
 }
 
 export async function fetchEudicCoreWords(limit = 30) {

@@ -168,7 +168,9 @@ export async function callCoachApi(path, body = {}, { timeoutMs = 80000 } = {}) 
   }
   const token = await getAccessToken();
   const depth = body?.depth || getPreferredDepth();
-  const payload = { provider: getPreferredProvider(), depth, ...(body || {}) };
+  let autoSyncEudic = true;
+  try { autoSyncEudic = localStorage.getItem("ailearn_eudic_autosync_v1") !== "0"; } catch {}
+  const payload = { provider: getPreferredProvider(), depth, sync_eudic: autoSyncEudic, ...(body || {}) };
   const effectiveTimeout = depth === "deep" ? Math.max(timeoutMs, 95000) : timeoutMs;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), effectiveTimeout);

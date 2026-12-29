@@ -951,7 +951,7 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
         <div style="margin-top:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
             <div style="font-weight:700;font-size:.9rem">💎 值得收进错词本 &amp; 欧路的实用表达</div>
-            <button type="button" class="btn sm ghost" id="btnPushSpeakEudic">↗ 全部推入欧路核心本</button>
+            <button type="button" class="btn sm ghost" id="btnPushSpeakEudic">${res.eudic?.pushed > 0 ? `✅ 已自动同步 ${res.eudic.pushed} 词至欧路` : "↗ 全部推入欧路核心本"}</button>
           </div>
           ${phrases.map((ph, idx) => `
             <div class="phrase-row">
@@ -1032,7 +1032,7 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
           context_line: primaryRewrite || currentPrompt?.prompt_en || "",
           star: 3
         }));
-        const r = await pushToEudic(richPhrases, EUDIC_CORE_BOOK_NAME, primaryRewrite || "");
+        const r = await pushToEudic(richPhrases, EUDIC_CORE_BOOK_NAME, primaryRewrite || "", "微口语");
         if (r.ok) {
           peBtn.textContent = `✅ 已带例句推欧路 (${r.pushed})`;
           showToast(`✅ 已带本篇例句推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);

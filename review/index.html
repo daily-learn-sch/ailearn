@@ -132,7 +132,7 @@
 import { esc, shanghaiToday } from "../shared/config.js";
 import { isSignedIn } from "../shared/auth.js";
 import { loadReviewDeck, saveSrsCard, scheduleNext, addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
-import { pushToEudic, EUDIC_CORE_BOOK_NAME } from "../shared/v4.js";
+import { pushToEudic, EUDIC_CORE_BOOK_NAME, isAutoSyncEudicEnabled } from "../shared/v4.js";
 import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
 
@@ -335,7 +335,7 @@ async function renderCard() {
   if (pushCardBtn) {
     pushCardBtn.onclick = async () => {
       pushCardBtn.disabled = true;
-      const r = await pushToEudic([{ word: card.term, context_line: card.context_en || "", star: 3 }], EUDIC_CORE_BOOK_NAME, card.context_en || "");
+      const r = await pushToEudic([{ word: card.term, context_line: card.context_en || "", star: 3 }], EUDIC_CORE_BOOK_NAME, card.context_en || "", "错词复习");
       if (r.ok) {
         pushCardBtn.textContent = "✅ 已带例句推欧路";
         showToast(`✅ 「${card.term}」已带原句推送至欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
@@ -351,9 +351,14 @@ async function renderCard() {
     await saveSrsCard(updated);
     queue.shift();
     if (grade <= 1) {
-      // 忘了：放回本轮队列末尾立即巩固
+      // 忘了：放回本轮队列末尾立即巩固；顽固词(lapses>=2)自动 4 星同步到欧路核心本！
       queue.push({ ...updated, _typed: "" });
-      showToast("已排到本轮末尾再练一次");
+      if ((updated.lapses || 0) >= 2 && isAutoSyncEudicEnabled()) {
+        pushToEudic([{ word: card.term, context_line: card.context_en || "", star: 4 }], EUDIC_CORE_BOOK_NAME, card.context_en || "", "顽固错词").catch(() => {});
+        showToast("已排到本轮末尾 + 4★ 自动同步至欧路核心本");
+      } else {
+        showToast("已排到本轮末尾再练一次");
+      }
     } else {
       doneCount++;
     }
@@ -459,6 +464,7 @@ document.getElementById("btnSubmitWrite").onclick = async () => {
         ${usage.length ? `<div style="margin-bottom:8px">${usage.map((u) => `<div style="font-size:.84rem">${u.used_well ? "✅" : "⚠️"} <b>${esc(u.word)}</b>：${esc(u.note_cn || "")}</div>`).join("")}</div>` : ""}
         ${issues.length ? issues.map((it) => `<div class="fix-item"><span style="color:var(--danger)">${esc(it.original)}</span> → <b>${esc(it.fix)}</b><div class="muted" style="font-size:.8rem">${esc(it.why_cn || "")}</div></div>`).join("") : ""}
         ${fb.coach_note_cn ? `<div style="font-size:.86rem;color:var(--brand-ink);font-weight:600">💡 教练总结：${esc(fb.coach_note_cn)}</div>` : ""}
+        ${res.eudic?.pushed > 0 ? `<div style="margin-top:8px;font-size:.78rem;color:var(--brand-ink);font-weight:650">✅ 已自动带升级原句同步至欧路核心本：${esc((res.eudic.words || []).join(" · "))}</div>` : ""}
       </div>`;
     const playBtn = document.getElementById("btnPlayWriteUp");
     if (playBtn && fb.band7_upgrade) playBtn.onclick = () => playCoachTts(fb.band7_upgrade, { rate: 0.95 });
@@ -519,7 +525,12 @@ document.getElementById("btnAddWord").onclick = () => {
   if (!term || !term.trim()) return;
   const meaning = prompt("输入中文释义（可留空，复习时自动查内置离线词典）：") || "";
   addWordToSrs({ term: term.trim(), meaning: meaning.trim(), source: "manual" }).then(() => {
-    showToast(`✅ 已加入错词本：${term.trim()}`);
+    if (isAutoSyncEudicEnabled()) {
+      pushToEudic([{ word: term.trim(), context_line: meaning.trim(), star: 3 }], EUDIC_CORE_BOOK_NAME, "", "手动加词").catch(() => {});
+      showToast(`✅ 已加入错词本并自动同步欧路：${term.trim()}`);
+    } else {
+      showToast(`✅ 已加入错词本：${term.trim()}`);
+    }
     init();
   });
 };

@@ -436,7 +436,13 @@ document.getElementById("btnFinishEp").onclick = async () => {
   });
   const bWords = [...errorBuckets.B, ...errorBuckets.A].filter(Boolean).slice(0, 15);
   if (bWords.length) {
-    import("../shared/v4.js").then(({ pushToEudic }) => pushToEudic(bWords)).catch(() => {});
+    import("../shared/v4.js")
+      .then(({ pushToEudic, isAutoSyncEudicEnabled, EUDIC_CORE_BOOK_NAME }) => {
+        if (isAutoSyncEudicEnabled()) {
+          return pushToEudic(bWords, EUDIC_CORE_BOOK_NAME, chapter.title || "", "EnglishPod B类词");
+        }
+      })
+      .catch(() => {});
   }
   completions.add(chapter.id);
   showToast(`🎉 EnglishPod ${chapter.id} 20 分钟原子精听通关${bWords.length ? `（已同步 ${bWords.length} 个 B 类词）` : ""}！`);

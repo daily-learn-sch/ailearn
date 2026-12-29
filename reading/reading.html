@@ -235,7 +235,7 @@ import { esc, escAttr, shanghaiToday } from "../shared/config.js";
 import { isSignedIn } from "../shared/auth.js";
 import { sbGet, sbPost, sbUpsert } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
-import { pushToEudic, EUDIC_CORE_BOOK_NAME } from "../shared/v4.js";
+import { pushToEudic, EUDIC_CORE_BOOK_NAME, isAutoSyncEudicEnabled } from "../shared/v4.js";
 import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
 
@@ -518,8 +518,18 @@ async function toggleMark(kind, text) {
   if (!old) fields.tap_count = row.tap_count;
   await queueUpsert(key, fields);
   if (nextMarked && kind !== "sentence") {
-    addWordToSrs({ term: text, meaning: row.meaning || "", source: "reading_star" }).catch(() => {});
-    showToast(`⭐ 已标重点并加入错词复习本：${text}`);
+    const ctxLine = (lkCtx && lkCtx.text === text && lkCtx.context_en) ? lkCtx.context_en : "";
+    addWordToSrs({ term: text, meaning: row.meaning || "", context_en: ctxLine, source: "reading_star" }).catch(() => {});
+    if (isAutoSyncEudicEnabled()) {
+      pushToEudic([{ word: text, context_line: ctxLine, star: 3 }], EUDIC_CORE_BOOK_NAME, ctxLine, "阅读标星")
+        .then((r) => {
+          if (r && r.ok && r.pushed) showToast(`⭐ 已收藏并自动带原句同步欧路：${text}`);
+          else showToast(`⭐ 已标重点并加入错词复习本：${text}`);
+        })
+        .catch(() => showToast(`⭐ 已标重点并加入错词复习本：${text}`));
+    } else {
+      showToast(`⭐ 已标重点并加入错词复习本：${text}`);
+    }
   }
   applyMarksToBody();
   refreshLkMarkBtn();
@@ -629,7 +639,7 @@ document.getElementById("lkEudicPush").onclick = async () => {
   if (!lkCtx || !lkCtx.text) return;
   const btn = document.getElementById("lkEudicPush");
   btn.disabled = true;
-  const r = await pushToEudic([{ word: lkCtx.text, context_line: lkCtx.context_en || "", star: 3 }], EUDIC_CORE_BOOK_NAME, lkCtx.context_en || "");
+  const r = await pushToEudic([{ word: lkCtx.text, context_line: lkCtx.context_en || "", star: 3 }], EUDIC_CORE_BOOK_NAME, lkCtx.context_en || "", "阅读查词");
   btn.disabled = false;
   if (r.ok) showToast(`✅ 「${lkCtx.text}」已带原句推入欧路「${r.categoryName || EUDIC_CORE_BOOK_NAME}」`);
   else showToast(r.message || r.error || "欧路推送失败", 3800);
@@ -691,7 +701,8 @@ async function analyzeSentenceWithAi(sentenceText) {
           </div>
           <div style="font-weight:700;color:var(--brand-ink);margin-top:4px">${esc(rp.template)}</div>
           ${rp.example_en ? `<div style="margin-top:4px;font-size:.86rem">${esc(rp.example_en)}</div>` : ""}
-        </div>` : ""}`;
+        </div>` : ""}
+      ${res.eudic?.pushed > 0 ? `<div style="margin-top:9px;font-size:.78rem;color:var(--brand-ink);font-weight:650">✅ 已自动同步高价值表达至欧路核心本：${esc((res.eudic.words || []).join(" · "))}</div>` : ""}`;
     const sp = document.getElementById("btnSpeakTpl");
     if (sp && rp.example_en) sp.onclick = () => playCoachTts(rp.example_en, { rate: 0.95 });
   } catch (e) {

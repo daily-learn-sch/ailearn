@@ -181,7 +181,263 @@ async function sbAdminUpsert(env, table, body, onConflict = "") {
 const R2_DRILLS_INDEX_KEY = "drills/index.json";
 const R2_CRON_STATUS_KEY = "ops/cron-status.json";
 const R2_EUDIC_META_KEY = "ops/eudic-meta.json";
+const R2_EUDIC_SNAPSHOT_KEY = "ops/eudic-snapshot.json";
+const R2_EUDIC_AUTOSYNC_KEY = "ops/eudic-autosync-log.json";
 const EUDIC_CORE_BOOK_NAME = "01_核心高频与实战词";
+
+const EUDIC_STOPWORDS = new Set([
+  "a", "an", "the", "is", "am", "are", "was", "were", "be", "been", "being",
+  "to", "of", "in", "on", "at", "by", "for", "with", "from", "into", "about", "as",
+  "it", "its", "this", "that", "these", "those", "he", "she", "we", "they", "you", "me", "him", "her", "us", "them",
+  "my", "your", "his", "our", "their", "and", "or", "but", "so", "if", "not", "no", "yes",
+  "do", "does", "did", "done", "have", "has", "had", "will", "would", "can", "could", "may", "might", "must", "shall", "should",
+  "very", "just", "only", "also", "too", "here", "there", "then", "now", "when", "where", "what", "who", "how", "why",
+  "good", "bad", "big", "small", "new", "old", "day", "time", "year", "work", "make", "get", "go", "come", "see", "know", "say", "said",
+  "like", "one", "two", "three", "more", "most", "some", "any", "all", "many", "much", "other", "well", "really", "thing", "things", "people"
+]);
+
+function isWorthSyncingToEudic(rawWord) {
+  const clean = String(rawWord || "")
+    .replace(/[\u4e00-\u9fff（(].*$/g, "")
+    .trim()
+    .replace(/^[^a-zA-Z]+|[^a-zA-Z'-]+$/g, "")
+    .replace(/\s+/g, " ");
+  if (!clean || clean.length < 3 || clean.length > 42) return "";
+  if (!/[a-zA-Z]{2,}/.test(clean)) return "";
+  const parts = clean.split(" ");
+  if (parts.length > 5) return "";
+  if (parts.length === 1 && EUDIC_STOPWORDS.has(clean.toLowerCase())) return "";
+  if (parts.every((p) => EUDIC_STOPWORDS.has(p.toLowerCase()))) return "";
+  return clean;
+}
+
+function shanghaiTimeStr() {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Shanghai",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).format(new Date());
+}
+
+async function appendEudicAutoSyncLog(env, entry) {
+  if (!env.AUDIO_BUCKET || !entry || !entry.pushed) return;
+  try {
+    const cur = await r2GetJson(env, R2_EUDIC_AUTOSYNC_KEY, { items: [] });
+    const items = Array.isArray(cur?.items) ? cur.items : [];
+    items.unshift({
+      at: new Date().toISOString(),
+      date: shanghaiToday(),
+      time_cst: shanghaiTimeStr(),
+      source: String(entry.source || "系统自动").slice(0, 32),
+      pushed: Number(entry.pushed) || 0,
+      words: Array.isArray(entry.words) ? entry.words.slice(0, 12) : [],
+      categoryName: String(entry.categoryName || EUDIC_CORE_BOOK_NAME)
+    });
+    await r2PutJson(env, R2_EUDIC_AUTOSYNC_KEY, { updatedAt: new Date().toISOString(), items: items.slice(0, 40) }, "private, no-cache");
+  } catch {}
+}
+
+async function autoSyncHighValueWordsToEudic(
+  env,
+  candidates,
+  { source = "系统自动", defaultContext = "", maxItems = 5, categoryName = EUDIC_CORE_BOOK_NAME, star = 3, enabled = true } = {}
+) {
+  if (!enabled || !env.EUDIC_API_TOKEN) {
+    return { ok: false, configured: !!env.EUDIC_API_TOKEN, pushed: 0, words: [], skipped: !enabled };
+  }
+  const arr = Array.isArray(candidates) ? candidates : [candidates];
+  const filtered = [];
+  const seen = new Set();
+  for (const c of arr) {
+    const rawW = typeof c === "string" ? c : (c?.word || c?.phrase || c?.term || "");
+    const clean = isWorthSyncingToEudic(rawW);
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const ctx = String((typeof c === "object" && (c?.context_line || c?.example_en)) || defaultContext || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 260);
+    filtered.push({
+      word: clean,
+      context_line: ctx,
+      star: Math.max(1, Math.min(5, Number((typeof c === "object" && c?.star) || star) || 3))
+    });
+    if (filtered.length >= maxItems) break;
+  }
+  if (!filtered.length) {
+    return { ok: true, configured: true, pushed: 0, words: [] };
+  }
+  try {
+    const res = await pushWordsToEudic(env, filtered, categoryName, defaultContext);
+    if (res.ok && res.pushed > 0) {
+      await appendEudicAutoSyncLog(env, {
+        source,
+        pushed: res.pushed,
+        words: res.words,
+        categoryName: res.categoryName
+      });
+    }
+    return res;
+  } catch (e) {
+    return { ok: false, configured: true, pushed: 0, words: [], error: e.message || String(e) };
+  }
+}
+
+async function syncEudicDailySnapshot(env, { force = false } = {}) {
+  const today = shanghaiToday();
+  const prev = await r2GetJson(env, R2_EUDIC_SNAPSHOT_KEY, null);
+  if (!env.EUDIC_API_TOKEN) {
+    return { ok: false, configured: false, snapshot: prev, message: "未配置 EUDIC_API_TOKEN" };
+  }
+  if (!force && prev && prev.synced_at) {
+    const ageMs = Date.now() - Date.parse(prev.synced_at);
+    if (ageMs >= 0 && ageMs < 6 * 3600 * 1000 && prev.synced_date === today) {
+      return { ok: true, configured: true, cached: true, snapshot: prev };
+    }
+  }
+  try {
+    const catRes = await eudicApiFetch(env, "/studylist/category?language=en");
+    const cats = Array.isArray(catRes?.data) ? catRes.data : (Array.isArray(catRes) ? catRes : []);
+    const core =
+      cats.find((c) => String(c?.name || "").trim() === EUDIC_CORE_BOOK_NAME) ||
+      cats.find((c) => String(c?.name || "").includes("核心高频")) ||
+      cats.find((c) => String(c?.id) === "0") ||
+      cats[0] ||
+      { id: "0", name: EUDIC_CORE_BOOK_NAME };
+    const coreId = String(core.id ?? "0");
+    const coreName = String(core.name || EUDIC_CORE_BOOK_NAME);
+
+    // 同步刷新分类缓存
+    await r2PutJson(env, R2_EUDIC_META_KEY, {
+      categoryId: coreId,
+      categoryName: coreName,
+      totalCategories: cats.length,
+      updatedAt: new Date().toISOString()
+    }, "private, no-cache").catch(() => {});
+
+    // 拉取核心词本词条（最多 6 页 × 100 = 600 词，个人核心词本秒级拉全）
+    const allItems = [];
+    for (let page = 1; page <= 6; page++) {
+      const wRes = await eudicApiFetch(
+        env,
+        `/studylist/words/${encodeURIComponent(coreId)}?language=en&page=${page}&page_size=100`
+      );
+      const batch = Array.isArray(wRes?.data) ? wRes.data : (Array.isArray(wRes) ? wRes : []);
+      for (const it of batch) {
+        const w = typeof it === "string" ? it : String(it?.word || "").trim();
+        if (!w) continue;
+        allItems.push({
+          word: w,
+          add_time: typeof it === "object" ? String(it?.add_time || it?.addTime || "") : "",
+          star: typeof it === "object" ? Number(it?.star || 0) : 0
+        });
+      }
+      if (batch.length < 100) break;
+    }
+
+    // 拉取欧路最新笔记（官方 /studylist/notes 接口，捕获你在欧路里刚查词记下的笔记）
+    let recentNotesWords = [];
+    try {
+      const nRes = await eudicApiFetch(env, "/studylist/notes?language=en&page=1&page_size=20");
+      const nList = Array.isArray(nRes?.data) ? nRes.data : (Array.isArray(nRes) ? nRes : []);
+      recentNotesWords = nList
+        .map((n) => String(n?.word || n?.title || "").trim())
+        .filter(isPracticalActivationWord)
+        .slice(0, 12);
+    } catch {}
+
+    const d7 = addDaysYmd(today, -6);
+    const sorted = allItems.slice().sort((a, b) => String(b.add_time || "").localeCompare(String(a.add_time || "")));
+    const recentWords = sorted.map((x) => x.word).filter(isPracticalActivationWord).slice(0, 25);
+    const byAddTime7d = sorted
+      .filter((x) => x.add_time && String(x.add_time).slice(0, 10) >= d7)
+      .map((x) => x.word)
+      .filter(isPracticalActivationWord);
+
+    const prevSet = new Set(Array.isArray(prev?.sample_words_lower) ? prev.sample_words_lower : []);
+    const diffNewWords = prevSet.size
+      ? allItems.map((x) => x.word).filter((w) => !prevSet.has(w.toLowerCase()) && isPracticalActivationWord(w))
+      : [];
+    const newWords7d = [...new Set([...byAddTime7d, ...diffNewWords])].slice(0, 20);
+    const prevCount = Number(prev?.core_count);
+    const deltaFromPrev = Number.isFinite(prevCount) ? allItems.length - prevCount : 0;
+
+    const snapshot = {
+      synced_at: new Date().toISOString(),
+      synced_date: today,
+      synced_time_cst: shanghaiTimeStr(),
+      category_id: coreId,
+      category_name: coreName,
+      total_categories: cats.length,
+      categories: cats.slice(0, 12).map((c) => ({ id: String(c?.id ?? ""), name: String(c?.name || "") })),
+      core_count: allItems.length,
+      core_count_capped: allItems.length >= 600,
+      delta_from_prev: deltaFromPrev,
+      recent_words: recentWords,
+      new_words_7d: newWords7d,
+      recent_notes_words: recentNotesWords,
+      sample_words_lower: allItems.slice(0, 600).map((x) => x.word.toLowerCase())
+    };
+    await r2PutJson(env, R2_EUDIC_SNAPSHOT_KEY, snapshot, "private, no-cache").catch(() => {});
+
+    // 每日落库 1 条轻快照至 Supabase study_events (page = 'eudic_snapshot') 以便回溯历史趋势
+    try {
+      const existsToday = await sbAdminGet(env, "study_events", `page=eq.eudic_snapshot&event_date=eq.${today}&select=id&limit=1`);
+      if (!Array.isArray(existsToday) || !existsToday.length) {
+        const hourCst = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date())) || 7;
+        await sbAdminInsert(env, "study_events", {
+          event_date: today,
+          hour_cst: hourCst,
+          page: "eudic_snapshot",
+          event_type: "daily_pull",
+          duration_sec: 0,
+          meta: {
+            category_name: coreName,
+            core_count: allItems.length,
+            total_categories: cats.length,
+            delta_from_prev: deltaFromPrev,
+            new_words_7d: newWords7d.slice(0, 10),
+            recent_notes_words: recentNotesWords.slice(0, 8)
+          }
+        });
+      }
+    } catch {}
+
+    return { ok: true, configured: true, cached: false, snapshot };
+  } catch (e) {
+    return { ok: false, configured: true, snapshot: prev, error: e.message || String(e) };
+  }
+}
+
+async function getEudicDashboardData(env, { force = false } = {}) {
+  const [snapRes, logDoc] = await Promise.all([
+    syncEudicDailySnapshot(env, { force }),
+    r2GetJson(env, R2_EUDIC_AUTOSYNC_KEY, { items: [] })
+  ]);
+  const today = shanghaiToday();
+  const items = Array.isArray(logDoc?.items) ? logDoc.items : [];
+  const todayItems = items.filter((x) => x.date === today);
+  const todayWords = [...new Set(todayItems.flatMap((x) => x.words || []))];
+  const snap = snapRes.snapshot ? { ...snapRes.snapshot } : null;
+  if (snap) delete snap.sample_words_lower;
+  return {
+    ok: snapRes.ok || !!snap,
+    configured: !!env.EUDIC_API_TOKEN,
+    cached: !!snapRes.cached,
+    error: snapRes.error || "",
+    snapshot: snap,
+    today_autosync: {
+      count: todayWords.length,
+      events: todayItems.length,
+      words: todayWords.slice(0, 15),
+      items: todayItems.slice(0, 8)
+    },
+    recent_autosync: items.slice(0, 15)
+  };
+}
 
 // 来自小海兄 Murphy 蓝皮书 Units 1–43 真实扫描批改提炼的 9 条高频语法错点基线
 const MURPHY_TOP_9_RULES = [
@@ -559,7 +815,8 @@ async function collectLearnerProfile(env) {
     habitRows,
     currRows,
     eventRows,
-    italkiRows
+    italkiRows,
+    eudicSnap
   ] = await Promise.all([
     sbAdminGet(env, "drill_sessions", "select=drill_date,finished_at,total_seconds,modules&finished_at=not.is.null&order=finished_at.desc&limit=25"),
     sbAdminGet(env, "sentence_dictations", "select=drill_date,expected,actual,score,mistakes&order=drill_date.desc&limit=80"),
@@ -575,8 +832,9 @@ async function collectLearnerProfile(env) {
     sbAdminGet(env, "diary_entries", "select=entry_date,extracted_words,error_density,golden_sentence,shadow_score&order=created_at.desc&limit=15"),
     sbAdminGet(env, "daily_habit_logs", `log_date=gte.${d14}&order=log_date.desc&limit=20`),
     sbAdminGet(env, "curriculum_progress", "select=item_key,kind,status,accuracy&limit=150"),
-    sbAdminGet(env, "study_events", `event_date=gte.${d14}&page=not.in.(ai_billing,ai_budget_cfg)&order=created_at.desc&limit=300`),
-    sbAdminGet(env, "italki_lessons", "select=id,lesson_date,lesson_time,teacher,status,prep_topic,prep_a2_num,teacher_summary&order=lesson_date.desc&limit=12")
+    sbAdminGet(env, "study_events", `event_date=gte.${d14}&page=not.in.(ai_billing,ai_budget_cfg,eudic_snapshot)&order=created_at.desc&limit=300`),
+    sbAdminGet(env, "italki_lessons", "select=id,lesson_date,lesson_time,teacher,status,prep_topic,prep_a2_num,teacher_summary&order=lesson_date.desc&limit=12"),
+    r2GetJson(env, R2_EUDIC_SNAPSHOT_KEY, null)
   ]);
 
   const dictScores = drills
@@ -627,7 +885,27 @@ async function collectLearnerProfile(env) {
     .map(([w]) => w);
   const starReadingWords = readMarks.filter((m) => m.kind !== "sentence").slice(0, 8).map((m) => m.text);
   const diaryWords = (diaryRows || []).flatMap((d) => (Array.isArray(d.extracted_words) ? d.extracted_words : [])).slice(0, 8);
-  const targetVocab = [...new Set([...diaryWords.slice(0, 4), ...epBWords.slice(0, 4), ...topMistakeWords.slice(0, 6), ...srsHardWords.slice(0, 4), ...starReadingWords.slice(0, 4)])].slice(0, 14);
+  const eudicFreshWords = [
+    ...(Array.isArray(eudicSnap?.new_words_7d) ? eudicSnap.new_words_7d.slice(0, 5) : []),
+    ...(Array.isArray(eudicSnap?.recent_notes_words) ? eudicSnap.recent_notes_words.slice(0, 4) : [])
+  ];
+  const targetVocab = [...new Set([...eudicFreshWords, ...diaryWords.slice(0, 4), ...epBWords.slice(0, 4), ...topMistakeWords.slice(0, 6), ...srsHardWords.slice(0, 4), ...starReadingWords.slice(0, 4)])].slice(0, 14);
+
+  const externalHabits14d = {
+    eudic_days: (habitRows || []).filter((h) => h.eudic_done).length,
+    listening_days: (habitRows || []).filter((h) => h.listening_done).length,
+    listening_min_total: (habitRows || []).reduce((acc, h) => acc + (Number(h.listening_min) || (h.listening_done ? 20 : 0)), 0),
+    italki_days: (habitRows || []).filter((h) => h.italki_done).length
+  };
+  const eudicSummary = eudicSnap
+    ? {
+        core_count: eudicSnap.core_count ?? null,
+        delta_from_prev: eudicSnap.delta_from_prev ?? 0,
+        new_words_7d: (eudicSnap.new_words_7d || []).slice(0, 8),
+        recent_notes_words: (eudicSnap.recent_notes_words || []).slice(0, 6),
+        synced_date: eudicSnap.synced_date || ""
+      }
+    : null;
 
   // 本周实战输出次数（口语 + 微写作 + 微日记 + 雅思专项写作/口语 + 真人外教）
   const speak7d = speakRows.filter((s) => s.speak_date && s.speak_date >= d7);
@@ -737,6 +1015,8 @@ async function collectLearnerProfile(env) {
     low_sleep_days_7d: lowSleepDays7d,
     behavior,
     upcoming_italki: upcomingItalki,
+    external_habits_14d: externalHabits14d,
+    eudic_summary: eudicSummary,
     category_counts: catCounts
   };
 
@@ -1007,7 +1287,8 @@ ${MURPHY_TOP_9_RULES}
 - 近 7 天过去式 -ed 错次：${ev.ed_errors_7d}（累计 ${ev.ed_errors_total}；阶段1出口要求清零）
 - 历史错因分布：${JSON.stringify(ev.category_counts)}
 - 建议自适应难度/语速：听写 ${ev.recommended_level} / ${ev.recommended_speed}%，跟读 ${ev.shadow_level}
-- 近 14 天活跃打卡天数：${ev.active_days_14d} / 14
+- 近 14 天活跃打卡天数：${ev.active_days_14d} / 14（站外保温：欧路 ${ev.external_habits_14d?.eudic_days || 0}/14 天，每日英语听力 ${ev.external_habits_14d?.listening_days || 0}/14 天约 ${ev.external_habits_14d?.listening_min_total || 0} 分钟）
+- 欧路核心词本实时快照：${ev.eudic_summary ? `共 ${ev.eudic_summary.core_count} 词（较上次 ${ev.eudic_summary.delta_from_prev >= 0 ? "+" : ""}${ev.eudic_summary.delta_from_prev}），近期新词/笔记：${[...(ev.eudic_summary.new_words_7d || []), ...(ev.eudic_summary.recent_notes_words || [])].slice(0, 8).join(", ") || "暂无"}` : "待同步"}
 - 错词本到期词数：${ev.srs_due_count}；高频靶向词：${profile.targetVocab.join(", ") || "暂无"}
 - 近 7 天实战输出（微口语+微写作）：${ev.output_7d} 次（周目标 3 次；口语粗估均分：${ev.speaking_avg_band ?? "尚未开练"}）
 
@@ -1079,7 +1360,7 @@ ${SIGNAL_GATE_RULE}
 当前真实学习画像（${profile.today}）：
 - 阶段：${ev.stage}，IELTS 粗估 ${ev.ielts_est}，外教 A2 进度 ${ev.a2_done_count || 0}/12，微日记近 7 天 ${ev.diary_7d_count || 0} 篇，近 10 次听写均分 ${ev.dictation_avg_10 ?? "样本不足"}
 - 过去式 -ed 近 7 天错 ${ev.ed_errors_7d} 次，总错因分布 ${JSON.stringify(ev.category_counts)}
-- 近 14 天核心活跃 ${ev.active_days_14d} 天，睡眠不足 ${ev.low_sleep_days_7d || 0} 天，错词本到期 ${ev.srs_due_count} 词，高频靶向词：${profile.targetVocab.slice(0, 8).join(", ")}
+- 近 14 天核心活跃 ${ev.active_days_14d} 天（站外：欧路 ${ev.external_habits_14d?.eudic_days || 0}天 / 每日听力 ${ev.external_habits_14d?.listening_days || 0}天），睡眠不足 ${ev.low_sleep_days_7d || 0} 天，错词本到期 ${ev.srs_due_count} 词，欧路核心本 ${ev.eudic_summary?.core_count ?? "未拉取"} 词，高频靶向词：${profile.targetVocab.slice(0, 8).join(", ")}
 - 近 7 天口语/微写作/微日记实战输出：${ev.output_7d} 次（口语均分 ${ev.speaking_avg_band ?? "未开练"}）
 
 回答要求：
@@ -1153,9 +1434,16 @@ async function handleExplainMistake(req, env) {
     temperature: 0.4
   });
 
+  const eudic = await autoSyncHighValueWordsToEudic(
+    env,
+    Array.isArray(out.json?.key_phrases) ? out.json.key_phrases : [],
+    { source: "精听错因", defaultContext: expected, maxItems: 3, enabled: body?.sync_eudic !== false }
+  );
+
   return jsonResp(req, {
     ok: true,
     ...(out.json || {}),
+    eudic,
     provider: out.provider,
     model: out.model,
     latencyMs: out.latencyMs
@@ -1371,12 +1659,20 @@ ${transcript}`;
     score: Math.round(bandEst * 10)
   });
 
+  const speakContext = String(fb.i_plus_1_rewrite || promptEn || "").slice(0, 260);
+  const eudic = await autoSyncHighValueWordsToEudic(
+    env,
+    Array.isArray(fb.key_phrases) ? fb.key_phrases.map((x) => ({ word: x?.phrase || x, context_line: speakContext, star: 3 })) : [],
+    { source: "微口语", defaultContext: speakContext, maxItems: 4, enabled: body?.sync_eudic !== false }
+  );
+
   return jsonResp(req, {
     ok: true,
     band_est: bandEst,
     error_density: errorDensity,
     capsule_saved: capsuleSaved,
     feedback: fb,
+    eudic,
     provider: out.provider,
     model: out.model,
     latencyMs: out.latencyMs
@@ -1393,12 +1689,52 @@ async function handleEudicPush(req, env) {
     : (Array.isArray(body?.words) ? body.words : (body?.word ? [body.word] : []));
   const categoryName = String(body?.category_name || EUDIC_CORE_BOOK_NAME).slice(0, 60);
   const defaultContext = String(body?.context_line || "").trim().slice(0, 260);
+  const source = String(body?.source || "站内同步").slice(0, 32);
   try {
     const res = await pushWordsToEudic(env, words, categoryName, defaultContext);
+    if (res.ok && res.pushed > 0) {
+      await appendEudicAutoSyncLog(env, { source, pushed: res.pushed, words: res.words, categoryName: res.categoryName });
+    }
     return jsonResp(req, res, 200);
   } catch (e) {
     return jsonResp(req, { ok: false, configured: !!env.EUDIC_API_TOKEN, error: e.message || String(e) }, 500);
   }
+}
+
+async function handleEudicSnapshot(req, env, { force = false } = {}) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const data = await getEudicDashboardData(env, { force });
+  return jsonResp(req, data, 200);
+}
+
+// 支持 iOS 快捷指令 / 自动化零点击回传每日欧路复习词数与每日英语听力时长
+async function handleHabitQuickSync(req, env) {
+  const webhookSecret = String(env.HABIT_WEBHOOK_TOKEN || "").trim();
+  const hdrToken = String(req.headers.get("X-Habit-Token") || "").trim();
+  const authedByWebhook = !!(webhookSecret && hdrToken && hdrToken === webhookSecret);
+  if (!authedByWebhook) {
+    const user = await verifySupabaseJwt(req, env);
+    if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  }
+  const body = await req.json().catch(() => ({}));
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.date || "")) ? String(body.date) : shanghaiToday();
+  const existingRows = await sbAdminGet(env, "daily_habit_logs", `log_date=eq.${today}&limit=1`);
+  const prev = Array.isArray(existingRows) && existingRows[0] ? existingRows[0] : { log_date: today, day_mode: "iron", sleep_level: 2 };
+  const patch = { ...prev, log_date: today, updated_at: new Date().toISOString() };
+  if (body?.eudic_done != null) patch.eudic_done = !!body.eudic_done;
+  if (Number.isFinite(Number(body?.eudic_words))) {
+    patch.eudic_words = Math.max(0, Math.round(Number(body.eudic_words)));
+    if (patch.eudic_words >= 20) patch.eudic_done = true;
+  }
+  if (body?.listening_done != null) patch.listening_done = !!body.listening_done;
+  if (Number.isFinite(Number(body?.listening_min))) {
+    patch.listening_min = Math.max(0, Math.round(Number(body.listening_min)));
+    if (patch.listening_min >= 10) patch.listening_done = true;
+  }
+  if (body?.italki_done != null) patch.italki_done = !!body.italki_done;
+  await sbAdminUpsert(env, "daily_habit_logs", patch, "log_date");
+  return jsonResp(req, { ok: true, date: today, habit: patch }, 200);
 }
 
 async function handleEudicCoreWords(req, env) {
@@ -1484,7 +1820,12 @@ ${MURPHY_TOP_9_RULES}
           star: 3
         }))
         .filter((x) => x.word);
-      eudicResult = await pushWordsToEudic(env, richItems, EUDIC_CORE_BOOK_NAME, diaryContextLine);
+      eudicResult = await autoSyncHighValueWordsToEudic(env, richItems, {
+        source: "微日记",
+        defaultContext: diaryContextLine,
+        maxItems: 6,
+        enabled: syncEudic
+      });
     } catch (e) {
       eudicResult = { ok: false, configured: true, pushed: 0, error: e.message || String(e) };
     }
@@ -1600,10 +1941,10 @@ async function handleItalkiParseReview(req, env) {
   let eudic = { ok: false, configured: !!env.EUDIC_API_TOKEN, pushed: 0, contextAttached: 0 };
   if (syncEudic && env.EUDIC_API_TOKEN && phrases.length) {
     try {
-      eudic = await pushWordsToEudic(
+      eudic = await autoSyncHighValueWordsToEudic(
         env,
         phrases.map((p) => ({ word: p.phrase, context_line: p.example_en || "", star: 3 })),
-        EUDIC_CORE_BOOK_NAME
+        { source: "外教复盘", defaultContext: "", maxItems: 8, enabled: syncEudic }
       );
     } catch (e) {
       eudic = { ok: false, configured: true, pushed: 0, error: e.message || String(e) };
@@ -1654,6 +1995,7 @@ ${SIGNAL_GATE_RULE}
 - 近 7 天输出 ${ev.output_7d} 次（微日记 ${ev.diary_7d_count} 篇，口语均分 ${ev.speaking_avg_band ?? "暂无"}）
 - 近 10 次听写均分 ${ev.dictation_avg_10 ?? "暂无"}，近 7 天 -ed 错 ${ev.ed_errors_7d} 次，睡眠不足 ${ev.low_sleep_days_7d} 天
 - 近 14 天站内行为轨迹：记录 ${bh.trackedDays || 0} 天，早间 10 点前开练 ${bh.earlyStartsBefore9 || 0} 天，晚 20 点后才开练 ${bh.lateStartsAfter20 || 0} 天，平均首次开练 ${bh.avgFirstHourCst != null ? bh.avgFirstHourCst + "点" : "暂无"}，开始 ${bh.startsCount || 0} 次 / 完成 ${bh.completesCount || 0} 次，页面分布 ${JSON.stringify(bh.pageVisits || {})}
+- 站外与欧路实时追踪（近 14 天）：欧路打卡 ${ev.external_habits_14d?.eudic_days || 0}/14 天 · 每日英语听力 ${ev.external_habits_14d?.listening_days || 0}/14 天（约 ${ev.external_habits_14d?.listening_min_total || 0} 分钟） · 欧路核心词本 ${ev.eudic_summary?.core_count ?? "未拉取"} 词（近期新增：${(ev.eudic_summary?.new_words_7d || []).slice(0, 6).join(", ") || "无"}）
 ${weekMarkdown ? `\n本周前端矩阵与逃避审计：\n${weekMarkdown}` : ""}`;
 
   let out = null;
@@ -1752,7 +2094,8 @@ async function handleReadingStructure(req, env) {
     {"text": "按原句顺序切分的连续英文片段", "kind": "core_s 或 core_v 或 core_o 或 modifier 或 connector", "label_cn": "简短标签（如：主语/主句谓语/宾语/定语从句/原因状语/转折）"}
   ],
   "translation_cn": "完整流畅的中文意译",
-  "reusable_pattern": {"template": "可复用句型骨架", "example_en": "1句日常/工程实用例句"}
+  "reusable_pattern": {"template": "可复用句型骨架", "example_en": "1句日常/工程实用例句"},
+  "key_phrases": ["1-3个本句最值得收入欧路核心本的高频词组或搭配"]
 }`;
     const out = await callLlm(env, {
       endpoint: "reading-skeleton",
@@ -1765,7 +2108,12 @@ async function handleReadingStructure(req, env) {
       maxTokens: 1100,
       temperature: 0.3
     });
-    return jsonResp(req, { ok: true, mode, analysis: out.json || {}, provider: out.provider, model: out.model, latencyMs: out.latencyMs });
+    const eudic = await autoSyncHighValueWordsToEudic(
+      env,
+      Array.isArray(out.json?.key_phrases) ? out.json.key_phrases : [],
+      { source: "长难句拆解", defaultContext: sentence, maxItems: 3, enabled: body?.sync_eudic !== false }
+    );
+    return jsonResp(req, { ok: true, mode, analysis: out.json || {}, eudic, provider: out.provider, model: out.model, latencyMs: out.latencyMs });
   }
 
   // mode === "paraphrase_quiz"：直击痛点 C（读完不知道抓没抓住重点 + 缺乏雅思同义替换题感）
@@ -1835,6 +2183,7 @@ async function handleWritingEval(req, env) {
   "word_usage": [
     {"word": "目标词", "used_well": true, "note_cn": "一句评价或更好搭配"}
   ],
+  "key_phrases": ["1-3个升级版中最值得收入欧路的实用词组"],
   "coach_note_cn": "1-2句总结这次造句最值得记住的 1 个表达升级"
 }`;
 
@@ -1876,10 +2225,23 @@ ${userText}`;
     score
   });
 
+  const wCtx = String(fb.band7_upgrade || fb.corrected || userText).slice(0, 260);
+  const wCandidates = [
+    ...(Array.isArray(fb.key_phrases) ? fb.key_phrases : []),
+    ...targetWords.slice(0, 2)
+  ];
+  const eudic = await autoSyncHighValueWordsToEudic(env, wCandidates, {
+    source: "微写作",
+    defaultContext: wCtx,
+    maxItems: 4,
+    enabled: body?.sync_eudic !== false
+  });
+
   return jsonResp(req, {
     ok: true,
     score,
     feedback: fb,
+    eudic,
     provider: out.provider,
     model: out.model,
     latencyMs: out.latencyMs
@@ -1940,6 +2302,9 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
   const today = shanghaiToday();
   const shHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date()));
   const stage = slot || (shHour < 16 ? "midday" : shHour < 20 ? "evening" : "bedtime");
+
+  // 静默刷新欧路每日词本快照（超过 6 小时未同步才拉，零多余开销）
+  await syncEudicDailySnapshot(env, { force: false }).catch(() => {});
 
   const [checkins, drills, reads, sds, speaks, writes, ielts, diaries, habits, currs] = await Promise.all([
     sbAdminGet(env, "daily_checkins", `checkin_date=eq.${today}&select=checkin_date,activities&limit=1`),
@@ -2139,9 +2504,16 @@ async function runMorningContentPipeline(env, { force = false, preferredProvider
   let githubStatus = "skipped";
   let commitSha = null;
 
-  // 2. 阶段 A：生成今日「5 分钟错词/语法靶向听写补刀」+ 7 路并发 TTS + R2 主通道发布（0 依赖 GitHub PAT）
-  const eudicFeed = await fetchEudicCoreWords(env, 15).catch(() => ({ words: [] }));
-  const mergedTargets = [...new Set([...(eudicFeed.words || []).slice(0, 5), ...topTargets])].slice(0, 10);
+  // 2. 阶段 A：先每日自动拉取欧路词本与笔记最新快照，把刚学/刚查的新词动态喂进今日「5 分钟靶向听写」与阅读！
+  const eudicSnapRes = await syncEudicDailySnapshot(env, { force: true }).catch(() => ({ snapshot: null }));
+  const eudicSnap = eudicSnapRes?.snapshot || null;
+  const eudicFresh = [
+    ...(Array.isArray(eudicSnap?.new_words_7d) ? eudicSnap.new_words_7d.slice(0, 4) : []),
+    ...(Array.isArray(eudicSnap?.recent_notes_words) ? eudicSnap.recent_notes_words.slice(0, 3) : []),
+    ...(Array.isArray(eudicSnap?.recent_words) ? eudicSnap.recent_words.slice(0, 4) : [])
+  ];
+  const eudicFeed = eudicFresh.length ? { words: eudicFresh } : await fetchEudicCoreWords(env, 15).catch(() => ({ words: [] }));
+  const mergedTargets = [...new Set([...(eudicFeed.words || []).slice(0, 6), ...topTargets])].slice(0, 10);
 
   if (force || !hasDrillToday) {
     const drillPrompt = `You are xiaohai's personal English coach crafting a sharp, authentic 5-MINUTE TARGETED DICTATION DRILL (NOT a robotic essay).
@@ -3006,10 +3378,18 @@ async function handleIeltsWritingEval(req, env) {
     saved = !!ins?.ok;
   } catch {}
 
+  const ieltsCtx = String(fb.band75_model_en || promptEn).slice(0, 260);
+  const eudic = await autoSyncHighValueWordsToEudic(
+    env,
+    Array.isArray(fb.collocations) ? fb.collocations : [],
+    { source: "雅思作文", defaultContext: ieltsCtx, maxItems: 4, enabled: body?.sync_eudic !== false }
+  );
+
   return jsonResp(req, {
     ok: true,
     saved,
     feedback: fb,
+    eudic,
     provider: out.provider,
     model: out.model,
     latencyMs: out.latencyMs
@@ -3227,6 +3607,15 @@ export default {
     }
     if (url.pathname === "/api/eudic/core-words" && req.method === "GET") {
       try { return await handleEudicCoreWords(req, env); } catch (e) { return errResp(req, e); }
+    }
+    if (url.pathname === "/api/eudic/snapshot" && req.method === "GET") {
+      try { return await handleEudicSnapshot(req, env, { force: false }); } catch (e) { return errResp(req, e); }
+    }
+    if (url.pathname === "/api/eudic/snapshot/refresh" && req.method === "POST") {
+      try { return await handleEudicSnapshot(req, env, { force: true }); } catch (e) { return errResp(req, e); }
+    }
+    if (url.pathname === "/api/habit/quick-sync" && req.method === "POST") {
+      try { return await handleHabitQuickSync(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/grammar-gen" && req.method === "POST") {
       try { return await handleGrammarGen(req, env); } catch (e) { return errResp(req, e); }

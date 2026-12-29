@@ -211,6 +211,18 @@
     <div id="calBox" class="muted">加载中…</div>
   </section>
 
+  <!-- 欧路每日同步快照 & 全站自动推词日志 -->
+  <section class="card" id="eudic-sync">
+    <div class="card-head">
+      <div>
+        <span class="badge ok">🗂 欧路双向闭环</span>
+        <h2 style="margin-top:4px">欧路词本每日快照 &amp; 自动同步日志</h2>
+      </div>
+      <button type="button" class="btn sm ghost" id="btnRefreshEudicStat">🔄 立即拉取最新</button>
+    </div>
+    <div id="eudicStatBox" class="muted">读取欧路实时词本与自动同步记录中…</div>
+  </section>
+
   <!-- 最近完成记录 -->
   <section class="card">
     <div class="card-head">
@@ -231,7 +243,7 @@ import { loadIeltsAttempts } from "../shared/sync.js";
 import {
   DISTRACTION_TAGS, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
   loadDiaryEntries, loadVoiceCapsules, loadExternalBenchmarks, saveExternalBenchmark,
-  loadStudyEvents, buildWeeklyCoachReportMarkdown
+  loadStudyEvents, buildWeeklyCoachReportMarkdown, fetchEudicSnapshot
 } from "../shared/v4.js";
 import { sbGet } from "../shared/supabase.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
@@ -319,8 +331,9 @@ function renderCalendar(dayMap) {
 }
 
 async function init() {
-  // 立即并行加载 AI 费用实时看板与月度汇总，绝不等 16 张统计表！
+  // 立即并行加载 AI 费用实时看板与欧路每日快照，绝不等 16 张统计表！
   loadAndRenderBilling();
+  loadAndRenderEudicStat(false);
   await hydrateFocusFromCloud(today);
   const [
     drillsRes, sdRes, shRes, readRes, epDoneRes, checkinsRes, deckRes,
@@ -778,6 +791,47 @@ async function loadAndRenderBilling(monthYm = "") {
 
 document.getElementById("btnRefreshBilling").onclick = () => loadAndRenderBilling(document.getElementById("aiMonthSelect").value);
 document.getElementById("aiMonthSelect").onchange = (e) => loadAndRenderBilling(e.target.value);
+
+async function loadAndRenderEudicStat(force = false) {
+  const box = document.getElementById("eudicStatBox");
+  if (!box) return;
+  try {
+    const data = await fetchEudicSnapshot(force);
+    if (!data) {
+      box.textContent = "登录后可查看你的欧路核心本快照与全站自动推词日志。";
+      return;
+    }
+    const snap = data.snapshot;
+    const logs = Array.isArray(data.recent_autosync) ? data.recent_autosync : [];
+    const recentChips = (snap?.new_words_7d?.length ? snap.new_words_7d : (snap?.recent_words || [])).slice(0, 14);
+    const noteChips = (snap?.recent_notes_words || []).slice(0, 10);
+    box.innerHTML = `
+      ${snap ? `<div style="padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line);margin-bottom:10px;font-size:.84rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b>📘 ${esc(snap.category_name || "01_核心高频与实战词")}：${snap.core_count}${snap.core_count_capped ? "+" : ""} 词</b>
+          <span class="badge ok">共 ${snap.total_categories || 1} 个词本 · ${esc(snap.synced_date || "")} ${esc(snap.synced_time_cst || "")}</span>
+        </div>
+        ${recentChips.length ? `<div style="margin-top:7px"><span class="muted">近期新增/活跃词（自动喂给晨间听写与口语）：</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${recentChips.map((w) => `<span class="badge blue">${esc(w)}</span>`).join("")}</div></div>` : ""}
+        ${noteChips.length ? `<div style="margin-top:7px"><span class="muted">欧路最新笔记词：</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${noteChips.map((w) => `<span class="badge gray">${esc(w)}</span>`).join("")}</div></div>` : ""}
+      </div>` : `<div class="muted" style="margin-bottom:8px">${esc(data.error || "暂未拉取到欧路快照，请点右上角立即拉取。")}</div>`}
+      <div style="font-size:.83rem">
+        <b>🔁 最近全站自动同步到欧路记录（共 ${logs.length} 笔）</b>
+        ${logs.length ? `<table class="table" style="font-size:.78rem;margin-top:6px"><tr><th>时间</th><th>来源模块</th><th>已同步词条</th></tr>${logs.slice(0, 15).map((it) => `<tr><td class="tabular" style="white-space:nowrap">${esc((it.date || "").slice(5))} ${esc(it.time_cst || "")}</td><td><span class="badge ok">${esc(it.source || "")}</span></td><td>${esc((it.words || []).join(" · "))}</td></tr>`).join("")}</table>` : `<div class="muted" style="margin-top:5px">从下一次微日记 / 口语 / 听写 / 阅读标星起，高价值词与短语将自动带原句推入欧路并在此留痕。</div>`}
+      </div>`;
+  } catch (e) {
+    box.innerHTML = `<span style="color:var(--danger)">欧路快照加载失败：${esc(e.message || String(e))}</span>`;
+  }
+}
+
+document.getElementById("btnRefreshEudicStat").onclick = async () => {
+  const b = document.getElementById("btnRefreshEudicStat");
+  b.disabled = true;
+  b.textContent = "拉取中…";
+  await loadAndRenderEudicStat(true);
+  b.disabled = false;
+  b.textContent = "🔄 立即拉取最新";
+  showToast("✅ 已刷新欧路实时词本快照");
+};
 document.getElementById("aiBudgetForm").onsubmit = async (e) => {
   e.preventDefault();
   const btn = document.getElementById("btnSaveBudget");
