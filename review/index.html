@@ -135,7 +135,7 @@ import { loadReviewDeck, saveSrsCard, scheduleNext, addWordToSrs, recordDailyChe
 import { pushToEudic, EUDIC_CORE_BOOK_NAME, isAutoSyncEudicEnabled } from "../shared/v4.js";
 import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
 import {
-  callCoachApiCached, makeAiCacheKey,
+  callCoachApiCached, makeAiCacheKey, renderAiPendingBox, renderAiErrorBox,
   formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection
 } from "../shared/coach.js";
 
@@ -429,17 +429,22 @@ document.getElementById("btnRollWriteWords").onclick = () => {
   document.getElementById("writeFeedback").innerHTML = "";
 };
 
+let microWriteSeq = 0;
 async function runMicroWriteEval({ forceRefresh = false } = {}) {
   const userText = document.getElementById("writeInput").value.trim();
   if (userText.length < 8) {
     showToast("请先写 1–2 句完整英文");
     return;
   }
+  const mySeq = ++microWriteSeq;
   const btn = document.getElementById("btnSubmitWrite");
   const out = document.getElementById("writeFeedback");
   btn.disabled = true;
   btn.textContent = forceRefresh ? "🔄 正在强制重批…" : "🤖 AI 教练批改中…";
-  out.innerHTML = `<div class="ai-panel muted">🤖 AI 正在检查语法、词组搭配并为你升级 Band 7.0 表达…</div>`;
+  const penId = `mwPen_${mySeq}`;
+  out.innerHTML = renderAiPendingBox("🤖 AI 正在检查语法、词组搭配并为你升级 Band 7.0 表达…", penId);
+  const pb = document.getElementById(penId);
+  if (pb) pb.onclick = () => runMicroWriteEval({ forceRefresh: true });
   try {
     const cacheKey = makeAiCacheKey("micro_write", shanghaiToday(), writeTargets.map((w) => w.term).join(","), userText);
     const res = await callCoachApiCached("/api/coach/writing-eval", {
@@ -447,6 +452,7 @@ async function runMicroWriteEval({ forceRefresh = false } = {}) {
       prompt_cn: "结合工作沟通或日常场景使用目标错词造 2 句英文",
       user_text: userText
     }, { cacheKey, ttlMs: 3 * 86400 * 1000, forceRefresh });
+    if (mySeq !== microWriteSeq) return;
     const fb = res.feedback || {};
     const issues = Array.isArray(fb.issues) ? fb.issues : [];
     const usage = Array.isArray(fb.word_usage) ? fb.word_usage : [];
@@ -506,10 +512,16 @@ async function runMicroWriteEval({ forceRefresh = false } = {}) {
       showToast(`⚠️ 本次微写作 ${scoreVal} 分（需 ≥60 分才算通关），对照红笔修正再改写一遍！`, 4000);
     }
   } catch (e) {
-    out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;
+    if (mySeq !== microWriteSeq) return;
+    const errId = `mwErr_${mySeq}`;
+    out.innerHTML = renderAiErrorBox(e.message || "批改失败", errId);
+    const eb = document.getElementById(errId);
+    if (eb) eb.onclick = () => runMicroWriteEval({ forceRefresh: true });
   } finally {
-    btn.disabled = false;
-    btn.textContent = "✨ 重新提交 AI 教练批改";
+    if (mySeq === microWriteSeq) {
+      btn.disabled = false;
+      btn.textContent = "✨ 重新提交 AI 教练批改";
+    }
   }
 }
 

@@ -179,7 +179,8 @@ import {
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
 } from "../shared/audio-guard.js";
 import {
-  callCoachApi, callCoachApiCached, makeAiCacheKey,
+  callCoachApi, callCoachApiCached, peekCoachCache, writeCoachCache, makeAiCacheKey,
+  renderAiPendingBox, renderAiErrorBox,
   formatModelBadge, playCoachTts, stopCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection
 } from "../shared/coach.js";
 import { recordRepeatErrors, renderRepeatAlertHtml, hydrateRepeatErrorsFromCloud } from "../shared/uptake.js";
@@ -585,23 +586,38 @@ async function renderReviewCard(res) {
   if (refDiaryBtn) refDiaryBtn.onclick = () => submitDiaryReview({ forceRefresh: true });
 }
 
+const DIARY_TODAY_CACHE_KEY = makeAiCacheKey("diary_review_latest", today);
+let diaryReviewSeq = 0;
+
 async function submitDiaryReview({ forceRefresh = false } = {}) {
   const raw = document.getElementById("diaryInput").value.trim();
   if (raw.length < 6) {
     showToast("请先写 1–3 句你的真实日记（卡词可写 [中文]）");
     return;
   }
+  const mySeq = ++diaryReviewSeq;
   const btn = document.getElementById("btnSubmitDiary");
+  const card = document.getElementById("reviewResultCard");
   btn.disabled = true;
   btn.textContent = forceRefresh ? "🔄 正在强制重批…" : "🤖 AI 极速红笔批改中…";
+  const cacheKey = makeAiCacheKey("diary_review", today, raw);
+  const hit = !forceRefresh ? peekCoachCache(cacheKey, { ttlMs: 3 * 86400 * 1000 }) : null;
+  if (!hit) {
+    card.classList.remove("hidden");
+    const penId = `drPen_${mySeq}`;
+    card.innerHTML = renderAiPendingBox("🤖 AI 正在红笔精批并生成你的 i+1 自然口语版…", penId);
+    const pb = document.getElementById(penId);
+    if (pb) pb.onclick = () => submitDiaryReview({ forceRefresh: true });
+  }
   trackStudyEvent("task_start", { page: "diary", action: "diary_submit" });
   try {
-    const cacheKey = makeAiCacheKey("diary_review", today, raw);
-    const res = await callCoachApiCached("/api/diary/review", {
+    const res = hit || await callCoachApiCached("/api/diary/review", {
       raw_text: raw,
       golden_source: document.getElementById("sourceSelect").value,
       sync_eudic: document.getElementById("chkSyncEudic").checked
     }, { cacheKey, ttlMs: 3 * 86400 * 1000, forceRefresh, timeoutMs: 95000 });
+    if (mySeq !== diaryReviewSeq) return;
+    writeCoachCache(DIARY_TODAY_CACHE_KEY, { raw, res }, { ttlMs: 86400 * 1000 });
     stepState.write = true;
     stepState.review = true;
     paintPassBar();
@@ -616,10 +632,18 @@ async function submitDiaryReview({ forceRefresh = false } = {}) {
       ? "⚡ 同稿批改已命中缓存（0费用），改字后再提或点「🔄 重新批改」重评"
       : "✅ 批改完成！现在开口跟读 i+1 版拿 ≥75 分点亮第 3 盏灯");
   } catch (e) {
+    if (mySeq !== diaryReviewSeq) return;
+    card.classList.remove("hidden");
+    const errId = `drErr_${mySeq}`;
+    card.innerHTML = renderAiErrorBox(e.message || "提交失败，请先登录", errId);
+    const eb = document.getElementById(errId);
+    if (eb) eb.onclick = () => submitDiaryReview({ forceRefresh: true });
     showToast(e.message || "提交失败，请先登录", 3800);
   } finally {
-    btn.disabled = false;
-    btn.textContent = "✨ 红笔精批 & 生成 i+1 口语版";
+    if (mySeq === diaryReviewSeq) {
+      btn.disabled = false;
+      btn.textContent = "✨ 红笔精批 & 生成 i+1 口语版";
+    }
   }
 }
 
@@ -745,6 +769,13 @@ async function init() {
     stepState.review = true;
     if (todayEntry.shadow_score >= 75) stepState.shadow = true;
     paintPassBar();
+  }
+  // 今日若已有缓存的批改结果，重载页面自动 0 费用秒恢复，避免重复提交扣费
+  const cachedTodayDiary = peekCoachCache(DIARY_TODAY_CACHE_KEY, { ttlMs: 86400 * 1000 });
+  if (cachedTodayDiary && cachedTodayDiary.res) {
+    const ta = document.getElementById("diaryInput");
+    if (ta && !ta.value.trim() && cachedTodayDiary.raw) ta.value = cachedTodayDiary.raw;
+    renderReviewCard({ ...cachedTodayDiary.res, _fromCache: true });
   }
   refreshGoldenBanner();
   renderHistory();

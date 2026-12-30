@@ -254,6 +254,7 @@ import {
 import { mountShell, showToast } from "../shared/shell.js";
 import {
   callCoachApi, callCoachApiCached, peekCoachCache, makeAiCacheKey,
+  renderAiPendingBox, renderAiErrorBox,
   formatModelBadge, mountEngineSelect, formatAiSelection, playCoachTts
 } from "../shared/coach.js";
 import { loadDrillsCatalog, loadDrillDetail } from "../shared/drills.js";
@@ -848,12 +849,18 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes,
   containerEl.appendChild(box);
 
   let renderedOnce = false;
+  let explainSeq = 0;
+  const uid = Math.random().toString(36).slice(2, 8);
   const runExplain = async ({ forceRefresh = false } = {}) => {
+    const mySeq = ++explainSeq;
     const hit = !forceRefresh ? peekCoachCache(cacheKey, { ttlMs: 30 * 86400 * 1000 }) : null;
     btn.disabled = true;
     if (!hit) {
       btn.textContent = "精讲生成中…";
-      box.innerHTML = `<div class="ai-panel muted">🤖 AI 正在拆解完整译文、连读弱读、核心语法与口语仿造…</div>`;
+      const penId = `expPen_${uid}_${mySeq}`;
+      box.innerHTML = renderAiPendingBox("🤖 AI 正在拆解完整译文、连读弱读、核心语法与口语仿造…", penId);
+      const pb = document.getElementById(penId);
+      if (pb) pb.onclick = () => runExplain({ forceRefresh: true });
     }
     try {
       const res = hit || await callCoachApiCached("/api/coach/explain-mistake", {
@@ -862,6 +869,7 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes,
         actual,
         mistakes: (mistakes || []).slice(0, 6)
       }, { cacheKey, ttlMs: 30 * 86400 * 1000, forceRefresh });
+      if (mySeq !== explainSeq) return;
       const phrases = Array.isArray(res.key_phrases) ? res.key_phrases.filter(Boolean).slice(0, 5) : [];
       box.innerHTML = `
         <div class="ai-panel">
@@ -912,7 +920,11 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes,
       const pAi = document.getElementById("pStepAi");
       if (pAi) { pAi.classList.add("ok"); pAi.querySelector(".dot").textContent = "✓"; }
     } catch (e) {
-      box.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "解析失败")}</div>`;
+      if (mySeq !== explainSeq) return;
+      const errId = `expErr_${uid}_${mySeq}`;
+      box.innerHTML = renderAiErrorBox(e.message || "解析失败", errId);
+      const eb = document.getElementById(errId);
+      if (eb) eb.onclick = () => runExplain({ forceRefresh: true });
       btn.disabled = false;
       btn.textContent = "🤖 重试 AI 精讲";
     }

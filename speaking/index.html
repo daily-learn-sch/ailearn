@@ -361,6 +361,7 @@ import {
 } from "../shared/audio-guard.js";
 import {
   callCoachApi, callCoachApiCached, makeAiCacheKey,
+  renderAiPendingBox, renderAiErrorBox,
   formatModelBadge, playCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection
 } from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
@@ -966,7 +967,8 @@ document.getElementById("btnReplayMine").onclick = () => {
   a.play().catch(() => showToast("回放失败，请再点一次"));
 };
 
-// ---------- 提交 AI 教练四维批改 + Band 7.0 改写（同稿自动防重缓存，支持手动强制重评） ----------
+// ---------- 提交 AI 教练四维批改 + Band 7.0 改写（同稿自动防重缓存，支持随时切引擎重刷/重试） ----------
+let speakEvalSeq = 0;
 async function runSpeakEval({ forceRefresh = false } = {}) {
   const transcript = document.getElementById("transcriptInput").value.trim();
   if (transcript.length < 6) {
@@ -974,6 +976,7 @@ async function runSpeakEval({ forceRefresh = false } = {}) {
     return;
   }
   const evalSeq = promptSeqId;
+  const myEvalRun = ++speakEvalSeq;
   const boundA2 = activeA2Retell ? { ...activeA2Retell } : null;
   const boundCategory = currentPrompt?.category || currentCat;
   const btn = document.getElementById("btnEvalSpeaking");
@@ -981,7 +984,10 @@ async function runSpeakEval({ forceRefresh = false } = {}) {
   btn.disabled = true;
   btn.textContent = forceRefresh ? "🔄 正在强制重批…" : "🤖 AI 教练批改中…";
   card.classList.remove("hidden");
-  card.innerHTML = `<div class="muted" style="padding:18px 0;text-align:center">🤖 旗舰 AI 正在按雅思 4 维批改并为你定制 i+1 自然口语版…</div>`;
+  const penId = `spPen_${myEvalRun}`;
+  card.innerHTML = renderAiPendingBox("🤖 旗舰 AI 正在按雅思 4 维批改并为你定制 i+1 自然口语版…", penId);
+  const pb = document.getElementById(penId);
+  if (pb) pb.onclick = () => runSpeakEval({ forceRefresh: true });
 
   try {
     const dualChecked = !!document.getElementById("chkSpeakDual")?.checked;
@@ -1000,8 +1006,8 @@ async function runSpeakEval({ forceRefresh = false } = {}) {
       prompt_id: currentPrompt?.prompt_id || "baseline_intro_v1"
     }, { cacheKey, ttlMs: 3 * 86400 * 1000, forceRefresh, timeoutMs: 95000 });
 
-    // 若批改返回前用户已切题，丢弃迟到响应，绝不串课回写！
-    if (evalSeq !== promptSeqId) return;
+    // 若批改返回前用户已切题或主动重刷，丢弃迟到响应，绝不串课回写！
+    if (evalSeq !== promptSeqId || myEvalRun !== speakEvalSeq) return;
 
     const hasValidBand = res.band_est != null && Number.isFinite(Number(res.band_est));
     const bandNum = hasValidBand ? Number(res.band_est) : null;
@@ -1358,10 +1364,16 @@ async function runSpeakEval({ forceRefresh = false } = {}) {
     loadCapsules();
     card.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
-    card.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;
+    if (myEvalRun !== speakEvalSeq) return;
+    const errId = `spErr_${myEvalRun}`;
+    card.innerHTML = renderAiErrorBox(e.message || "批改失败", errId);
+    const eb = document.getElementById(errId);
+    if (eb) eb.onclick = () => runSpeakEval({ forceRefresh: true });
   } finally {
-    btn.disabled = false;
-    btn.textContent = "✨ 重新提交 AI 教练批改";
+    if (myEvalRun === speakEvalSeq) {
+      btn.disabled = false;
+      btn.textContent = "✨ 重新提交 AI 教练批改";
+    }
   }
 }
 
@@ -1600,27 +1612,40 @@ document.getElementById("btnBookAndrea").onclick = async () => {
   showToast(`📅 已登记 ${d} ${t} Andrea 约课，当天首页将自动置顶联动！`);
 };
 
-document.getElementById("btnAiParseAndrea").onclick = async () => {
-  const raw = document.getElementById("andreaSentences").value.trim();
-  const lessonUrl = document.getElementById("andreaLessonUrl").value.trim();
-  const extraWords = document.getElementById("andreaWords").value.split(/[,，\n]+/).map((w) => w.trim()).filter(Boolean);
-  if (raw.length < 6) { showToast("请先粘贴 Andrea 课后总结或纠错内容"); return; }
+let andreaParseSeq = 0;
+let lastAndreaCtx = null;
+
+async function runAndreaParse({ forceRefresh = false, reuseCtx = null } = {}) {
+  const ctx = reuseCtx || {
+    raw: document.getElementById("andreaSentences").value.trim(),
+    lessonUrl: document.getElementById("andreaLessonUrl").value.trim(),
+    extraWords: document.getElementById("andreaWords").value.split(/[,，\n]+/).map((w) => w.trim()).filter(Boolean),
+    topic: document.getElementById("itkTopic").value.trim()
+  };
+  if (ctx.raw.length < 6) { showToast("请先粘贴 Andrea 课后总结或纠错内容"); return; }
+  lastAndreaCtx = ctx;
+  const mySeq = ++andreaParseSeq;
   const btn = document.getElementById("btnAiParseAndrea");
   const outBox = document.getElementById("andreaAiResult");
   btn.disabled = true;
-  btn.textContent = "🤖 AI 正在拆解纠错句 & 推欧路…";
+  btn.textContent = forceRefresh ? "🔄 正在重新拆解…" : "🤖 AI 正在拆解纠错句 & 推欧路…";
+  const penId = `andPen_${mySeq}`;
+  outBox.innerHTML = renderAiPendingBox("🤖 AI 正在拆解 Andrea 课后干货与地道纠错…", penId);
+  const pb = document.getElementById(penId);
+  if (pb) pb.onclick = () => runAndreaParse({ forceRefresh: true, reuseCtx: ctx });
   try {
     const res = await callCoachApiCached("/api/italki/parse-review", {
-      teacher_summary: raw,
-      lesson_url: lessonUrl,
-      prep_topic: document.getElementById("itkTopic").value.trim(),
+      teacher_summary: ctx.raw,
+      lesson_url: ctx.lessonUrl,
+      prep_topic: ctx.topic,
       sync_eudic: true
-    }, { cacheKey: makeAiCacheKey("andrea_parse", raw), ttlMs: 14 * 86400 * 1000, timeoutMs: 65000 });
+    }, { cacheKey: makeAiCacheKey("andrea_parse", ctx.raw), ttlMs: 14 * 86400 * 1000, forceRefresh, timeoutMs: 65000 });
+    if (mySeq !== andreaParseSeq) return;
     const p = res.parsed || {};
     const corrs = Array.isArray(p.corrections) ? p.corrections : [];
     const phrases = Array.isArray(p.key_phrases) ? p.key_phrases : [];
-    if (extraWords.length) {
-      await pushToEudic(extraWords, EUDIC_CORE_BOOK_NAME, corrs[0]?.better || raw.slice(0, 180)).catch(() => {});
+    if (ctx.extraWords.length) {
+      await pushToEudic(ctx.extraWords, EUDIC_CORE_BOOK_NAME, corrs[0]?.better || ctx.raw.slice(0, 180)).catch(() => {});
     }
     for (const ph of phrases) {
       if (ph.phrase) addWordToSrs({ term: ph.phrase, meaning: ph.meaning_cn || "👩‍🏫 Andrea 课上词组", context_en: ph.example_en || "", source: "manual" }).catch(() => {});
@@ -1628,32 +1653,51 @@ document.getElementById("btnAiParseAndrea").onclick = async () => {
     await saveItalkiLesson({
       lesson_date: shanghaiToday(),
       status: "completed",
-      prep_topic: document.getElementById("itkTopic").value.trim() || (p.lesson_takeaway_cn || "Andrea 1v1 复盘").slice(0, 48),
-      lesson_url: lessonUrl,
-      teacher_summary: p.lesson_takeaway_cn || raw.slice(0, 400),
+      prep_topic: ctx.topic || (p.lesson_takeaway_cn || "Andrea 1v1 复盘").slice(0, 48),
+      lesson_url: ctx.lessonUrl,
+      teacher_summary: p.lesson_takeaway_cn || ctx.raw.slice(0, 400),
       corrections_json: corrs,
       extracted_words: phrases.map((x) => x.phrase),
       my_notes: p.next_class_prep_cn || ""
     });
-    await saveHabitLog({ italki_done: true, italki_teacher: "Andrea", italki_notes: (p.lesson_takeaway_cn || raw).slice(0, 500) });
+    await saveHabitLog({ italki_done: true, italki_teacher: "Andrea", italki_notes: (p.lesson_takeaway_cn || ctx.raw).slice(0, 500) });
     outBox.innerHTML = `<div class="ai-panel">
-      <b>✅ 已拆解并存档（${res.eudic?.pushed ? `同步 ${res.eudic.pushed} 词+例句至欧路` : "已入站内错词本"}）</b>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+        <b>✅ 已拆解并存档（${res.eudic?.pushed ? `同步 ${res.eudic.pushed} 词+例句至欧路` : "已入站内错词本"}）</b>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
+          <button type="button" class="btn sm ghost" id="btnRefreshAndreaAi" style="min-height:24px;padding:1px 7px;font-size:.72rem">🔄 重新拆解</button>
+        </div>
+      </div>
       ${p.lesson_takeaway_cn ? `<div style="margin-top:4px">${esc(p.lesson_takeaway_cn)}</div>` : ""}
       ${corrs.map((c) => `<div class="fix-item" style="margin-top:6px;margin-bottom:0">${c.original ? `<span style="text-decoration:line-through;color:var(--danger)">${esc(c.original)}</span> → ` : ""}<b>${esc(c.better)}</b><div class="muted" style="font-size:.78rem">${esc(c.why_cn || "")}</div></div>`).join("")}
       ${p.next_class_prep_cn ? `<div style="margin-top:6px;font-size:.82rem;color:var(--brand-ink)"><b>下节课建议：</b>${esc(p.next_class_prep_cn)}</div>` : ""}
     </div>`;
-    document.getElementById("andreaSentences").value = "";
-    document.getElementById("andreaWords").value = "";
-    document.getElementById("andreaLessonUrl").value = "";
+    const rab = document.getElementById("btnRefreshAndreaAi");
+    if (rab) rab.onclick = () => runAndreaParse({ forceRefresh: true, reuseCtx: lastAndreaCtx });
+    if (!reuseCtx) {
+      document.getElementById("andreaSentences").value = "";
+      document.getElementById("andreaWords").value = "";
+      document.getElementById("andreaLessonUrl").value = "";
+    }
     renderAndreaHistory();
-    showToast("✅ Andrea 课后复盘已拆解存档并带例句推欧路！");
+    showToast(res._fromCache ? "⚡ 同份课后总结已命中缓存（0费用）" : "✅ Andrea 课后复盘已拆解存档并带例句推欧路！");
   } catch (e) {
+    if (mySeq !== andreaParseSeq) return;
+    const errId = `andErr_${mySeq}`;
+    outBox.innerHTML = renderAiErrorBox(e.message || "AI 拆解失败，可点右侧快速保存", errId);
+    const eb = document.getElementById(errId);
+    if (eb) eb.onclick = () => runAndreaParse({ forceRefresh: true, reuseCtx: ctx });
     showToast(e.message || "AI 拆解失败，可点右侧快速保存", 3800);
   } finally {
-    btn.disabled = false;
-    btn.textContent = "✨ AI 拆解本课干货 + 带例句推欧路并存档";
+    if (mySeq === andreaParseSeq) {
+      btn.disabled = false;
+      btn.textContent = "✨ AI 拆解本课干货 + 带例句推欧路并存档";
+    }
   }
-};
+}
+
+document.getElementById("btnAiParseAndrea").onclick = () => runAndreaParse({ forceRefresh: false });
 
 document.getElementById("btnSaveAndrea").onclick = async () => {
   const sents = document.getElementById("andreaSentences").value

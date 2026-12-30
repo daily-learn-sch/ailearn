@@ -330,7 +330,7 @@
 import { esc, fmtClock, shanghaiToday } from "../shared/config.js";
 import { recordDailyCheckin } from "../shared/srs.js";
 import {
-  callCoachApi, callCoachApiCached, makeAiCacheKey,
+  callCoachApi, callCoachApiCached, makeAiCacheKey, renderAiPendingBox, renderAiErrorBox,
   formatModelBadge, playCoachTts, mountEngineSelect, formatAiSelection
 } from "../shared/coach.js";
 import { loadIeltsAttempts, saveIeltsAttempt } from "../shared/sync.js";
@@ -669,6 +669,7 @@ document.getElementById("btnToggleTimer").onclick = () => {
   }, 1000);
 };
 
+let ieltsWriteSeq = 0;
 async function runIeltsWriteEval({ forceRefresh = false } = {}) {
   const essay = document.getElementById("iwEssay").value.trim();
   const wordCount = essay.split(/\s+/).filter(Boolean).length;
@@ -676,12 +677,16 @@ async function runIeltsWriteEval({ forceRefresh = false } = {}) {
     showToast("请至少写满 25 个英文词再提交考官精批");
     return;
   }
+  const mySeq = ++ieltsWriteSeq;
   const btn = document.getElementById("btnIwEval");
   const out = document.getElementById("iwResult");
   const item = WRITING_PROMPTS[iwTaskType][iwIdx % WRITING_PROMPTS[iwTaskType].length];
   btn.disabled = true;
   btn.textContent = forceRefresh ? "🔄 正在强制重批…" : "考官四维深度精批中…（约 15–35 秒）";
-  out.innerHTML = `<div class="ai-panel muted">🎓 前官方雅思写作考官正在逐段按 TA/TR · CC · LR · GRA 四维核验并重写 Band 7.5 范文…</div>`;
+  const penId = `iwPen_${mySeq}`;
+  out.innerHTML = renderAiPendingBox("🎓 前官方雅思写作考官正在逐段按 TA/TR · CC · LR · GRA 四维核验并重写 Band 7.5 范文…", penId);
+  const pb = document.getElementById(penId);
+  if (pb) pb.onclick = () => runIeltsWriteEval({ forceRefresh: true });
   try {
     const cacheKey = makeAiCacheKey("ielts_write", iwTaskType, item.prompt_en, essay);
     const res = await callCoachApiCached("/api/ielts/writing-eval", {
@@ -690,6 +695,7 @@ async function runIeltsWriteEval({ forceRefresh = false } = {}) {
       essay,
       duration_sec: iwStartedSec || Math.max(120, wordCount * 3)
     }, { cacheKey, ttlMs: 14 * 86400 * 1000, forceRefresh, timeoutMs: 110000 });
+    if (mySeq !== ieltsWriteSeq) return;
     const fb = res.feedback || {};
     const c = fb.criteria || {};
     const critArr = [c.task, c.coherence, c.lexical, c.grammar].filter(Boolean);
@@ -753,10 +759,16 @@ async function runIeltsWriteEval({ forceRefresh = false } = {}) {
       : `✅ 考官四维批改完成：Band ${Number(fb.overall_band || 5.5).toFixed(1)}`);
     refreshHistory();
   } catch (e) {
-    out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;
+    if (mySeq !== ieltsWriteSeq) return;
+    const errId = `iwErr_${mySeq}`;
+    out.innerHTML = renderAiErrorBox(e.message || "批改失败", errId);
+    const eb = document.getElementById(errId);
+    if (eb) eb.onclick = () => runIeltsWriteEval({ forceRefresh: true });
   } finally {
-    btn.disabled = false;
-    btn.textContent = "🎓 交卷给前雅思官方考官精批（四维打分 + 7.5 范文）";
+    if (mySeq === ieltsWriteSeq) {
+      btn.disabled = false;
+      btn.textContent = "🎓 交卷给前雅思官方考官精批（四维打分 + 7.5 范文）";
+    }
   }
 }
 

@@ -422,6 +422,25 @@ export async function callCoachApiCached(
   return { ...fresh, _fromCache: false, _cachedAt: Date.now() };
 }
 
+// 统一加载中 / 失败卡片模板：无论卡慢切引擎还是超时失败，卡片内永远保留「🔄 重刷/重试」按钮
+function escMini(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+export function renderAiPendingBox(message, retryId, retryLabel = "🔄 切引擎重刷") {
+  return `<div class="ai-panel muted" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <span>${escMini(message)}</span>
+    <button type="button" class="btn sm ghost" id="${escMini(retryId)}" style="min-height:28px;padding:2px 9px;font-size:.76rem;flex:none">${escMini(retryLabel)}</button>
+  </div>`;
+}
+
+export function renderAiErrorBox(message, retryId, retryLabel = "🔄 立即重试") {
+  return `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <span>⚠️ ${escMini(message || "AI 请求失败，请重试或切换引擎")}</span>
+    <button type="button" class="btn sm secondary" id="${escMini(retryId)}" style="min-height:28px;padding:2px 9px;font-size:.76rem;flex:none">${escMini(retryLabel)}</button>
+  </div>`;
+}
+
 export async function prefetchCoachTts(text, { mode = "auto", voice = "Kore" } = {}) {
   const clean = String(text || "").trim();
   if (!clean || !isSignedIn() || !getApiBase()) return null;

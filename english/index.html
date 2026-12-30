@@ -339,7 +339,8 @@ import { sbGet } from "../shared/supabase.js";
 import { isSignedIn } from "../shared/auth.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
 import {
-  callCoachApi, callCoachApiCached, peekCoachCache, makeAiCacheKey,
+  callCoachApi, callCoachApiCached, peekCoachCache, writeCoachCache, makeAiCacheKey,
+  renderAiPendingBox, renderAiErrorBox,
   formatModelBadge, mountEngineSelect, formatAiSelection, speakNatural, fetchAiBilling, updateAiBudget
 } from "../shared/coach.js";
 import { mountShell, showToast, openAuthModal } from "../shared/shell.js";
@@ -425,7 +426,40 @@ document.getElementById("btnRunDiagnose").onclick = async () => {
   }
 };
 
+const ASK_LATEST_KEY = makeAiCacheKey("coach_ask_latest", today);
+let askSeq = 0;
+
+function renderAskAnswer(q, res) {
+  const out = document.getElementById("askResult");
+  const rawPath = res.next_action && res.next_action.path ? String(res.next_action.path) : "";
+  const resolvedHref = rawPath ? (/^https?:|^\.\.?\//.test(rawPath) ? rawPath : `../${rawPath.replace(/^\//, "")}`) : "";
+  const act = resolvedHref
+    ? `<div style="margin-top:8px"><a class="btn sm ghost" href="${escAttr(resolvedHref)}">${esc(res.next_action.label || "去执行 →")}</a></div>`
+    : "";
+  out.innerHTML = `
+    <div class="ai-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+        <b>🤖 教练回复${q ? ` · <span class="muted" style="font-weight:500;font-size:.78rem">${esc(q.slice(0, 26))}</span>` : ""}</b>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
+          <button type="button" class="btn sm ghost" id="btnRefreshAsk" style="min-height:24px;padding:1px 7px;font-size:.72rem" title="跳过缓存，使用当前引擎重新回答">🔄 重新回答</button>
+        </div>
+      </div>
+      <div style="white-space:pre-line">${esc(res.answer_cn || "")}</div>
+      ${act}
+    </div>`;
+  const rb = document.getElementById("btnRefreshAsk");
+  if (rb) rb.onclick = () => runAskCoach(q, { forceRefresh: true });
+}
+
+// 进入页面自动 0 费用秒恢复今日最近一条教练问答
+const lastAskHit = peekCoachCache(ASK_LATEST_KEY, { ttlMs: 86400 * 1000 });
+if (lastAskHit && lastAskHit.res) {
+  renderAskAnswer(lastAskHit.q || "", { ...lastAskHit.res, _fromCache: true });
+}
+
 async function runAskCoach(q, { forceRefresh = false } = {}) {
+  const mySeq = ++askSeq;
   const btn = document.getElementById("askSubmit");
   const out = document.getElementById("askResult");
   const cacheKey = makeAiCacheKey("coach_ask", today, q);
@@ -433,34 +467,27 @@ async function runAskCoach(q, { forceRefresh = false } = {}) {
   btn.disabled = true;
   if (!hit) {
     btn.textContent = "思考中…";
-    out.innerHTML = `<div class="ai-panel muted">🤖 正在结合你的真实数据与信号闸门思考…</div>`;
+    const penId = `askPen_${mySeq}`;
+    out.innerHTML = renderAiPendingBox("🤖 正在结合你的真实数据与信号闸门思考…", penId);
+    const pb = document.getElementById(penId);
+    if (pb) pb.onclick = () => runAskCoach(q, { forceRefresh: true });
   }
   try {
     const res = hit || await callCoachApiCached("/api/coach/ask", { question: q }, { cacheKey, ttlMs: 86400 * 1000, forceRefresh, timeoutMs: 95000 });
-    const rawPath = res.next_action && res.next_action.path ? String(res.next_action.path) : "";
-    const resolvedHref = rawPath ? (/^https?:|^\.\.?\//.test(rawPath) ? rawPath : `../${rawPath.replace(/^\//, "")}`) : "";
-    const act = resolvedHref
-      ? `<div style="margin-top:8px"><a class="btn sm ghost" href="${escAttr(resolvedHref)}">${esc(res.next_action.label || "去执行 →")}</a></div>`
-      : "";
-    out.innerHTML = `
-      <div class="ai-panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-          <b>🤖 教练回复</b>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
-            <button type="button" class="btn sm ghost" id="btnRefreshAsk" style="min-height:24px;padding:1px 7px;font-size:.72rem" title="跳过缓存，使用当前引擎重新回答">🔄 重新回答</button>
-          </div>
-        </div>
-        <div style="white-space:pre-line">${esc(res.answer_cn || "")}</div>
-        ${act}
-      </div>`;
-    const rb = document.getElementById("btnRefreshAsk");
-    if (rb) rb.onclick = () => runAskCoach(q, { forceRefresh: true });
+    if (mySeq !== askSeq) return;
+    writeCoachCache(ASK_LATEST_KEY, { q, res }, { ttlMs: 86400 * 1000 });
+    renderAskAnswer(q, res);
   } catch (err) {
-    out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(err.message || "请求失败")}</div>`;
+    if (mySeq !== askSeq) return;
+    const errId = `askErr_${mySeq}`;
+    out.innerHTML = renderAiErrorBox(err.message || "请求失败", errId);
+    const eb = document.getElementById(errId);
+    if (eb) eb.onclick = () => runAskCoach(q, { forceRefresh: true });
   } finally {
-    btn.disabled = false;
-    btn.textContent = "问教练";
+    if (mySeq === askSeq) {
+      btn.disabled = false;
+      btn.textContent = "问教练";
+    }
   }
 }
 
@@ -794,7 +821,9 @@ async function init() {
   };
 
   let weeklyRendered = false;
+  let weeklySeq = 0;
   const runWeeklyAiReport = async ({ forceRefresh = false } = {}) => {
+    const mySeq = ++weeklySeq;
     const btn = document.getElementById("btnGenWeeklyAi");
     const box = document.getElementById("weeklyAiReportBox");
     const dual = !!document.getElementById("chkWeeklyDual")?.checked;
@@ -808,20 +837,30 @@ async function init() {
     }
     btn.disabled = true;
     btn.textContent = dual ? "🔥 双旗舰交叉生成周报中…" : "🤖 AI 生成铁面周报中…";
-    box.innerHTML = `<div class="ai-panel muted">🤖 正在汇总你的本周执行矩阵、行为时段轨迹与信号闸门规则…</div>`;
+    const penId = `wkPen_${mySeq}`;
+    box.innerHTML = renderAiPendingBox("🤖 正在汇总你的本周执行矩阵、行为时段轨迹与信号闸门规则…", penId);
+    const pb = document.getElementById(penId);
+    if (pb) pb.onclick = () => runWeeklyAiReport({ forceRefresh: true });
     try {
       const res = await callCoachApiCached("/api/coach/weekly-report", {
         dual_model: dual,
         week_markdown: latestReportMarkdown
       }, { cacheKey: weeklyCacheKey, ttlMs: 7 * 86400 * 1000, forceRefresh, timeoutMs: 95000 });
+      if (mySeq !== weeklySeq) return;
       renderWeeklyAiBox(res);
       weeklyRendered = true;
       showToast("✅ 本周 AI 铁面周报已生成并缓存！");
     } catch (e) {
-      box.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "生成失败，请先登录")}</div>`;
+      if (mySeq !== weeklySeq) return;
+      const errId = `wkErr_${mySeq}`;
+      box.innerHTML = renderAiErrorBox(e.message || "生成失败，请先登录", errId);
+      const eb = document.getElementById(errId);
+      if (eb) eb.onclick = () => runWeeklyAiReport({ forceRefresh: true });
     } finally {
-      btn.disabled = false;
-      btn.textContent = "🔄 重新生成本周 AI 铁面周报";
+      if (mySeq === weeklySeq) {
+        btn.disabled = false;
+        btn.textContent = "🔄 重新生成本周 AI 铁面周报";
+      }
     }
   };
 

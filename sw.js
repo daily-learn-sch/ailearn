@@ -1,4 +1,4 @@
-const CACHE_NAME = "ailearn-v20261230-61";
+const CACHE_NAME = "ailearn-v20261230-62";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",
@@ -27,7 +27,15 @@ const STATIC_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        STATIC_ASSETS.map((u) =>
+          fetch(new Request(u, { cache: "no-cache" }))
+            .then((r) => (r && r.ok ? cache.put(u, r) : null))
+            .catch(() => null)
+        )
+      )
+    ).catch(() => {})
   );
   self.skipWaiting();
 });
