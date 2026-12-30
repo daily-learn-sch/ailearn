@@ -284,6 +284,7 @@ import { isSignedIn } from "./shared/auth.js";
 import { sbGet } from "./shared/supabase.js";
 import { loadDailyCheckins } from "./shared/srs.js";
 import { startFocusBlock } from "./shared/focus.js";
+import { isSpeakingSessionPassed } from "./shared/uptake.js";
 import { mountShell, openAuthModal, showToast } from "./shared/shell.js";
 
 mountShell({ active: "today" });
@@ -658,7 +659,7 @@ async function init() {
     signed ? sbGet("drill_sessions", "select=drill_date,finished_at,modules&finished_at=not.is.null&order=finished_at.desc&limit=30") : Promise.resolve([]),
     signed ? sbGet("reading_sessions", "select=read_date,quiz_score,passed&order=created_at.desc&limit=30") : Promise.resolve([]),
     signed ? sbGet("englishpod_completions", "select=chapter,completed_at&limit=30") : Promise.resolve([]),
-    signed ? sbGet("speaking_sessions", "select=speak_date,band_est,category&order=created_at.desc&limit=30") : Promise.resolve([]),
+    signed ? sbGet("speaking_sessions", "select=speak_date,band_est,category,feedback&order=created_at.desc&limit=30") : Promise.resolve([]),
     signed ? sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=20") : Promise.resolve([]),
     loadDailyCheckins(),
     loadExternalBenchmarks(10),
@@ -699,9 +700,9 @@ async function init() {
     currentMode = todayHabit.day_mode || "iron";
   }
 
-  // 全站严格同口径验真（杜绝假绿、杜绝把保底日算成完整核心达标日！）
+  // 全站严格同口径验真（杜绝假绿、杜绝把保底日算成完整核心达标日、口语必须过第 3 步跟读验收！）
   const passedDiaries = diaries.filter((r) => Number(r.shadow_score || 0) >= 75 || r.shadowed === true);
-  const passedSpeaks = speakRows.filter((r) => r.band_est != null && Number(r.band_est) >= 4.0);
+  const passedSpeaks = speakRows.filter(isSpeakingSessionPassed);
   const passedWrites = writeRows.filter((r) => r.score != null && Number(r.score) >= 60);
 
   const anyActiveDates = new Set();

@@ -179,9 +179,11 @@ import {
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
 } from "../shared/audio-guard.js";
 import { callCoachApi, formatModelBadge, playCoachTts, stopCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
+import { recordRepeatErrors, renderRepeatAlertHtml, hydrateRepeatErrorsFromCloud } from "../shared/uptake.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "diary", subtitle: "微日记" });
+hydrateRepeatErrorsFromCloud(14);
 mountEngineSelect(document.getElementById("diaryEngineSlot"), {
   compact: true,
   onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
@@ -393,7 +395,7 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
   }
 }
 
-function renderReviewCard(res) {
+async function renderReviewCard(res) {
   const card = document.getElementById("reviewResultCard");
   const r = res.review || {};
   const entry = res.entry || {};
@@ -408,8 +410,13 @@ function renderReviewCard(res) {
   if (i1) prefetchCoachTts(i1, { mode: "studio" });
   if (golden) prefetchCoachTts(golden, { mode: "fast" });
 
+  // v5.1 自动记录本次微日记错点 + 当场弹出近 14 天重复犯错红牌！
+  const repeatReport = await recordRepeatErrors({ source: "diary", fixes });
+  const repeatBannerHtml = renderRepeatAlertHtml(repeatReport);
+
   card.classList.remove("hidden");
   card.innerHTML = `
+    ${repeatBannerHtml}
     <div class="card-head">
       <div>
         <span class="badge ok">✅ 实时批改完成 · 错密 ${r.error_density ?? 0} 次/百词</span>

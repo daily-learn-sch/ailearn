@@ -1495,3 +1495,62 @@ body.al-focus-mode .al-bottom-nav:hover {
   .al-brand-sub { display: none; }
   .al-focus-txt { display: none; }
 }
+
+/* v5.1 重复犯错红牌 + 反馈必验收闸门 */
+.repeat-alert-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fef2f2;
+  border: 1.5px solid #fca5a5;
+  margin-bottom: 12px;
+}
+.repeat-alert-row {
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #fecaca;
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+.uptake-gate-card {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: #fffbeb;
+  border: 1.5px solid #fbbf24;
+}
+.uptake-gate-card.cleared {
+  background: #f0fdf4;
+  border-color: #4ade80;
+}
+.uptake-item {
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+.uptake-item.ok {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+.uptake-opt {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 0.83rem;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.uptake-opt:hover {
+  border-color: var(--brand);
+  background: #ecfdf5;
+}
+.uptake-opt.wrong {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+}

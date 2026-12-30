@@ -154,6 +154,10 @@ import { MURPHY_UNIT_GUIDES } from "../shared/murphy-cards.js";
 import { recordDailyCheckin } from "../shared/srs.js";
 import { mountShell, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
+import {
+  recordRepeatErrors, renderRepeatAlertHtml, mountChoiceRetakeGate,
+  hydrateRepeatErrorsFromCloud, getTopRecurringDefectLabels
+} from "../shared/uptake.js";
 
 mountShell({ active: "grammar", subtitle: "语法" });
 mountEngineSelect(document.getElementById("grammarEngineSlot"), {
@@ -449,7 +453,8 @@ async function runAiGrammar(focus, unit = null, unitTitle = "", murphyUnitObj = 
   meta.textContent = unit ? `🤖 正在生成 Murphy Unit ${unit} 真考 8 题（≥75% 自动通关）…` : "🤖 正在生成靶向语法 8 题…";
   document.getElementById("quizBox").scrollIntoView({ behavior: "smooth", block: "start" });
   try {
-    const res = await callCoachApi("/api/coach/grammar-gen", { focus, unit, unit_title: unitTitle }, { timeoutMs: 68000 });
+    const repeatDefects = getTopRecurringDefectLabels(3);
+    const res = await callCoachApi("/api/coach/grammar-gen", { focus, unit, unit_title: unitTitle, repeat_defects: repeatDefects }, { timeoutMs: 68000 });
     if (Array.isArray(res.items) && res.items.length) {
       meta.classList.remove("hidden");
       meta.innerHTML = `✨ <b>${esc(unit ? `Unit ${unit} 真考通关（≥75% 自动打绿勾）` : (res.trackName || "AI 靶向特训"))}</b> · ${esc(res.focusNoteCn || "")} <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>`;
@@ -496,16 +501,31 @@ async function submitGrammar() {
   const pct = Math.round((score / total) * 100);
   const quizSnap = activeQuiz;
   const passedAny = quizSnap.debtUnit ? pct >= 83 : pct >= 75;
-  if (passedAny) {
+  const wrongDetails = details.filter((d) => !d.ok);
+
+  // v5.1 自动归档本次错题并检测近 14 天重复犯错红牌！
+  const repeatReport = await recordRepeatErrors({
+    source: "grammar",
+    wrongQuestions: wrongDetails.map((d) => ({
+      prompt: d.q.prompt,
+      picked: d.q.choices[d.val],
+      correct: d.q.choices[d.q.answer],
+      explain: d.q.explain,
+      tag: quizSnap.trackName
+    }))
+  });
+  const repeatBannerHtml = renderRepeatAlertHtml(repeatReport);
+
+  let passFinalized = false;
+  async function finalizeGrammarPass() {
+    if (passFinalized) return "";
+    passFinalized = true;
     await recordDailyCheckin({ mode: "quick_3min", activity: `grammar_${quizSnap.trackKey}`, seconds: sec, score: pct });
     trackStudyEvent("task_complete", { page: "grammar", track: quizSnap.trackKey, score: pct });
-  }
-
-  let debtMsg = "";
-  if (quizSnap.debtUnit) {
-    const u = quizSnap.debtUnit;
-    const key = `murphy_debt_${u.unit}`;
-    if (pct >= 83) {
+    let msg = "";
+    if (quizSnap.debtUnit) {
+      const u = quizSnap.debtUnit;
+      const key = `murphy_debt_${u.unit}`;
       currMap[key] = await saveCurriculumItem({
         item_key: key,
         kind: "murphy_debt",
@@ -515,22 +535,10 @@ async function submitGrammar() {
       });
       await saveHabitLog({ murphy_unit: u.unit });
       renderDebtList();
-      debtMsg = `<div class="badge ok" style="margin-top:6px">🎉 识别通关！实测 ${pct}%（${score}/${total} ≥ 5/6），Unit ${u.unit} 已销账——建议顺手去微日记/口语无提示用出 1 句验证迁移！</div>`;
-    } else {
-      currMap[key] = await saveCurriculumItem({
-        item_key: key,
-        kind: "murphy_debt",
-        title: `旧债 Unit ${u.unit}: ${u.title}`,
-        status: "in_progress",
-        accuracy: pct
-      });
-      renderDebtList();
-      debtMsg = `<div class="badge amber" style="margin-top:6px">📖 本次 ${pct}%（需 ≥83% 即对 5/6 题才销账）：看一遍上方 Unit ${u.unit} 1 分钟左页精讲卡，立刻重测一遍即可过关！</div>`;
-    }
-  } else if (quizSnap.murphyUnit) {
-    const u = quizSnap.murphyUnit;
-    const key = `murphy_${u.unit}`;
-    if (pct >= 75) {
+      msg = `🎉 识别通关 + 错题订正完毕！首测 ${pct}%（${score}/${total}），Unit ${u.unit} 已正式销账！`;
+    } else if (quizSnap.murphyUnit) {
+      const u = quizSnap.murphyUnit;
+      const key = `murphy_${u.unit}`;
       currMap[key] = await saveCurriculumItem({
         item_key: key,
         kind: "murphy_grammar",
@@ -540,8 +548,32 @@ async function submitGrammar() {
       });
       await saveHabitLog({ murphy_unit: u.unit });
       renderMurphyList();
-      debtMsg = `<div class="badge ok" style="margin-top:6px">🎉 识别通关！实测 ${pct}%（${score}/${total} ≥ 6/8），Unit ${u.unit} 已记入进度——建议在微日记/口语里无提示用出 1 句！</div>`;
-    } else {
+      msg = `🎉 识别通关 + 错题订正完毕！首测 ${pct}%（${score}/${total}），Unit ${u.unit} 已记入进度！`;
+    }
+    return msg;
+  }
+
+  let debtMsg = "";
+  const needRetakeGate = passedAny && wrongDetails.length > 0;
+  if (passedAny && !needRetakeGate) {
+    const doneTxt = await finalizeGrammarPass();
+    if (doneTxt) debtMsg = `<div class="badge ok" style="margin-top:6px">${esc(doneTxt)}</div>`;
+  } else if (!passedAny) {
+    if (quizSnap.debtUnit) {
+      const u = quizSnap.debtUnit;
+      const key = `murphy_debt_${u.unit}`;
+      currMap[key] = await saveCurriculumItem({
+        item_key: key,
+        kind: "murphy_debt",
+        title: `旧债 Unit ${u.unit}: ${u.title}`,
+        status: "in_progress",
+        accuracy: pct
+      });
+      renderDebtList();
+      debtMsg = `<div class="badge amber" style="margin-top:6px">📖 本次 ${pct}%（需 ≥83% 即对 5/6 题才销账）：看一遍上方 Unit ${u.unit} 1 分钟左页精讲卡，立刻重测一遍即可过关！</div>`;
+    } else if (quizSnap.murphyUnit) {
+      const u = quizSnap.murphyUnit;
+      const key = `murphy_${u.unit}`;
       currMap[key] = await saveCurriculumItem({
         item_key: key,
         kind: "murphy_grammar",
@@ -555,10 +587,11 @@ async function submitGrammar() {
   }
 
   document.getElementById("quizBox").innerHTML = `
+    ${repeatBannerHtml}
     <div style="text-align:center;margin-bottom:14px">
-      <span class="badge ${passedAny ? "ok" : "amber"}">${esc(quizSnap.trackName)} · ${passedAny ? "已真考通关 ✅" : "未达通关线（不计绿灯）"}</span>
+      <span class="badge ${passedAny ? (needRetakeGate ? "amber" : "ok") : "amber"}" id="grammarPassBadge">${esc(quizSnap.trackName)} · ${passedAny ? (needRetakeGate ? `🔒 已达线，订正 ${wrongDetails.length} 道错题后正式通关` : "已全对真考通关 ✅") : "未达通关线（不计绿灯）"}</span>
       <div style="font-size:2rem;font-weight:800;margin:6px 0">${score} / ${total}（${pct}%）</div>
-      ${debtMsg}
+      <div id="grammarDebtMsg">${debtMsg}</div>
     </div>
     ${details
       .map(
@@ -568,7 +601,27 @@ async function submitGrammar() {
           <div style="margin-top:6px;font-size:.88rem;color:var(--brand-ink)">💡 ${esc(d.q.explain)}</div>
         </div>`
       )
-      .join("")}`;
+      .join("")}
+    <div id="grammarUptakeGate"></div>`;
+
+  if (needRetakeGate) {
+    mountChoiceRetakeGate(document.getElementById("grammarUptakeGate"), {
+      wrongItems: wrongDetails.map((d) => d.q),
+      unlockTitle: `订正刚才错的 ${wrongDetails.length} 题，立即解锁${quizSnap.debtUnit ? ` Unit ${quizSnap.debtUnit.unit} 销账` : "今日绿灯"}`,
+      onCleared: async () => {
+        const doneTxt = await finalizeGrammarPass();
+        const b = document.getElementById("grammarPassBadge");
+        if (b) {
+          b.className = "badge ok";
+          b.textContent = `${quizSnap.trackName} · 反馈已验收通关 ✅`;
+        }
+        const m = document.getElementById("grammarDebtMsg");
+        if (m && doneTxt) m.innerHTML = `<div class="badge ok" style="margin-top:6px">${esc(doneTxt)}</div>`;
+        showToast(doneTxt || "✅ 错题全部订正，语法打卡绿灯已点亮！", 3800);
+      }
+    });
+    showToast(`🔒 已达线 (${pct}%)！请订正下方 ${wrongDetails.length} 道错题解锁正式通关`, 3800);
+  }
   activeQuiz = null;
   paintHistory();
 }
@@ -583,6 +636,7 @@ document.querySelectorAll("#trackBtns button").forEach((b) => {
 });
 
 async function init() {
+  hydrateRepeatErrorsFromCloud(14);
   currMap = await loadCurriculumProgress();
   renderDebtList();
   renderMurphyList();

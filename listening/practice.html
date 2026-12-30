@@ -256,6 +256,9 @@ import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection, p
 import { loadDrillsCatalog, loadDrillDetail } from "../shared/drills.js";
 import { populateMicSelect, openGuardedMicStream, startMicLevelMonitor } from "../shared/mic.js";
 import { fetchCloudStudyState, pushCloudStudyState, mergeExtraDrills } from "../shared/sync.js";
+import { recordRepeatErrors, renderRepeatAlertHtml, mountWordRetakeGate, hydrateRepeatErrorsFromCloud } from "../shared/uptake.js";
+
+hydrateRepeatErrorsFromCloud(14);
 
 mountShell({ active: "listening", subtitle: "精听" });
 mountEngineSelect(document.getElementById("practiceEngineSlot"), {
@@ -654,11 +657,19 @@ async function finishDictationStep() {
   modStats.dictation = { seconds: elapsed, mode: dictMode, score: avg };
   document.querySelector('#stepper [data-step="dict"]').classList.add("done");
 
+  const DICT_STOP = new Set(["the","and","for","are","but","not","you","all","can","had","her","was","one","our","out","has","his","how","its","may","new","now","old","see","two","way","who","did","get","let","put","say","she","too","use","that","with","have","this","will","your","from","they","know","want","been","good","much","some","time","very","when","come","here","just","like","long","make","many","more","only","over","such","take","than","them","well","were","what","into","about","after","could","their","there","these","think","which","would"]);
+  const rawMistakes = senResults.flatMap((r) => r.mistakes || []).filter((m) => m && m.expected && !String(m.expected).startsWith("(") && String(m.expected).length > 2);
+  const repeatReport = await recordRepeatErrors({ source: "listening", wrongWords: rawMistakes });
+  const repeatBannerHtml = renderRepeatAlertHtml(repeatReport);
+  const retakeWordItems = rawMistakes.filter((m) => !DICT_STOP.has(String(m.expected).toLowerCase())).slice(0, 8);
+  const effectiveRetakeWords = retakeWordItems.length ? retakeWordItems : rawMistakes.slice(0, 4);
+
   if (isQuickMode) {
     if (avg < 60) {
       const box = document.getElementById("dictSummaryBox");
       box.classList.remove("hidden");
       box.innerHTML = `
+        ${repeatBannerHtml}
         <div style="font-weight:750;font-size:1rem;color:#b45309">🔒 铁面验真未过线 · 本次听写均分 ${avg} 分（需 ≥60 分才计入今日保底通关）</div>
         <p style="margin:6px 0 10px;font-size:.86rem">先点每句下方的「🤖 为什么没听清 + 详细精讲」看透连读与错词，再重刷这 3 句拿到 ≥60 分即刻点亮绿灯！</p>
         <div class="btn-row">
@@ -675,29 +686,53 @@ async function finishDictationStep() {
       showToast(`本次 ${avg} 分未达 60 分及格线，看错因后重刷一遍即可通关`, 3600);
       return;
     }
-    // 5 分钟靶向听写达标（≥60 分）：确保云端 session + daily_checkins + 本地进度全部写齐，并自动收起专注舱！
-    await ensureSession();
-    if (sbOk && sessionId) {
+
+    const finalizeQuickPass = async () => {
+      await ensureSession();
+      if (sbOk && sessionId) {
+        try {
+          await sbPatch("drill_sessions", `id=eq.${sessionId}`, {
+            finished_at: new Date().toISOString(),
+            total_seconds: Math.round((Date.now() - sessionStart) / 1000),
+            modules: modStats
+          });
+        } catch {}
+      }
       try {
-        await sbPatch("drill_sessions", `id=eq.${sessionId}`, {
-          finished_at: new Date().toISOString(),
-          total_seconds: Math.round((Date.now() - sessionStart) / 1000),
-          modules: modStats
-        });
+        const lp = JSON.parse(localStorage.getItem("ailearn_listening_progress_v1") || "{}");
+        lp[drill.date] = { finished: true, score: avg, updatedAt: new Date().toISOString() };
+        localStorage.setItem("ailearn_listening_progress_v1", JSON.stringify(lp));
       } catch {}
+      await recordDailyCheckin({
+        mode: "quick_3min",
+        activity: `listening_${dictMode}`,
+        seconds: elapsed,
+        score: avg
+      });
+      showDoneSummary(true);
+    };
+
+    // v5.1 5m 靶向听写：有漏词时必须先把漏掉的词听拼订正 1 遍才解锁打卡（全对直接通关）！
+    if (effectiveRetakeWords.length > 0) {
+      const box = document.getElementById("dictSummaryBox");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        ${repeatBannerHtml}
+        <div style="font-weight:750;font-size:1rem;color:#92400e">🔒 听写均分 ${avg} 分已达线 · 请先完成漏词听拼验收解锁今日绿灯</div>
+        <div id="quickDictRetakeGate"></div>`;
+      mountWordRetakeGate(document.getElementById("quickDictRetakeGate"), {
+        wrongWords: effectiveRetakeWords,
+        onPlayWord: (w) => playCoachTts(w, { rate: 0.86, mode: "fast" }),
+        onCleared: async () => {
+          showToast("🎉 漏词听拼验收全部通过，今日听写绿灯已正式点亮！", 3600);
+          await finalizeQuickPass();
+        }
+      });
+      showToast(`🔒 已达 ${avg} 分！拼对刚才漏掉的词即解锁打卡`, 3600);
+      return;
     }
-    try {
-      const lp = JSON.parse(localStorage.getItem("ailearn_listening_progress_v1") || "{}");
-      lp[drill.date] = { finished: true, score: avg, updatedAt: new Date().toISOString() };
-      localStorage.setItem("ailearn_listening_progress_v1", JSON.stringify(lp));
-    } catch {}
-    await recordDailyCheckin({
-      mode: "quick_3min",
-      activity: `listening_${dictMode}`,
-      seconds: elapsed,
-      score: avg
-    });
-    showDoneSummary(true);
+
+    await finalizeQuickPass();
     return;
   }
 
@@ -708,19 +743,36 @@ async function finishDictationStep() {
   )].slice(0, 12);
   const pDict = document.getElementById("pStepDict");
   if (pDict && avg >= 75) { pDict.classList.add("ok"); pDict.querySelector(".dot").textContent = "✓"; }
-  const DICT_STOP = new Set(["the","and","for","are","but","not","you","all","can","had","her","was","one","our","out","has","his","how","its","may","new","now","old","see","two","way","who","did","get","let","put","say","she","too","use","that","with","have","this","will","your","from","they","know","want","been","good","much","some","time","very","when","come","here","just","like","long","make","many","more","only","over","such","take","than","them","well","were","what","into","about","after","could","their","there","these","think","which","would"]);
   const highValWrongWords = allWrongWords.filter((w) => !DICT_STOP.has(String(w).toLowerCase())).slice(0, 5);
   box.innerHTML = `
+    ${repeatBannerHtml}
     <div style="font-weight:700;font-size:1rem">${avg >= 75 ? "✅ 听写达标" : "⚠️ 听写完成"} · 平均 ${avg} 分${avg < 75 ? "（建议 ≥75 分，可看错因后重刷）" : ""}</div>
     <p style="margin:4px 0 10px;font-size:.86rem" id="dictEudicAutoMsg">错词已自动收入站内错词本。${highValWrongWords.length ? (isAutoSyncEudicEnabled() ? `正在自动带原句同步 ${highValWrongWords.length} 个高价值薄弱词至欧路核心本…` : `本篇暴露 ${allWrongWords.length} 个薄弱词，可一键推入欧路核心本。`) : "继续 2 分钟跟读即可点亮全部通关灯！"}</p>
-    <div class="btn-row">
+    <div id="fullDictRetakeGate"></div>
+    <div class="btn-row" style="margin-top:8px">
       <button type="button" class="btn" id="btnGoShadow">下一步：跟读与 A/B 对比 →</button>
       ${allWrongWords.length ? `<button type="button" class="btn sm ghost" id="btnPushDictEudic">↗ 推 ${allWrongWords.length} 错词到欧路</button>` : ""}
-      ${avg >= 75 ? `<button type="button" class="btn secondary" id="btnQuickFinish">达标直接收工 ✅</button>` : `<button type="button" class="btn secondary" id="btnRetryDict75">🔄 重刷听写冲 ≥75 分</button>`}
+      ${avg >= 75 ? `<button type="button" class="btn secondary" id="btnQuickFinish">${effectiveRetakeWords.length ? "🔒 订正漏词后直接收工" : "达标直接收工 ✅"}</button>` : `<button type="button" class="btn secondary" id="btnRetryDict75">🔄 重刷听写冲 ≥75 分</button>`}
     </div>`;
   document.getElementById("btnGoShadow").onclick = () => goStep("shadowing");
   const qfBtn = document.getElementById("btnQuickFinish");
-  if (qfBtn) qfBtn.onclick = () => finishAllTraining();
+  if (qfBtn) {
+    qfBtn.onclick = () => {
+      if (!effectiveRetakeWords.length) {
+        finishAllTraining();
+        return;
+      }
+      qfBtn.disabled = true;
+      mountWordRetakeGate(document.getElementById("fullDictRetakeGate"), {
+        wrongWords: effectiveRetakeWords,
+        onPlayWord: (w) => playCoachTts(w, { rate: 0.86, mode: "fast" }),
+        onCleared: () => {
+          showToast("🎉 漏词听拼验收通过，正式收工！", 3200);
+          finishAllTraining();
+        }
+      });
+    };
+  }
   const r75Btn = document.getElementById("btnRetryDict75");
   if (r75Btn) {
     r75Btn.onclick = () => {

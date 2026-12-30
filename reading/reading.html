@@ -238,6 +238,9 @@ import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { pushToEudic, EUDIC_CORE_BOOK_NAME, isAutoSyncEudicEnabled } from "../shared/v4.js";
 import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
 import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
+import { recordRepeatErrors, renderRepeatAlertHtml, mountChoiceRetakeGate, hydrateRepeatErrorsFromCloud } from "../shared/uptake.js";
+
+hydrateRepeatErrorsFromCloud(14);
 
 mountShell({ active: "reading", subtitle: "阅读" });
 let lastAnalyzedSentence = "";
@@ -907,13 +910,25 @@ async function saveSession(score, passed) {
   }
 }
 
-function finishQuiz() {
+async function finishQuiz() {
   const quiz = article.quiz;
   let right = 0;
+  const wrongItems = [];
   const review = quiz
     .map((q, i) => {
       const ok = answers[i] === q.answer;
       if (ok) right++;
+      else {
+        wrongItems.push({
+          prompt: q.q,
+          choices: q.options || [],
+          answer: q.answer,
+          picked: (q.options || [])[answers[i]] || "",
+          correct: (q.options || [])[q.answer] || "",
+          explain: [q.paraphrase_cn, q.explain || q.explain_cn].filter(Boolean).join(" · "),
+          tag: q.type === "tfng" ? "TFNG 推理定位" : "同义替换理解"
+        });
+      }
       return `<div style="border-top:1px solid var(--line);padding:10px 0;font-size:.9rem">
         <div style="font-weight:700">${ok ? "✅" : "❌"} ${q.type === "tfng" ? `<span class="badge blue" style="margin-right:4px">TFNG</span>` : ""}${esc(q.q)}</div>
         <div class="muted">你的答案：${["A", "B", "C", "D"][answers[i]]} · 正确：${["A", "B", "C", "D"][q.answer]}</div>
@@ -925,23 +940,54 @@ function finishQuiz() {
     .join("");
   const score = Math.round((right / quiz.length) * 100);
   const passed = score >= 70;
-  if (passed) markReadStep("rStepQuiz");
-  saveSession(score, passed);
+  const needRetakeGate = passed && wrongItems.length > 0;
+
+  const repeatReport = await recordRepeatErrors({ source: "reading", wrongQuestions: wrongItems });
+  const repeatBannerHtml = renderRepeatAlertHtml(repeatReport);
+
+  if (passed && !needRetakeGate) {
+    markReadStep("rStepQuiz");
+    saveSession(score, true);
+  } else if (!passed) {
+    saveSession(score, false);
+  }
+
   document.getElementById("quizWrap").classList.add("hidden");
   document.getElementById("articleWrap").classList.add("hidden");
   const rw = document.getElementById("resultWrap");
   rw.classList.remove("hidden");
   rw.innerHTML = `
+    ${repeatBannerHtml}
     <div style="text-align:center">
-      <span class="badge ${passed ? "ok" : "amber"}">${passed ? "✅ 阅读打卡成功" : "差一点通过"}</span>
+      <span class="badge ${passed ? (needRetakeGate ? "amber" : "ok") : "amber"}" id="readPassBadge">${passed ? (needRetakeGate ? `🔒 已达线，订正 ${wrongItems.length} 道错题解锁打卡` : "✅ 阅读全对打卡成功") : "差一点通过"}</span>
       <div style="font-size:2.2rem;font-weight:800;margin:8px 0;color:${passed ? "var(--ok)" : "var(--amber)"}">${score} 分</div>
       <p class="muted">阅读用时 ${Math.max(1, Math.round(elapsed / 60))} 分钟 · 查了 ${tapped.size} 个词</p>
     </div>
     ${review}
+    <div id="readUptakeGate"></div>
     <div class="grid-2" style="margin-top:14px">
       <a class="btn full" href="../">回今日教练台</a>
       <button type="button" class="btn secondary full" id="btnRetryRead">${passed ? "看原文回顾" : "重新测试"}</button>
     </div>`;
+
+  if (needRetakeGate) {
+    mountChoiceRetakeGate(document.getElementById("readUptakeGate"), {
+      wrongItems,
+      unlockTitle: `订正刚才做错的 ${wrongItems.length} 题，立即点亮阅读绿灯`,
+      onCleared: async () => {
+        markReadStep("rStepQuiz");
+        await saveSession(score, true);
+        const b = document.getElementById("readPassBadge");
+        if (b) {
+          b.className = "badge ok";
+          b.textContent = "✅ 错题已订正 · 阅读打卡成功";
+        }
+        showToast("🎉 阅读错题全部订正，今日绿灯已正式点亮！", 3600);
+      }
+    });
+    showToast(`🔒 阅读已达 ${score} 分！订正下方 ${wrongItems.length} 道错题即解锁打卡`, 3800);
+  }
+
   document.getElementById("btnRetryRead").onclick = () => {
     rw.classList.add("hidden");
     if (passed) document.getElementById("articleWrap").classList.remove("hidden");

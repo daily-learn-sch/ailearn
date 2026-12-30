@@ -352,6 +352,9 @@ import {
 import { sbGet, sbUploadStorage } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin, loadReviewDeck } from "../shared/srs.js";
 import {
+  recordRepeatErrors, renderRepeatAlertHtml, hydrateRepeatErrorsFromCloud, isSpeakingPendingUptake
+} from "../shared/uptake.js";
+import {
   REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
   isIOSDevice, canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
@@ -1002,48 +1005,6 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
     if (hasValidBand) markSpeakStep("spStepEval");
     trackStudyEvent("task_complete", { page: "speaking", category: boundCategory, band: bandNum });
 
-    // 外教 A2 分栏验真：英语复述必须 ≥25 词 & Band ≥4.5；第 5–12 课需「事实理解 + 英语复述」双达标才结课 done！
-    let a2VerifyBanner = "";
-    if (boundA2 && boundA2.key) {
-      const wordCnt = transcript.split(/\s+/).filter(Boolean).length;
-      const passedRetell = wordCnt >= 25 && bandNum != null && bandNum >= 4.5;
-      if (passedRetell) {
-        try {
-          const cm = await loadCurriculumProgress();
-          const prev = cm[boundA2.key] || {};
-          const prevSteps = prev.steps_json || {};
-          const needsFactCheck = Number(boundA2.num || 0) >= 5;
-          const factDone = !needsFactCheck || !!prevSteps.fact_passed;
-          const nextStatus = factDone ? "done" : "in_progress";
-          await saveCurriculumItem({
-            item_key: boundA2.key,
-            kind: "a2_listening",
-            title: boundA2.title || boundA2.key,
-            accuracy: prev.accuracy ?? null,
-            status: nextStatus,
-            steps_json: { ...prevSteps, opened: true, retell: true, retell_band: bandNum }
-          });
-          if (factDone) {
-            a2VerifyBanner = `<div style="padding:11px 13px;border-radius:12px;background:#dcfce7;border:1.5px solid #4ade80;color:#14532d;font-size:.88rem;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <span><b>🎉 听懂事实 + 英语复述双通关（${wordCnt}词 · Band ${esc(bandNum)}）！</b>外教 A2 第 ${esc(boundA2.num || "")} 课已正式结课！</span>
-              <a class="btn sm" href="../listening/index.html">回听力中心看下一课 →</a>
-            </div>`;
-            showToast(`🎉 外教 A2 第 ${boundA2.num || ""} 课已双关通过正式结课！`, 4200);
-          } else {
-            a2VerifyBanner = `<div style="padding:11px 13px;border-radius:12px;background:#eff6ff;border:1.5px solid #93c5fd;color:#1e3a8a;font-size:.88rem;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <span><b>✅ 第 2 关·英语复述已通过（${wordCnt}词 · Band ${esc(bandNum)}）！</b>回听力中心花 1 分钟答完 2 道中文/英文事实核验题即正式结课！</span>
-              <a class="btn sm" href="../listening/index.html#a2-${esc(boundA2.num || "")}">去答 2 道事实题 →</a>
-            </div>`;
-            showToast(`✅ 英语复述已过线！再补 2 道事实核验题即可结课`, 4200);
-          }
-        } catch {}
-      } else {
-        a2VerifyBanner = `<div style="padding:10px 12px;border-radius:12px;background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;font-size:.85rem;margin-bottom:12px">
-          🔒 <b>外教 A2 第 ${esc(boundA2.num || "")} 课复述暂未过线</b>：需说出至少 25 个英文词且达 Band 4.5（本次 ${wordCnt} 词 · ${bandNum != null ? `Band ${esc(bandNum)}` : "评分待重评"}）。
-        </div>`;
-      }
-    }
-
     const fb = res.feedback || {};
     const sc = fb.scores || {};
     const fixes = Array.isArray(fb.fixes) ? fb.fixes : [];
@@ -1053,7 +1014,42 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
     const secOp = fb.second_opinion || null;
     if (primaryRewrite) prefetchCoachTts(primaryRewrite, { mode: "studio" });
 
+    // v5.1 记录本次暴露的错误 + 即时检测近 14 天重复犯错红牌！
+    const repeatReport = await recordRepeatErrors({ source: "speaking", fixes });
+    const repeatBannerHtml = renderRepeatAlertHtml(repeatReport);
+
+    const spWordCnt = transcript.split(/\s+/).filter(Boolean).length;
+    const passedStep2 = spWordCnt >= 12 && bandNum != null && bandNum >= 4.0;
+    const a2WordCnt = spWordCnt;
+    const a2Step2Ok = !!(boundA2 && boundA2.key && a2WordCnt >= 25 && bandNum != null && bandNum >= 4.5);
+    const needStep3Gate = !isCapsuleMode && passedStep2 && !!primaryRewrite;
+
+    // 声音胶囊：裸录基准即封存（不强绑跟读）；日常口语 / A2 复述：必须完成第 3 步 i+1 跟读 ≥75 分才正式亮灯 & 解锁 A2！
+    let a2VerifyBanner = "";
+    if (boundA2 && boundA2.key && !a2Step2Ok) {
+      a2VerifyBanner = `<div style="padding:10px 12px;border-radius:12px;background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;font-size:.85rem;margin-bottom:12px">
+        🔒 <b>外教 A2 第 ${esc(boundA2.num || "")} 课复述暂未过线</b>：需说出至少 25 个英文词且达 Band 4.5（本次 ${a2WordCnt} 词 · ${bandNum != null ? `Band ${esc(bandNum)}` : "评分待重评"}）。
+      </div>`;
+    }
+
+    const uptakeGateBanner = needStep3Gate ? `
+      <div class="uptake-gate-card" id="speakUptakeGate" style="margin-top:0;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="color:#92400e;font-size:.9rem">🔒 第 3 步反馈必验收（尚未点亮今日绿灯）</b>
+          <span class="badge amber">待跟读 ≥75 分</span>
+        </div>
+        <div style="font-size:.81rem;color:#78350f;margin-top:4px;line-height:1.5">
+          光看红笔不开口改，明天还会犯同样的错！先看下面红笔纠错，再点 <b>「🎤 跟读这段拿分」</b> 大声读出绿色 <b>i+1 自然口语版</b> 拿到 <b>≥75 分</b>，才正式点亮今日口语绿灯${a2Step2Ok ? ` 并记入「外教 A2 第 ${esc(boundA2.num)} 课」复述通关` : ""}！
+        </div>
+      </div>` : (isCapsuleMode && passedStep2 ? `
+      <div class="uptake-gate-card cleared" style="margin-top:0;margin-bottom:12px">
+        <b style="color:#14532d;font-size:.9rem">✅ 30 天声音胶囊基准已封存！</b>
+        <div style="font-size:.81rem;color:#166534;margin-top:3px">裸录基线已自动打卡存档；建议顺手听一遍下方绿色 i+1 改写版，30 天后回来听自己的变化。</div>
+      </div>` : "");
+
     card.innerHTML = `
+      ${repeatBannerHtml}
+      ${uptakeGateBanner}
       ${a2VerifyBanner}
       <div class="card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1229,7 +1225,55 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
               resEl.innerHTML = `<div class="diff-box" style="margin-top:6px;font-size:.88rem">${graded.html}</div>`;
               if (passed) {
                 markSpeakStep("spStepPlay");
-                showToast(`🎉 i+1 跟读 ${graded.score} 分通关！`);
+                try {
+                  await callCoachApi("/api/speaking/shadow", {
+                    session_id: res.session_id || null,
+                    shadow_score: graded.score,
+                    shadow_transcript: txt
+                  }, { timeoutMs: 25000 });
+                } catch {}
+                if (passedStep2) {
+                  await recordDailyCheckin({
+                    mode: "quick_3min",
+                    activity: isCapsuleMode ? "voice_capsule" : "speaking_60s",
+                    seconds: Math.max(60, recState.seconds || 60),
+                    score: graded.score
+                  });
+                }
+                let a2DoneMsg = "";
+                if (a2Step2Ok && boundA2?.key) {
+                  try {
+                    const cm = await loadCurriculumProgress();
+                    const prev = cm[boundA2.key] || {};
+                    const prevSteps = prev.steps_json || {};
+                    const needsFactCheck = Number(boundA2.num || 0) >= 5;
+                    const factDone = !needsFactCheck || !!prevSteps.fact_passed;
+                    const nextStatus = factDone ? "done" : "in_progress";
+                    await saveCurriculumItem({
+                      item_key: boundA2.key,
+                      kind: "a2_listening",
+                      title: boundA2.title || boundA2.key,
+                      accuracy: prev.accuracy ?? null,
+                      status: nextStatus,
+                      steps_json: { ...prevSteps, opened: true, retell: true, retell_band: bandNum, retell_shadow_score: graded.score }
+                    });
+                    a2DoneMsg = factDone
+                      ? ` · 外教 A2 第 ${boundA2.num} 课已双关正式结课！`
+                      : ` · 复述已过线，回听力中心答完 2 道事实题即结课！`;
+                  } catch {}
+                }
+                const gateEl = document.getElementById("speakUptakeGate");
+                if (gateEl) {
+                  gateEl.className = "uptake-gate-card cleared";
+                  gateEl.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                      <b style="color:#14532d;font-size:.9rem">✅ 第 3 步反馈已验收通关（跟读 ${graded.score} 分）！今日口语绿灯已点亮${esc(a2DoneMsg)}</b>
+                      <a class="btn sm" href="${boundA2?.key ? "../listening/index.html" : "../"}">${boundA2?.key ? "回听力中心 →" : "回今日页 →"}</a>
+                    </div>`;
+                }
+                trackStudyEvent("uptake_verified", { page: "speaking", score: graded.score });
+                loadHistory();
+                showToast(`🎉 反馈验收 ${graded.score} 分通关！今日口语绿灯已点亮！`, 3800);
               }
             }, REC_FLUSH_MS);
           };
@@ -1276,16 +1320,29 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
       };
     }
 
-    const spWordCnt = transcript.split(/\s+/).filter(Boolean).length;
-    if (spWordCnt >= 12 && bandNum != null && bandNum >= 4.0) {
+    // 声音胶囊（裸录基准）直接记打卡；日常口语/复述必须过第 3 步跟读验收才解锁打卡！
+    if (isCapsuleMode) {
+      if (passedStep2) {
+        await recordDailyCheckin({
+          mode: "quick_3min",
+          activity: "voice_capsule",
+          seconds: Math.max(60, recState.seconds || 60),
+          score: Math.round((res.band_est || 5.0) * 10)
+        });
+      } else {
+        showToast(`⚠️ 本次仅说 ${spWordCnt} 词（需 ≥12 词且 Band ≥4.0 才封存胶囊）`, 3800);
+      }
+    } else if (!passedStep2) {
+      showToast(`⚠️ 本次仅说 ${spWordCnt} 词（需 ≥12 词且 Band ≥4.0 才能进入第 3 步验收）`, 3800);
+    } else if (!needStep3Gate) {
       await recordDailyCheckin({
         mode: "quick_3min",
-        activity: isCapsuleMode ? "voice_capsule" : "speaking_60s",
+        activity: "speaking_60s",
         seconds: Math.max(60, recState.seconds || 60),
         score: Math.round((res.band_est || 5.0) * 10)
       });
     } else {
-      showToast(`⚠️ 本次仅说 ${spWordCnt} 词（需 ≥12 词且 Band ≥4.0 才计入今日口语通关）`, 3800);
+      showToast("🔒 第 2 步批改完成！请大声跟读下方绿色 i+1 改写版拿 ≥75 分解锁今日绿灯", 4200);
     }
     loadHistory();
     loadCapsules();
@@ -1301,19 +1358,116 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
 async function loadHistory() {
   const el = document.getElementById("histBody");
   try {
-    const rows = await sbGet("speaking_sessions", "select=speak_date,category,prompt_en,band_est,seconds,model_used&order=created_at.desc&limit=10");
+    const rows = await sbGet("speaking_sessions", "select=id,speak_date,category,prompt_en,band_est,seconds,model_used,feedback&order=created_at.desc&limit=10");
     if (!rows || !rows.length) {
       el.innerHTML = `<div class="muted">还没有微口语记录，今天开口录下第一条 60 秒练习吧！</div>`;
       return;
     }
-    el.innerHTML = rows.map((r) => `
-      <div class="phrase-row">
-        <div style="min-width:0">
-          <div style="font-weight:650">${esc(String(r.prompt_en || "").slice(0, 90))}</div>
-          <div class="muted" style="font-size:.78rem">${esc(r.speak_date || "")} · ${esc(r.category || "")} · ${r.seconds || 0} 秒</div>
+    el.innerHTML = rows.map((r, idx) => {
+      const pending = isSpeakingPendingUptake(r);
+      const fb = r.feedback || {};
+      const i1 = fb.i_plus_1_rewrite || fb.band7_rewrite || "";
+      const shScore = fb.shadow_score;
+      return `
+      <div class="phrase-row" style="flex-direction:column;align-items:stretch;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="min-width:0;flex:1">
+            <div style="font-weight:650">${esc(String(r.prompt_en || "").slice(0, 90))}</div>
+            <div class="muted" style="font-size:.78rem">${esc(r.speak_date || "")} · ${esc(r.category || "")} · ${r.seconds || 0} 秒${shScore != null ? ` · 跟读 ${shScore} 分` : ""}</div>
+          </div>
+          <div style="display:flex;gap:5px;align-items:center;flex:none">
+            <span class="badge ${pending ? "amber" : "ok"}">${pending ? "⏳ 待跟读验收" : `Band ${esc(r.band_est ?? "—")}`}</span>
+            ${pending && i1 ? `<button type="button" class="btn sm" data-resume-sh="${idx}" style="min-height:26px;padding:2px 8px;font-size:.74rem">🎤 补录验收</button>` : ""}
+          </div>
         </div>
-        <span class="badge ok">Band ${esc(r.band_est ?? "—")}</span>
-      </div>`).join("");
+        <div id="histShBox_${idx}" class="hidden"></div>
+      </div>`;
+    }).join("");
+
+    if (rows.some(isSpeakingPendingUptake)) {
+      const det = document.querySelector("#recentSpeakCard details");
+      if (det) det.open = true;
+    }
+
+    // 支持历史待验收记录原地 0 成本补录第 3 步跟读（绝不重复花 AI 批改费！）
+    el.querySelectorAll("[data-resume-sh]").forEach((btn) => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.resumeSh);
+        const r = rows[idx];
+        const i1 = r?.feedback?.i_plus_1_rewrite || r?.feedback?.band7_rewrite || "";
+        const box = document.getElementById(`histShBox_${idx}`);
+        if (!box || !i1) return;
+        box.classList.remove("hidden");
+        box.innerHTML = `
+          <div style="padding:10px 12px;border-radius:11px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:.84rem">
+            <div style="font-weight:700;color:#14532d;margin-bottom:5px">🌱 跟读这段 i+1 拿 ≥75 分即可原地解锁绿灯（不重花 AI 费）：</div>
+            <div style="line-height:1.65;color:#14532d;margin-bottom:8px">${esc(i1)}</div>
+            <div class="btn-row" style="gap:6px">
+              <button type="button" class="btn sm secondary" id="hPlay_${idx}">▶ 听示范</button>
+              <button type="button" class="btn sm" id="hRec_${idx}">🎤 开始补录跟读</button>
+            </div>
+            <div id="hSt_${idx}" class="muted" style="font-size:.78rem;margin-top:6px"></div>
+          </div>`;
+        document.getElementById(`hPlay_${idx}`).onclick = () => playCoachTts(i1, { rate: 0.94, mode: "studio" });
+        const recBtn = document.getElementById(`hRec_${idx}`);
+        const stEl = document.getElementById(`hSt_${idx}`);
+        let hRec = { recording: false, stream: null, recorder: null, start: 0 };
+        recBtn.onclick = async () => {
+          if (hRec.recording) {
+            if (Date.now() - hRec.start < REC_STOP_GUARD_MS) return;
+            hRec.recording = false;
+            recBtn.disabled = true;
+            recBtn.textContent = "⏳ 判分中…";
+            try { hRec.recorder?.stop(); } catch {}
+            return;
+          }
+          if (!canRecordAudio()) { stEl.textContent = "当前浏览器不支持麦克风"; return; }
+          pauseAllPageAudio();
+          recBtn.disabled = true;
+          try {
+            const picked = document.getElementById("micSelect")?.value || "";
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: picked ? { deviceId: { exact: picked }, echoCancellation: true } : { echoCancellation: true } });
+            hRec.stream = stream;
+            const track = stream.getAudioTracks()[0];
+            if (!(await waitForAudibleTrack(track))) { releaseOwnedStream(hRec, stream); recBtn.disabled = false; stEl.textContent = retryMsgText({ reason: "unready" }); return; }
+            if (track && !track.muted) await new Promise((r2) => setTimeout(r2, REC_SETTLE_MS));
+            const chunks = [];
+            const rec = new MediaRecorder(stream);
+            hRec.recorder = rec;
+            rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+            rec.onstop = () => {
+              setTimeout(async () => {
+                releaseOwnedStream(hRec, stream);
+                const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+                const txt = await transcribeViaWorker(blob, i1);
+                recBtn.disabled = false;
+                recBtn.textContent = "🎤 再读一遍";
+                if (!txt) { stEl.textContent = "未识别到清晰英文，请大声再读一次。"; return; }
+                const graded = scoreText(i1, txt);
+                if (graded.score >= 75) {
+                  await callCoachApi("/api/speaking/shadow", { session_id: r.id, shadow_score: graded.score, shadow_transcript: txt }, { timeoutMs: 25000 }).catch(() => {});
+                  await recordDailyCheckin({ mode: "quick_3min", activity: "speaking_60s", seconds: 60, score: graded.score });
+                  showToast(`🎉 补录验收 ${graded.score} 分通关！绿灯已解锁！`, 3600);
+                  loadHistory();
+                } else {
+                  stEl.innerHTML = `💪 本次 ${graded.score} 分（需 ≥75 分），对照红词再读一遍：<div class="diff-box" style="margin-top:4px">${graded.html}</div>`;
+                }
+              }, REC_FLUSH_MS);
+            };
+            rec.start();
+            hRec.start = Date.now();
+            hRec.recording = true;
+            recBtn.disabled = false;
+            recBtn.textContent = "⏹ 读完了，停止判分";
+            stEl.textContent = "🎙️ 录音中… 请大声读上面绿色句子";
+          } catch {
+            recBtn.disabled = false;
+            recBtn.textContent = "🎤 开始补录跟读";
+            stEl.textContent = "⚠️ 无法开启麦克风";
+          }
+        };
+      };
+    });
   } catch {
     el.innerHTML = `<div class="muted">暂未拉取云端记录（完成一次微口语后会自动记录）。</div>`;
   }
@@ -1599,6 +1753,7 @@ async function init() {
   else if (location.hash === "#andrea-capture") switchSpeakTab("andrea", { keepPrompt: true, silent: true });
   else switchSpeakTab("daily", { keepPrompt: true, silent: true });
   refreshMicDevices();
+  hydrateRepeatErrorsFromCloud(14);
   loadHistory();
   loadCapsules();
   renderAndreaHistory();

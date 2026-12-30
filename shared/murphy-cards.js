@@ -257,7 +257,7 @@ export const PERSONAL_DEFECT_RADAR = [
     origin: "Murphy U5 红笔 14 错 + 听写漏尾音",
     debtUnit: 5,
     href: "grammar/index.html#debt-5",
-    tagRe: /过去式|过去时|不规则|-ed|past simple/i,
+    tagRe: /过去式|过去时|不规则|-ed|past simple|did|didn't/i,
     diffRe: /\b(went|took|slept|fell|threw|caught|spent|flew|felt|made|saw|found|had|did|[a-z]{3,}ed)\b/i,
     wkKey: "ed"
   },
@@ -345,7 +345,7 @@ function extractDiffText(orig, fix) {
   return diff.join(" ");
 }
 
-function matchDefectFix(def, { ruleTag = "", orig = "", fix = "" }) {
+export function matchDefectFix(def, { ruleTag = "", orig = "", fix = "" }) {
   if (ruleTag && def.tagRe && def.tagRe.test(ruleTag)) return true;
   // 若已有明确 rule_tag 且属于其它语法类别，绝不靠词面误伤（例：过去式改 I go to the gym -> I went to the gym 绝不误命中冠词！）
   if (ruleTag && String(ruleTag).trim().length >= 2) {

@@ -1663,9 +1663,14 @@ ${transcript}`;
   const errorDensity = Math.round((errCount / Math.max(10, spokenWords)) * 1000) / 10; // 每百词错误数
   fb.error_density = errorDensity;
   if (!fb.i_plus_1_rewrite && fb.band7_rewrite) fb.i_plus_1_rewrite = fb.band7_rewrite;
+  // v5.1 反馈必验收门禁：日常口语 / A2 复述必须完成第 3 步 i+1 跟读 ≥75 分才正式打卡；声音胶囊保持裸录基准即封存
+  const needUptake = !capsuleMode && spokenWords >= 12 && bandEst != null && bandEst >= 4.0 && !!fb.i_plus_1_rewrite;
+  fb.uptake_required = needUptake;
+  fb.uptake_passed = !needUptake;
+  fb.shadow_score = null;
   const modelUsed = `${out.provider}/${out.model}`;
 
-  await sbAdminInsert(env, "speaking_sessions", {
+  const insRes = await sbAdminInsert(env, "speaking_sessions", {
     speak_date: shanghaiToday(),
     category,
     prompt_en: promptEn,
@@ -1677,7 +1682,8 @@ ${transcript}`;
     band_est: bandEst,
     feedback: fb,
     model_used: modelUsed
-  }).catch(() => {});
+  }).catch(() => ({ ok: false, data: null }));
+  const sessionId = Array.isArray(insRes?.data) && insRes.data[0]?.id ? insRes.data[0].id : null;
 
   let capsuleSaved = false;
   if (capsuleMode) {
@@ -1695,9 +1701,10 @@ ${transcript}`;
     capsuleSaved = !!capRes?.ok;
   }
 
-  if (spokenWords >= 12 && bandEst != null && bandEst >= 4.0) {
+  // 严格门禁：仅声音胶囊（裸录基准）当场记打卡；日常口语与 A2 复述必须通过 /api/speaking/shadow 跟读 ≥75 分才写入打卡！
+  if (capsuleMode && spokenWords >= 12 && bandEst != null && bandEst >= 4.0) {
     await recordServerCheckin(env, {
-      activity: capsuleMode ? "voice_capsule" : "speaking_60s",
+      activity: "voice_capsule",
       seconds: Math.max(60, seconds),
       score: Math.round(bandEst * 10)
     });
@@ -1712,6 +1719,8 @@ ${transcript}`;
 
   return jsonResp(req, {
     ok: true,
+    session_id: sessionId,
+    uptake_required: needUptake,
     band_est: bandEst,
     error_density: errorDensity,
     capsule_saved: capsuleSaved,
@@ -1721,6 +1730,47 @@ ${transcript}`;
     model: out.model,
     latencyMs: out.latencyMs
   });
+}
+
+// ---------- v5.1 口语第 3 步真人跟读验收（必须 ≥75 分才正式解锁打卡与绿灯！） ----------
+async function handleSpeakingShadow(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => null);
+  const sessionId = body?.session_id ? Number(body.session_id) : null;
+  const shadowScore = Math.max(0, Math.min(100, Math.round(Number(body?.shadow_score) || 0)));
+  const shadowTranscript = String(body?.shadow_transcript || "").trim().slice(0, 2000);
+  const shadowAudioUrl = body?.shadow_audio_url ? String(body.shadow_audio_url).slice(0, 500) : null;
+  const passed = shadowScore >= 75;
+  let updated = false;
+
+  try {
+    let row = null;
+    if (sessionId && Number.isFinite(sessionId)) {
+      const list = await sbAdminGet(env, "speaking_sessions", `id=eq.${sessionId}&select=id,feedback,seconds&limit=1`);
+      row = Array.isArray(list) ? list[0] : null;
+    } else {
+      const list = await sbAdminGet(env, "speaking_sessions", `speak_date=eq.${shanghaiToday()}&select=id,feedback,seconds&order=created_at.desc&limit=1`);
+      row = Array.isArray(list) ? list[0] : null;
+    }
+    if (row?.id) {
+      const prevFb = row.feedback && typeof row.feedback === "object" ? row.feedback : {};
+      const nextFb = {
+        ...prevFb,
+        shadow_score: shadowScore,
+        shadow_transcript: shadowTranscript,
+        shadow_audio_url: shadowAudioUrl || prevFb.shadow_audio_url || null,
+        uptake_passed: passed || prevFb.uptake_passed === true
+      };
+      const r = await sbAdminPatch(env, "speaking_sessions", `id=eq.${row.id}`, { feedback: nextFb });
+      updated = !!r.ok;
+    }
+  } catch {}
+
+  if (passed) {
+    await recordServerCheckin(env, { activity: "speaking_60s", seconds: 60, score: shadowScore });
+  }
+  return jsonResp(req, { ok: true, updated, passed, shadow_score: shadowScore });
 }
 
 // ---------- v4.0 欧路 OpenAPI 路由处理器 ----------
@@ -2357,7 +2407,7 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
     sbAdminGet(env, "drill_sessions", `drill_date=eq.${today}&finished_at=not.is.null&select=id&limit=1`),
     sbAdminGet(env, "reading_sessions", `read_date=eq.${today}&passed=eq.true&select=id&limit=1`),
     sbAdminGet(env, "sentence_dictations", `drill_date=eq.${today}&select=id&limit=1`),
-    sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id,band_est&limit=10`),
+    sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id,band_est,feedback&limit=10`),
     sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id,score&limit=10`),
     sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`),
     sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&select=id,shadow_score&limit=5`),
@@ -2379,7 +2429,8 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
   const readDone = !!(reads.length || realActs.includes("reading"));
   const diaryShadowed = diaries.some((d) => Number(d.shadow_score || 0) >= 75);
   const diaryAny = diaries.length > 0;
-  const validSpeaks = (speaks || []).filter((s) => s.band_est != null && Number(s.band_est) >= 4.0);
+  const validSpeaks = (speaks || []).filter((s) => s.band_est != null && Number(s.band_est) >= 4.0 && (s.feedback?.uptake_required !== true || s.feedback?.uptake_passed === true));
+  const speakPendingUptake = (speaks || []).some((s) => s.band_est != null && Number(s.band_est) >= 4.0 && s.feedback?.uptake_required === true && s.feedback?.uptake_passed !== true);
   const validWrites = (writes || []).filter((w) => w.score != null && Number(w.score) >= 60);
   const outputDone = !!(validSpeaks.length || validWrites.length || diaryShadowed || h.italki_done || realActs.includes("speaking") || realActs.includes("speaking_60s") || realActs.includes("micro_writing") || realActs.includes("diary_shadowing"));
   const anyCore = !!(listenDone || readDone || outputDone || murphyToday || ielts.length || realActs.length);
@@ -2395,7 +2446,11 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
     if (!anyCore) missing.push("🔥 今日保底核心任务（15m 保底 1 盏绿灯，完成即收官）");
   } else {
     if (!listenDone && !readDone) missing.push("🔥 今日核心灯 ①（外教 A2 / 陌生靶向听写 / 短阅读）");
-    if (!outputDone && !murphyToday) missing.push("🔥 今日核心灯 ②（60s 无稿口语 / 微日记跟读 / 语法旧债）");
+    if (!outputDone && !murphyToday) {
+      missing.push(speakPendingUptake
+        ? "🎙️ 今日口语第 3 步待验收（大声跟读 AI 改写版拿 ≥75 分即正式亮灯）"
+        : "🔥 今日核心灯 ②（60s 无稿口语 / 微日记跟读 / 语法旧债）");
+    }
     if (!h.eudic_done) missing.push("🗂 欧路词典 40 词听音（历史累计 379+ 天，刷完回首页勾选）");
     if (stage !== "midday") {
       if (!h.listening_done) missing.push("🎧 每日英语听力 15–20m（历史累计 884+ 天，听完回首页勾选）");
@@ -3204,11 +3259,32 @@ async function handleGrammarGen(req, env) {
   const focus = String(body?.focus || "auto").slice(0, 40);
   const preferredProvider = String(body?.provider || "").trim();
 
-  // 性能优化：仅查 2 张轻量表，不再拉 16 张全量档案表
-  const [sdRows, srsRows] = await Promise.all([
+  // 性能优化：仅查轻量表 + 近 14 天重复犯错事件，把老毛病自动回炉塞进新题！
+  const d14 = addDays(shanghaiToday(), -13);
+  const [sdRows, srsRows, repeatRows] = await Promise.all([
     sbAdminGet(env, "sentence_dictations", "select=mistakes&order=drill_date.desc&limit=20").catch(() => []),
-    sbAdminGet(env, "vocab_srs", "select=term&order=lapses.desc&limit=12").catch(() => [])
+    sbAdminGet(env, "vocab_srs", "select=term&order=lapses.desc&limit=12").catch(() => []),
+    sbAdminGet(env, "study_events", `event_date=gte.${d14}&event_type=eq.error_repeat&select=meta&order=created_at.desc&limit=40`).catch(() => [])
   ]);
+  const clientRepeats = Array.isArray(body?.repeat_defects) ? body.repeat_defects.map((x) => String(x || "").slice(0, 90)).filter(Boolean) : [];
+  const cloudCnt = new Map();
+  for (const ev of Array.isArray(repeatRows) ? repeatRows : []) {
+    for (const it of Array.isArray(ev?.meta?.items) ? ev.meta.items : []) {
+      if (!it?.label) continue;
+      const cur = cloudCnt.get(it.label) || { count: 0, sample: "" };
+      cur.count += 1;
+      if (!cur.sample && it.sample) cur.sample = String(it.sample).slice(0, 50);
+      cloudCnt.set(it.label, cur);
+    }
+  }
+  const serverRepeats = [...cloudCnt.entries()]
+    .sort((a, b) => b[1].count - a[1].count)
+    .slice(0, 3)
+    .map(([lbl, v]) => `${lbl}（近14天 ${v.count} 次${v.sample ? ` · 例：${v.sample}` : ""}）`);
+  const topRepeats = [...new Set([...clientRepeats, ...serverRepeats])].slice(0, 4);
+  const repeatHint = topRepeats.length
+    ? `\n【最高优先级·近14天重复犯错回炉】学员近期反复出错的顽固点：${topRepeats.join("；")}。请确保至少一半题目直击这些复发错误！`
+    : "";
   const targetVocab = (Array.isArray(srsRows) ? srsRows : []).map((r) => r.term).filter(Boolean).slice(0, 8);
   const recentMistakes = (Array.isArray(sdRows) ? sdRows : [])
     .flatMap((r) => (Array.isArray(r.mistakes) ? r.mistakes : []))
@@ -3255,7 +3331,7 @@ ${MURPHY_TOP_9_RULES}
     depth: readDepth(body),
     preferredProvider,
     system: sys,
-    user: `近期错点样本：${recentMistakes.slice(0, 6).join("; ") || "常规"}；靶向词：${targetVocab.join(", ") || "常规"}。\n指定主题：${focusMap[focus] || focusMap.auto}${unitHint}\n随机种子：${Date.now()}`,
+    user: `近期错点样本：${recentMistakes.slice(0, 6).join("; ") || "常规"}；靶向词：${targetVocab.join(", ") || "常规"}。\n指定主题：${focusMap[focus] || focusMap.auto}${unitHint}${repeatHint}\n随机种子：${Date.now()}`,
     jsonMode: true,
     maxTokens: 2100,
     temperature: 0.65
@@ -3562,7 +3638,7 @@ export default {
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v4.6",
+        version: "v5.1",
         defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
         focus: SYSTEM_MISSION,
         today: shanghaiToday(),
@@ -3657,6 +3733,9 @@ export default {
     }
     if (url.pathname === "/api/coach/speaking-eval" && req.method === "POST") {
       try { return await handleSpeakingEval(req, env); } catch (e) { return errResp(req, e); }
+    }
+    if (url.pathname === "/api/speaking/shadow" && req.method === "POST") {
+      try { return await handleSpeakingShadow(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/coach/writing-eval" && req.method === "POST") {
       try { return await handleWritingEval(req, env); } catch (e) { return errResp(req, e); }

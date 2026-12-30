@@ -193,6 +193,18 @@
 
   <!-- ═══ Tab 2: 8 大病灶与错词 ═══ -->
   <div id="stPaneDefects" data-st-pane="defects" class="hidden">
+    <!-- v5.1 全站近 14 天重复犯错红牌追踪榜（自动跨口语/微日记/语法/阅读/听写汇总） -->
+    <section class="card" id="repeat-errors">
+      <div class="card-head">
+        <div>
+          <span class="badge danger">🚨 跨模块重复犯错追踪 · 自动回炉 AI 出题</span>
+          <h2 style="margin-top:4px">近 14 天高频复发错点榜（口语 + 日记 + 语法 + 阅读 + 听写）</h2>
+        </div>
+        <a class="btn sm ghost" href="../grammar/index.html">✨ AI 靶向回炉 →</a>
+      </div>
+      <div id="repeatErrorBoard" class="muted">汇总全站近 14 天重复错误记录中…</div>
+    </section>
+
     <!-- 个人 8 大历史病灶消灭雷达（融合 Murphy U1-43 红笔 + Andrea 6 课纠错） -->
     <section class="card" id="defect-radar">
       <div class="card-head">
@@ -322,6 +334,7 @@ import {
   loadStudyEvents, buildWeeklyCoachReportMarkdown, fetchEudicSnapshot
 } from "../shared/v4.js";
 import { computePersonalDefectStatus } from "../shared/murphy-cards.js";
+import { isSpeakingSessionPassed, hydrateRepeatErrorsFromCloud, getRepeatErrorLeaderboard } from "../shared/uptake.js";
 import { sbGet } from "../shared/supabase.js";
 import { isSignedIn } from "../shared/auth.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
@@ -602,7 +615,7 @@ async function init() {
     if (!arr.includes(k)) arr.push(k);
     dayMap.set(d, arr);
   };
-  const passedSpeaks = speaks.filter((r) => r.band_est != null && Number(r.band_est) >= 4.0);
+  const passedSpeaks = speaks.filter(isSpeakingSessionPassed);
   const passedWrites = writes.filter((r) => r.score != null && Number(r.score) >= 60);
   drills.forEach((r) => mark(r.drill_date, "精听"));
   sd.forEach((r) => mark(r.drill_date, "听写"));
@@ -904,18 +917,48 @@ async function init() {
     b.onclick = () => speakNatural(b.dataset.w, { rate: 0.94, mode: "fast" });
   });
 
+  // 渲染全站近 14 天跨模块重复犯错红牌榜
+  await hydrateRepeatErrorsFromCloud(14);
+  const repBoard = getRepeatErrorLeaderboard(14);
+  const repBox = document.getElementById("repeatErrorBoard");
+  if (repBox) {
+    if (!repBoard.length) {
+      repBox.innerHTML = `<div class="muted" style="font-size:.84rem">近 14 天暂无重复犯错记录。每次提交微日记 / 口语 / 语法 / 阅读 / 听写后，系统都会自动追踪重复出错点并在下次批改当场亮红牌！</div>`;
+    } else {
+      const SRC_CN = { speaking: "口语", diary: "微日记", grammar: "语法", reading: "阅读", listening: "听写" };
+      repBox.innerHTML = `<div style="display:grid;gap:8px">
+        ${repBoard.slice(0, 10).map((it) => `
+          <div style="padding:10px 12px;border-radius:12px;background:${it.hits >= 2 ? "#fef2f2" : "var(--surface-soft)"};border:1px solid ${it.hits >= 2 ? "#fecaca" : "var(--line)"}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <b style="font-size:.88rem">${esc(it.label)}</b>
+              <span class="badge ${it.hits >= 2 ? "danger" : "amber"} tabular">${it.hits >= 2 ? `🔴 复发 ${it.hits} 次` : `1 次`}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;font-size:.78rem;flex-wrap:wrap">
+              <span class="muted">${it.sources.map((s) => SRC_CN[s] || s).join(" · ")} · 最近 ${esc(it.lastDate.slice(5))}${it.lastSample ? ` · <code>${esc(it.lastSample.slice(0, 48))}</code>` : ""}</span>
+              <a href="../${escAttr(it.href)}" style="font-weight:700;white-space:nowrap">去攻克 →</a>
+            </div>
+          </div>`).join("")}
+      </div>`;
+    }
+  }
+
   // 渲染个人 8 大历史病灶消灭明细
   const defList = computePersonalDefectStatus({ diaries, speaks, sdRows: sd, currMap, today });
   const defBox = document.getElementById("statDefectBox");
   if (defBox) {
-    defBox.innerHTML = `<table class="table" style="font-size:.82rem">
-      <tr><th>顽固病灶（来源）</th><th>近 14 天状态</th><th>最近实录 / 直达</th></tr>
-      ${defList.map((d) => `<tr>
-        <td><b>${esc(d.name)}</b><div class="muted" style="font-size:.73rem">${esc(d.origin)}</div></td>
-        <td style="white-space:nowrap"><span class="badge ${d.status === "red" ? "danger" : (d.status === "recognition" ? "amber" : "gray")}">${esc(d.statusLabel)}</span></td>
-        <td>${d.lastSample ? `<code>${esc(d.lastSample)}</code> ` : ""}<a href="../${escAttr(d.href)}" style="font-weight:700">去攻克 →</a></td>
-      </tr>`).join("")}
-    </table>`;
+    defBox.innerHTML = `<div style="display:grid;gap:8px">
+      ${defList.map((d) => `
+        <div style="padding:10px 12px;border-radius:12px;background:${d.status === "red" ? "#fef2f2" : "var(--surface-soft)"};border:1px solid ${d.status === "red" ? "#fecaca" : "var(--line)"}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <b style="font-size:.86rem">${esc(d.name)}</b>
+            <span class="badge ${d.status === "red" ? "danger" : (d.status === "recognition" ? "amber" : "gray")}">${esc(d.statusLabel)}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;font-size:.76rem;flex-wrap:wrap">
+            <span class="muted">${esc(d.origin)}${d.lastSample ? ` · <code>${esc(d.lastSample.slice(0, 44))}</code>` : ""}</span>
+            <a href="../${escAttr(d.href)}" style="font-weight:700;white-space:nowrap">去攻克 →</a>
+          </div>
+        </div>`).join("")}
+    </div>`;
   }
 
   // 最近记录
