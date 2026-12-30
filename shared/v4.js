@@ -402,15 +402,19 @@ export async function loadDiaryEntries(limit = 200) {
   return Array.isArray(local) ? local : [];
 }
 
+export function isSentenceOnlyEntry(e) {
+  return e?.model_used === "manual_sentence" || e?.model_used === "auto_sentence";
+}
+
 export function cacheLocalDiaryEntry(entry) {
   if (!entry) return;
   const list = readLs(LS_DIARY, []);
   const next = [entry, ...list.filter((x) => !(entry.id && x.id === entry.id))].slice(0, 200);
   writeLs(LS_DIARY, next);
-  if (entry.model_used === "manual_sentence" || Number(entry.shadow_score || 0) >= 75 || entry.shadowed === true) {
+  if (isSentenceOnlyEntry(entry) || Number(entry.shadow_score || 0) >= 75 || entry.shadowed === true) {
     try {
       window.dispatchEvent(new CustomEvent("ailearn:task-completed", {
-        detail: { activity: entry.model_used === "manual_sentence" ? "golden_sentence" : "micro_diary" }
+        detail: { activity: isSentenceOnlyEntry(entry) ? "golden_sentence" : "micro_diary" }
       }));
     } catch {}
   }
@@ -421,7 +425,7 @@ export function computeGoldenSentenceDay(entries = []) {
     (entries || [])
       .filter((e) => {
         if (!e || !e.entry_date || e.entry_date <= BASELINE_STREAKS.goldenBaseDate) return false;
-        if (e.model_used === "manual_sentence") return true;
+        if (isSentenceOnlyEntry(e)) return true;
         return Number(e.shadow_score || 0) >= 75 || e.shadowed === true;
       })
       .map((e) => e.entry_date)
@@ -434,6 +438,65 @@ export function computeGoldenSentenceDay(entries = []) {
     nextDayNum: totalDays + 1,
     doneToday
   };
+}
+
+const LS_DAILY_SENTS = "ailearn_daily_sentences_v1";
+
+export function readCachedDailySentences(todayStr = shanghaiToday()) {
+  const cached = readLs(LS_DAILY_SENTS, null);
+  if (cached && cached.today === todayStr && cached.pack?.items?.length) return cached;
+  return null;
+}
+
+export async function fetchDailySentencesPack({ force = false, provider = "" } = {}) {
+  const today = shanghaiToday();
+  if (!force) {
+    const localHit = readCachedDailySentences(today);
+    if (localHit && !isSignedIn()) return localHit;
+  }
+  const apiBase = getApiBase();
+  if (!apiBase || !isSignedIn()) return readCachedDailySentences(today) || { ok: false, unauthenticated: true };
+  const token = await getAccessToken();
+  const method = force ? "POST" : "GET";
+  const url = `${apiBase}/api/sentences/daily${!force && provider ? `?provider=${encodeURIComponent(provider)}` : ""}`;
+  const resp = await fetch(url, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(force ? { "Content-Type": "application/json" } : {})
+    },
+    ...(force ? { body: JSON.stringify({ force: true, provider }) } : {}),
+    cache: "no-store"
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || data.ok === false) {
+    throw new Error(data.error || `获取今日金句失败 (HTTP ${resp.status})`);
+  }
+  writeLs(LS_DAILY_SENTS, data);
+  return data;
+}
+
+export async function ackDailySentencesPack(payload = {}) {
+  const apiBase = getApiBase();
+  if (!apiBase || !isSignedIn()) return { ok: false, unauthenticated: true };
+  const token = await getAccessToken();
+  const resp = await fetch(`${apiBase}/api/sentences/daily/ack`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload || {})
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || data.ok === false) {
+    throw new Error(data.error || `提交听读打卡失败 (HTTP ${resp.status})`);
+  }
+  const prev = readLs(LS_DAILY_SENTS, null);
+  if (prev && data.pack) {
+    writeLs(LS_DAILY_SENTS, { ...prev, pack: data.pack });
+  }
+  return data;
 }
 
 export async function loadVoiceCapsules(limit = 20) {

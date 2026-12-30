@@ -277,7 +277,7 @@
 import { shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, escAttr } from "./shared/config.js";
 import {
   BASELINE_STREAKS, MODE_RANK, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
-  loadDiaryEntries, computeGoldenSentenceDay, loadExternalBenchmarks, loadItalkiLessons,
+  loadDiaryEntries, isSentenceOnlyEntry, computeGoldenSentenceDay, loadExternalBenchmarks, loadItalkiLessons,
   buildTodayIronSchedule, parseModeLock, setModeLockNote, clearModeLockNote, saveTodayPendingSummary
 } from "./shared/v4.js";
 import { isSignedIn } from "./shared/auth.js";
@@ -764,7 +764,7 @@ async function init() {
   const a2Today = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const drillDoneToday = drillsDone.some((r) => r.drill_date === today || shanghaiYMD(r.finished_at) === today) || todayActs.some((a) => String(a).startsWith("listening_"));
-  const todayDiaries = diaries.filter((r) => r.entry_date === today && r.model_used !== "manual_sentence");
+  const todayDiaries = diaries.filter((r) => r.entry_date === today && !isSentenceOnlyEntry(r));
   const diaryFullDoneToday = todayDiaries.some((r) => Number(r.shadow_score || 0) >= 75 || r.shadowed === true);
 
   todayStatus = {

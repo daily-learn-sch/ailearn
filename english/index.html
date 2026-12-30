@@ -330,7 +330,7 @@ import { getTodayFocusStats, hydrateFocusFromCloud } from "../shared/focus.js";
 import { loadIeltsAttempts } from "../shared/sync.js";
 import {
   DISTRACTION_TAGS, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
-  loadDiaryEntries, loadVoiceCapsules, loadExternalBenchmarks, saveExternalBenchmark,
+  loadDiaryEntries, isSentenceOnlyEntry, loadVoiceCapsules, loadExternalBenchmarks, saveExternalBenchmark,
   loadStudyEvents, buildWeeklyCoachReportMarkdown, fetchEudicSnapshot
 } from "../shared/v4.js";
 import { computePersonalDefectStatus } from "../shared/murphy-cards.js";
@@ -725,7 +725,7 @@ async function init() {
   const a2Done = Object.values(currMap).filter((c) => c.kind === "a2_listening" && c.status === "done").length;
   const murphyDone = Object.values(currMap).filter((c) => c.kind === "murphy_grammar" && c.status === "done").length;
   const recentDensities = diaries
-    .filter((d) => d.model_used !== "manual_sentence" && d.error_density != null)
+    .filter((d) => !isSentenceOnlyEntry(d) && d.error_density != null)
     .slice(0, 7)
     .map((d) => Number(d.error_density))
     .filter(Number.isFinite);

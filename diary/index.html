@@ -101,6 +101,54 @@
   transition: border-color .15s ease;
 }
 .gs-stat-row:hover { border-color: var(--brand); }
+.ds-card {
+  border: 1.5px solid var(--line);
+  border-radius: 15px;
+  padding: 13px 14px;
+  background: #ffffff;
+  transition: border-color .18s ease, background .18s ease;
+}
+.ds-card.done {
+  border-color: #86efac;
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+}
+.ds-en {
+  font-size: 1.04rem;
+  font-weight: 650;
+  line-height: 1.65;
+  color: var(--ink);
+  margin: 8px 0 6px;
+}
+.ds-chunk {
+  background: #dcfce7;
+  color: #14532d;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-weight: 750;
+}
+.ds-explain {
+  background: var(--surface-soft);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+  margin-bottom: 10px;
+}
+.ds-blind .ds-explain {
+  filter: blur(6px);
+  user-select: none;
+  cursor: pointer;
+}
+.ds-blind .ds-explain.peeked {
+  filter: none;
+  user-select: auto;
+}
+.ds-recall-row {
+  border-top: 1px dashed var(--line);
+  padding: 9px 0;
+}
+.ds-recall-row:first-of-type { border-top: none; padding-top: 2px; }
 </style>
 </head>
 <body>
@@ -221,8 +269,43 @@
   </section>
   </div><!-- /drPaneDiary -->
 
-  <!-- ═══ Tab 2: ⭐ 每日金句库（完整同步语雀 415 天 / 787 句 + 日/周/月统计 + 手动新增 + 随时朗读复习） ═══ -->
+  <!-- ═══ Tab 2: ⭐ 每日金句（07:10 自动投喂 2 句专属实战金句 + 听读理解 + 3/7天回炉 + 415天语雀全量档案） ═══ -->
   <div id="drPaneSentences" data-dr-pane="sentences" class="hidden">
+    <!-- ✨ 今日专属 2 句（每天 07:10 自动投喂 · 零手动输入 · 只负责听、读、理解） -->
+    <section class="card" id="dailyAutoCard">
+      <div class="card-head" style="margin-bottom:8px">
+        <div>
+          <span class="badge ok">✨ 每天 07:10 自动投喂 · 零手动输入</span>
+          <h2 style="margin-top:4px">今日专属 2 句（听 · 读 · 理解）</h2>
+        </div>
+        <span class="badge amber tabular" id="dsProgressBadge">0 / 2 待听读</span>
+      </div>
+      <div class="muted" style="font-size:.8rem;line-height:1.5;margin-bottom:10px" id="dsSubNote">
+        第 1 句激活你的欧路核心词，第 2 句靶向口语高频错点。抽烟或走路花 2 分钟听 2 遍、读 1 遍，点亮即自动顺延金句天数。
+      </div>
+      <div class="btn-row" style="gap:6px;margin-bottom:10px">
+        <button type="button" class="btn sm" id="btnDsPlayAll" style="padding:5px 10px;font-size:.78rem">▶ 连播 2 句</button>
+        <button type="button" class="btn sm secondary" id="btnDsBlindToggle" style="padding:5px 10px;font-size:.78rem">🙈 遮中文</button>
+        <button type="button" class="btn sm ghost" id="btnDsRefresh" style="padding:5px 10px;font-size:.78rem">🔄 换两句</button>
+      </div>
+      <div id="dsCardsBox" style="display:grid;gap:10px">
+        <div class="muted" style="padding:10px 0">正在为你加载今日专属 2 句…</div>
+      </div>
+    </section>
+
+    <!-- 🔁 第 3 天 / 第 7 天防遗忘回炉复习（真正把背过的句变成脱口而出） -->
+    <section class="card" id="dailyRecallCard">
+      <div class="card-head" style="margin-bottom:6px">
+        <div>
+          <span class="badge blue">🔁 间隔防遗忘回炉</span>
+          <h2 style="margin-top:4px">旧句重温（第 3 天 / 第 7 天巩固）</h2>
+        </div>
+        <span class="muted" style="font-size:.76rem" id="dsRecallMeta">听 1 遍检验是否还脱口而出</span>
+      </div>
+      <div id="dsRecallBox"><div class="muted" style="font-size:.84rem">加载待回炉旧句…</div></div>
+    </section>
+
+    <!-- 4 格总计 -->
     <section class="gs-kpi-grid" id="gsKpiGrid">
       <div class="gs-kpi"><b class="tabular">—</b><span>累计天数</span></div>
       <div class="gs-kpi"><b class="tabular">—</b><span>累计金句</span></div>
@@ -230,41 +313,11 @@
       <div class="gs-kpi"><b class="tabular">—</b><span>本月打卡</span></div>
     </section>
 
-    <!-- ➕ 手动新增每日一句（无缝续接语雀，保存即云同步 & 点亮首页金句！） -->
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <span class="badge ok">✍️ 手动新增 · 自动同步云端并点亮首页金句</span>
-          <h2 style="margin-top:4px">记录今日好句 / 每日两句</h2>
-        </div>
-      </div>
-      <form id="manualSentenceForm" style="display:grid;gap:8px">
-        <div class="grid-2" style="gap:8px">
-          <input class="input" type="date" id="msDate" required>
-          <select class="input" id="msTag">
-            <option value="#每日一句">#每日一句</option>
-            <option value="#Sheldon">#Sheldon</option>
-            <option value="#Friends">#Friends</option>
-            <option value="#疯狂动物城">#疯狂动物城</option>
-            <option value="#EnglishPod">#EnglishPod</option>
-            <option value="#小王子">#小王子</option>
-            <option value="#Jobs">#Jobs</option>
-            <option value="#Duolingo">#Duolingo</option>
-            <option value="#外教Andrea">#外教Andrea</option>
-            <option value="#生活随记">#生活随记</option>
-          </select>
-        </div>
-        <textarea class="input" id="msText" rows="2" placeholder="输入英文好句 / 台词 / 今日造句（例：Better done than perfect.）" required></textarea>
-        <input class="input" id="msNote" placeholder="可选：中文意译、出处或语法小笔记（留空亦可）">
-        <button type="submit" class="btn full" id="btnAddManualSentence">✅ 保存到我的每日金句库</button>
-      </form>
-    </section>
-
-    <!-- 🎲 随机复习 + 日 / 周 / 月统计浏览 -->
+    <!-- 📚 历史金句档案（日 / 周 / 月统计浏览 + 语雀 415 天全量 + 站内新增） -->
     <section class="card">
       <div class="card-head" style="margin-bottom:10px">
         <div>
-          <h2 style="margin:0">📚 历史金句档案（语雀 415 天全量 + 站内新增）</h2>
+          <h2 style="margin:0">📚 历史金句档案（语雀 415 天全量 + 每日自动/手动）</h2>
           <div class="muted" style="font-size:.78rem;margin-top:2px" id="gsFilterHint">支持按日 / 周 / 月统计浏览、关键词检索与真人朗读复习</div>
         </div>
         <button type="button" class="btn sm amber" id="btnRandom5Review">🎲 随机抽 5 句复习</button>
@@ -289,15 +342,43 @@
       <div id="gsRandomBox" class="hidden" style="margin-bottom:12px"></div>
       <div id="gsListBox"><div class="muted">正在载入语雀 415 天 / 787 句历史金句库…</div></div>
     </section>
+
+    <!-- ✍️ 可选手动补记（默认折叠，不打扰零手动投喂体验；刷剧/看书偶遇好句时随时展开记 1 句） -->
+    <section class="card" style="padding:12px 14px">
+      <details id="manualAddDetails">
+        <summary style="cursor:pointer;font-weight:700;font-size:.9rem;color:var(--ink)">✍️ 刷剧/看书偶遇好句？展开手动补记 1 句 ▾</summary>
+        <form id="manualSentenceForm" style="display:grid;gap:8px;margin-top:10px">
+          <div class="grid-2" style="gap:8px">
+            <input class="input" type="date" id="msDate" required>
+            <select class="input" id="msTag">
+              <option value="#每日一句">#每日一句</option>
+              <option value="#Sheldon">#Sheldon</option>
+              <option value="#Friends">#Friends</option>
+              <option value="#疯狂动物城">#疯狂动物城</option>
+              <option value="#EnglishPod">#EnglishPod</option>
+              <option value="#小王子">#小王子</option>
+              <option value="#Jobs">#Jobs</option>
+              <option value="#Duolingo">#Duolingo</option>
+              <option value="#外教Andrea">#外教Andrea</option>
+              <option value="#生活随记">#生活随记</option>
+            </select>
+          </div>
+          <textarea class="input" id="msText" rows="2" placeholder="输入英文好句 / 台词 / 今日造句（例：Better done than perfect.）" required></textarea>
+          <input class="input" id="msNote" placeholder="可选：中文意译、出处或语法小笔记（留空亦可）">
+          <button type="submit" class="btn full" id="btnAddManualSentence">✅ 保存到我的每日金句库</button>
+        </form>
+      </details>
+    </section>
   </div><!-- /drPaneSentences -->
 </main>
 
 <script type="module">
 import { esc, escAttr, shanghaiToday, mondayOf, addDays, scoreText } from "../shared/config.js";
 import {
-  EUDIC_CORE_BOOK_NAME, loadDiaryEntries, cacheLocalDiaryEntry,
+  EUDIC_CORE_BOOK_NAME, loadDiaryEntries, cacheLocalDiaryEntry, isSentenceOnlyEntry,
   computeGoldenSentenceDay, pushToEudic, fetchEudicCoreWords, trackStudyEvent,
-  isAutoSyncEudicEnabled, setAutoSyncEudicEnabled
+  isAutoSyncEudicEnabled, setAutoSyncEudicEnabled,
+  readCachedDailySentences, fetchDailySentencesPack, ackDailySentencesPack
 } from "../shared/v4.js";
 import { sbPost, sbUploadStorage, sbDelete } from "../shared/supabase.js";
 import { isSignedIn } from "../shared/auth.js";
@@ -317,7 +398,7 @@ import {
   formatModelBadge, playCoachTts, stopCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection
 } from "../shared/coach.js";
 import { recordRepeatErrors, renderRepeatAlertHtml, hydrateRepeatErrorsFromCloud } from "../shared/uptake.js";
-import { mountShell, showToast } from "../shared/shell.js";
+import { mountShell, showToast, openAuthModal } from "../shared/shell.js";
 
 mountShell({ active: "diary", subtitle: "微日记" });
 hydrateRepeatErrorsFromCloud(14);
@@ -848,8 +929,8 @@ function refreshGoldenBanner() {
 }
 
 function renderHistory() {
-  // 微日记时间线只显示真正的微日记（手动添加的每日金句归入「⭐ 每日金句库」Tab，互不串场）
-  const diaryOnly = entries.filter((e) => e.model_used !== "manual_sentence");
+  // 微日记时间线只显示真正的微日记（手动/自动每日金句归入「⭐ 每日金句」Tab，互不串场）
+  const diaryOnly = entries.filter((e) => !isSentenceOnlyEntry(e));
   document.getElementById("histCount").textContent = `${diaryOnly.length} 篇`;
   const seenLoop = new Set();
   loopItems = [];
@@ -984,14 +1065,353 @@ document.getElementById("btnLoopToggle").onclick = () => {
   }
 };
 
-// ==================== v5.4 ⭐ 每日金句库（语雀 415 天全量 + 站内新增 + 日/周/月统计） ====================
+// ==================== v5.5 ⭐ 今日专属 2 句自动投喂 + 听读理解 + 3/7 天回炉 + 语雀 415 天档案 ====================
 let yuqueArchiveDays = null;
 let gsView = "day"; // day | week | month
 let gsPageSize = 30;
-let gsDatePrefix = ""; // e.g. "2026-12" or week range
-let gsWeekRange = null; // { start, end, label }
+let gsDatePrefix = "";
+let gsWeekRange = null;
+let dsPack = null;
+let dsRecallList = [];
+let dsBlindMode = false;
+let dsLoopPlaying = false;
+let dsLoaded = false;
+
+function dsStateKey() {
+  return `ailearn_ds_state_v1:${today}`;
+}
+function loadDsLocalState() {
+  try {
+    const o = JSON.parse(localStorage.getItem(dsStateKey()) || "{}");
+    return {
+      done: o.done && typeof o.done === "object" ? o.done : {},
+      listens: o.listens && typeof o.listens === "object" ? o.listens : {},
+      recallDone: o.recallDone && typeof o.recallDone === "object" ? o.recallDone : {}
+    };
+  } catch {
+    return { done: {}, listens: {}, recallDone: {} };
+  }
+}
+function saveDsLocalState(st) {
+  try { localStorage.setItem(dsStateKey(), JSON.stringify(st)); } catch {}
+}
+
+function highlightChunkHtml(en, chunk) {
+  const safeEn = esc(en || "");
+  const c = String(chunk || "").trim();
+  if (!c) return safeEn;
+  const escapedC = esc(c).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  try {
+    return safeEn.replace(new RegExp(`(${escapedC})`, "i"), `<mark class="ds-chunk">$1</mark>`);
+  } catch {
+    return safeEn;
+  }
+}
+
+function renderDailyAutoFeed() {
+  const box = document.getElementById("dsCardsBox");
+  const prog = document.getElementById("dsProgressBadge");
+  const sub = document.getElementById("dsSubNote");
+  const cardEl = document.getElementById("dailyAutoCard");
+  if (!box || !prog) return;
+  cardEl?.classList.toggle("ds-blind", dsBlindMode);
+
+  if (!dsPack || !Array.isArray(dsPack.items) || !dsPack.items.length) {
+    if (!isSignedIn()) {
+      box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span class="muted" style="font-size:.86rem">登录后自动拉取每日 07:10 专属 2 句（激活你的欧路核心词 + 口语病灶）。</span>
+        <button type="button" class="btn sm" id="btnDsLogin">🔒 立即登录</button>
+      </div>`;
+      const lb = document.getElementById("btnDsLogin");
+      if (lb) lb.onclick = () => openAuthModal();
+    } else {
+      box.innerHTML = `<div class="muted" style="font-size:.86rem">正在按你的欧路核心词与近期错点生成今日 2 句…</div>`;
+    }
+    return;
+  }
+
+  const st = loadDsLocalState();
+  const items = dsPack.items.slice(0, 2);
+  const alreadyAckedToday = !!dsPack.acked || entries.some((e) => e.entry_date === today && e.model_used === "auto_sentence");
+  if (alreadyAckedToday) {
+    for (const it of items) st.done[it.slot] = true;
+    saveDsLocalState(st);
+  }
+  const doneCnt = items.filter((it) => !!st.done[it.slot]).length;
+  prog.textContent = doneCnt >= items.length ? `✅ ${doneCnt} / ${items.length} 今日达标` : `${doneCnt} / ${items.length} 待听读`;
+  prog.className = `badge ${doneCnt >= items.length ? "ok" : "amber"} tabular`;
+
+  if (sub && dsPack.eudic_seed_words?.length) {
+    sub.innerHTML = `今日欧路锚点词：<b>${esc(dsPack.eudic_seed_words.slice(0, 4).join(" · "))}</b>${dsPack.provider ? ` · <span class="muted">${esc(dsPack.provider)}</span>` : ""}。只负责听、读、理解，两句均点「已听懂读熟」即自动点亮首页金句。`;
+  }
+
+  box.innerHTML = items.map((it) => {
+    const isDone = !!st.done[it.slot];
+    const listens = Number(st.listens[it.slot] || 0);
+    return `
+      <div class="ds-card${isDone ? " done" : ""}" data-ds-slot="${it.slot}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="badge ${it.slot === 1 ? "blue" : "amber"}">${esc(it.badge || (it.slot === 1 ? "🔗 欧路词实战" : "🎯 口语病灶句"))}</span>
+            ${it.focus_chunk ? `<span class="badge gray">📌 ${esc(it.focus_chunk)}</span>` : ""}
+          </div>
+          <span class="badge ${isDone ? "ok" : "gray"}">${isDone ? "✅ 已掌握" : "○ 待听读"}</span>
+        </div>
+        <div class="ds-en">${highlightChunkHtml(it.en, it.focus_chunk)}</div>
+        <div class="ds-explain" data-ds-peek="${it.slot}" title="${dsBlindMode ? "点击偷看中文与解析" : ""}">
+          <div><b>译：</b>${esc(it.cn || "")}</div>
+          ${it.why_cn ? `<div style="margin-top:2px;color:var(--brand-ink)">💡 ${esc(it.why_cn)}</div>` : ""}
+        </div>
+        <div class="btn-row" style="gap:6px">
+          <button type="button" class="btn sm secondary" data-ds-play="${it.slot}" style="padding:5px 10px;font-size:.78rem">${listens > 0 ? `🔊 再听 (${listens})` : "🔊 听示范"}</button>
+          <button type="button" class="btn sm secondary" data-ds-slow="${it.slot}" style="padding:5px 9px;font-size:.78rem">🐢 0.85x</button>
+          <button type="button" class="btn sm ${isDone ? "secondary" : ""}" data-ds-done="${it.slot}" style="padding:5px 10px;font-size:.78rem;margin-left:auto">${isDone ? "✅ 已掌握" : "✅ 听懂读熟"}</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  box.querySelectorAll("[data-ds-peek]").forEach((el) => {
+    el.onclick = () => { if (dsBlindMode) el.classList.toggle("peeked"); };
+  });
+
+  const playSlot = (slot, rate, btn) => {
+    const it = items.find((x) => Number(x.slot) === Number(slot));
+    if (!it) return;
+    const cur = loadDsLocalState();
+    cur.listens[slot] = (Number(cur.listens[slot]) || 0) + 1;
+    saveDsLocalState(cur);
+    const idleTxt = rate < 0.9 ? "🐢 0.85x" : `🔊 再听 (${cur.listens[slot]}遍)`;
+    playCoachTts(it.en, {
+      rate,
+      mode: "fast",
+      onState: (s) => {
+        btn.textContent = s === "loading" ? "⏳" : (s === "playing" ? "⏹ 停止" : idleTxt);
+      }
+    });
+    if (rate >= 0.9) {
+      const mainPlay = box.querySelector(`[data-ds-play="${slot}"]`);
+      if (mainPlay && mainPlay !== btn) mainPlay.textContent = `🔊 再听 (${cur.listens[slot]}遍)`;
+    }
+  };
+
+  box.querySelectorAll("[data-ds-play]").forEach((b) => {
+    b.onclick = () => playSlot(Number(b.dataset.dsPlay), 0.96, b);
+  });
+  box.querySelectorAll("[data-ds-slow]").forEach((b) => {
+    b.onclick = () => playSlot(Number(b.dataset.dsSlow), 0.82, b);
+  });
+  box.querySelectorAll("[data-ds-done]").forEach((b) => {
+    b.onclick = async () => {
+      const slot = Number(b.dataset.dsDone);
+      const cur = loadDsLocalState();
+      cur.done[slot] = !cur.done[slot];
+      saveDsLocalState(cur);
+      renderDailyAutoFeed();
+
+      const allMastered = items.every((it) => !!cur.done[it.slot]);
+      if (allMastered && !alreadyAckedToday) {
+        try {
+          const ackRes = await ackDailySentencesPack({ items, listen_counts: cur.listens });
+          if (ackRes?.pack) dsPack = ackRes.pack;
+          const savedRows = Array.isArray(ackRes?.saved_rows) && ackRes.saved_rows.length
+            ? ackRes.saved_rows
+            : items.map((it) => ({
+                entry_date: today,
+                raw_text: it.en,
+                corrected_text: it.en,
+                i_plus_1_text: [it.cn, it.why_cn].filter(Boolean).join(" · "),
+                golden_sentence: it.en,
+                golden_source: it.tag || "#每日两句",
+                model_used: "auto_sentence",
+                created_at: new Date().toISOString()
+              }));
+          for (const row of savedRows) {
+            cacheLocalDiaryEntry(row);
+            const norm = String(row.golden_sentence || "").trim().toLowerCase();
+            if (!entries.some((x) => x.entry_date === today && String(x.golden_sentence || "").trim().toLowerCase() === norm)) {
+              entries = [row, ...entries];
+            }
+          }
+          refreshGoldenBanner();
+          renderHistory();
+          renderSentencesView();
+          renderDailyAutoFeed();
+          showToast("🎉 今日专属 2 句全部听读达标！首页「✓ 金句」已点亮并自动入库！", 3800);
+        } catch (err) {
+          showToast(err.message || "打卡同步失败，已暂存本机", 3600);
+        }
+      }
+    };
+  });
+}
+
+function renderDailyRecall() {
+  const box = document.getElementById("dsRecallBox");
+  const card = document.getElementById("dailyRecallCard");
+  if (!box || !card) return;
+  card.classList.toggle("ds-blind", dsBlindMode);
+
+  let items = Array.isArray(dsRecallList) ? dsRecallList.slice(0, 4) : [];
+  // 若系统刚开始用还不足 3 天，从 415 天语雀金句库里按日期确定性抽 2 句做今日旧句防遗忘回炉！
+  if (!items.length && Array.isArray(yuqueArchiveDays) && yuqueArchiveDays.length) {
+    const flat = yuqueArchiveDays.flatMap((d) => (d.s || []).map((x) => ({
+      en: x.t,
+      cn: "",
+      why_cn: "",
+      origin_date: d.d,
+      recall_label: `📚 历史回炉 · ${d.d}`,
+      tag: x.tag || "#每日一句"
+    }))).filter((x) => x.en && x.en.length >= 18 && x.en.length <= 160);
+    if (flat.length) {
+      let seed = 0;
+      for (const ch of today) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+      const idx1 = seed % flat.length;
+      const idx2 = (seed * 7 + 13) % flat.length;
+      items = idx1 === idx2 ? [flat[idx1]] : [flat[idx1], flat[idx2]];
+    }
+  }
+
+  if (!items.length) {
+    box.innerHTML = `<div class="muted" style="font-size:.83rem">完成今日 2 句后，第 3 天和第 7 天会自动回炉推送到这里防遗忘。</div>`;
+    return;
+  }
+
+  const st = loadDsLocalState();
+  box.innerHTML = items.map((it, idx) => {
+    const key = `${it.origin_date || ""}|${idx}`;
+    const ok = !!st.recallDone[key];
+    return `
+      <div class="ds-recall-row">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+          <span class="badge ${ok ? "ok" : "blue"}" style="font-size:.7rem">${esc(it.recall_label || "旧句回炉")}${it.origin_date && !String(it.recall_label || "").includes(it.origin_date) ? ` · ${esc(it.origin_date)}` : ""}</span>
+          ${it.tag ? `<span class="muted" style="font-size:.72rem">${esc(it.tag)}</span>` : ""}
+        </div>
+        <div style="font-size:.93rem;font-weight:600;line-height:1.58;color:var(--ink)">${esc(it.en)}</div>
+        ${it.cn ? `<div class="ds-explain" data-rec-peek="${idx}" style="margin:5px 0 6px;padding:6px 9px">${esc(it.cn)}${it.why_cn ? ` · ${esc(it.why_cn)}` : ""}</div>` : ""}
+        <div class="btn-row" style="gap:6px;margin-top:6px">
+          <button type="button" class="btn sm secondary" data-rec-play="${idx}" style="min-height:28px;padding:2px 9px;font-size:.76rem">🔊 听一遍</button>
+          <button type="button" class="btn sm ${ok ? "secondary" : "ghost"}" data-rec-ok="${escAttr(key)}" style="min-height:28px;padding:2px 9px;font-size:.76rem">${ok ? "✅ 记牢了" : "○ 记牢打勾"}</button>
+        </div>
+      </div>`;
+  }).join("");
+
+  box.querySelectorAll("[data-rec-peek]").forEach((el) => {
+    el.onclick = () => { if (dsBlindMode) el.classList.toggle("peeked"); };
+  });
+  box.querySelectorAll("[data-rec-play]").forEach((b) => {
+    b.onclick = () => {
+      const it = items[Number(b.dataset.recPlay)];
+      if (!it) return;
+      playCoachTts(it.en, {
+        rate: 0.94,
+        mode: "fast",
+        onState: (s) => { b.textContent = s === "playing" ? "⏹ 停止" : (s === "loading" ? "⏳" : "🔊 听一遍"); }
+      });
+    };
+  });
+  box.querySelectorAll("[data-rec-ok]").forEach((b) => {
+    b.onclick = () => {
+      const k = b.dataset.recOk;
+      const cur = loadDsLocalState();
+      cur.recallDone[k] = !cur.recallDone[k];
+      saveDsLocalState(cur);
+      renderDailyRecall();
+    };
+  });
+}
+
+async function loadDailyAutoSentences({ force = false } = {}) {
+  const refBtn = document.getElementById("btnDsRefresh");
+  if (!force) {
+    const cached = readCachedDailySentences(today);
+    if (cached?.pack?.items?.length) {
+      dsPack = cached.pack;
+      dsRecallList = Array.isArray(cached.recall) ? cached.recall : [];
+      renderDailyAutoFeed();
+      renderDailyRecall();
+    }
+  }
+  if (!isSignedIn()) {
+    renderDailyAutoFeed();
+    renderDailyRecall();
+    return;
+  }
+  if (force && refBtn) {
+    refBtn.disabled = true;
+    refBtn.textContent = "🔄 生成中…";
+  }
+  try {
+    const res = await fetchDailySentencesPack({ force });
+    if (res?.pack?.items?.length) {
+      dsPack = res.pack;
+      dsRecallList = Array.isArray(res.recall) ? res.recall : [];
+      if (force) {
+        const cur = loadDsLocalState();
+        cur.done = {};
+        cur.listens = {};
+        saveDsLocalState(cur);
+        showToast("✨ 已为你换好 2 句全新的专属实战金句！");
+      }
+      renderDailyAutoFeed();
+      renderDailyRecall();
+    }
+  } catch (err) {
+    const box = document.getElementById("dsCardsBox");
+    if (box && (!dsPack || force)) {
+      box.innerHTML = renderAiErrorBox(err.message || "拉取今日专属 2 句失败", "btnRetryDsLoad");
+      const rb = document.getElementById("btnRetryDsLoad");
+      if (rb) rb.onclick = () => loadDailyAutoSentences({ force });
+    }
+  } finally {
+    if (refBtn) {
+      refBtn.disabled = false;
+      refBtn.textContent = "🔄 换两句";
+    }
+  }
+}
+
+document.getElementById("btnDsBlindToggle").onclick = () => {
+  dsBlindMode = !dsBlindMode;
+  document.getElementById("btnDsBlindToggle").textContent = dsBlindMode ? "👀 显示中文" : "🙈 遮中文";
+  renderDailyAutoFeed();
+  renderDailyRecall();
+};
+document.getElementById("btnDsRefresh").onclick = () => loadDailyAutoSentences({ force: true });
+document.getElementById("btnDsPlayAll").onclick = async () => {
+  const btn = document.getElementById("btnDsPlayAll");
+  const items = dsPack?.items?.slice(0, 2) || [];
+  if (!items.length) { showToast("今日 2 句还在加载中"); return; }
+  if (dsLoopPlaying) {
+    dsLoopPlaying = false;
+    stopCoachTts();
+    btn.textContent = "▶ 连播 2 句";
+    return;
+  }
+  dsLoopPlaying = true;
+  btn.textContent = "⏹ 停止连播";
+  let i = 0;
+  const step = () => {
+    if (!dsLoopPlaying) return;
+    const it = items[i % items.length];
+    playCoachTts(it.en, {
+      rate: 0.94,
+      mode: "fast",
+      onState: (s) => {
+        if (s === "idle" && dsLoopPlaying) {
+          i++;
+          setTimeout(() => { if (dsLoopPlaying) step(); }, 1500);
+        }
+      }
+    });
+  };
+  step();
+};
 
 async function ensureSentencesLoaded() {
+  if (!dsLoaded) {
+    dsLoaded = true;
+    loadDailyAutoSentences({ force: false });
+  }
   if (!yuqueArchiveDays) {
     try {
       const resp = await fetch("../data/yuque-daily-sentences.json");
@@ -1001,6 +1421,7 @@ async function ensureSentencesLoaded() {
       yuqueArchiveDays = [];
     }
   }
+  renderDailyRecall();
   renderSentencesView();
 }
 
@@ -1015,17 +1436,18 @@ function getMergedSentenceDays() {
       map.set(date, arr);
     }
   };
-  // 1. 站内云端/本地新增（手动金句 + 微日记金句）排前面，带 id 可删
+  // 1. 站内云端/本地新增（自动投喂金句 + 手动金句 + 微日记金句）排前面
   for (const e of entries || []) {
-    const txt = (e.golden_sentence || (e.model_used === "manual_sentence" ? e.raw_text : "") || "").trim();
+    const isSentOnly = isSentenceOnlyEntry(e);
+    const txt = (e.golden_sentence || (isSentOnly ? e.raw_text : "") || "").trim();
     if (!txt || !e.entry_date) continue;
-    const note = e.model_used === "manual_sentence" && e.i_plus_1_text && e.i_plus_1_text !== txt ? e.i_plus_1_text : "";
+    const note = isSentOnly && e.i_plus_1_text && e.i_plus_1_text !== txt ? e.i_plus_1_text : "";
     addItem(e.entry_date, {
       t: txt,
-      tag: e.golden_source || (e.model_used === "manual_sentence" ? "#每日一句" : "#微日记"),
+      tag: e.golden_source || (e.model_used === "auto_sentence" ? "#每日两句" : (e.model_used === "manual_sentence" ? "#每日一句" : "#微日记")),
       note,
-      id: e.model_used === "manual_sentence" ? e.id : null,
-      origin: e.model_used === "manual_sentence" ? "manual" : "diary"
+      id: isSentOnly ? e.id : null,
+      origin: e.model_used === "auto_sentence" ? "auto" : (e.model_used === "manual_sentence" ? "manual" : "diary")
     });
   }
   // 2. 语雀 415 天 / 787 句历史全量档案
@@ -1195,7 +1617,7 @@ function renderSentencesView() {
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">
-            <span class="badge ${it.origin === "manual" ? "ok" : (it.origin === "diary" ? "amber" : "blue")}" style="font-size:.7rem">${esc(it.tag)}</span>
+            <span class="badge ${it.origin === "auto" || it.origin === "manual" ? "ok" : (it.origin === "diary" ? "amber" : "blue")}" style="font-size:.7rem">${esc(it.tag)}</span>
             ${it.note ? `<span class="muted" style="font-size:.78rem">${esc(it.note)}</span>` : ""}
           </div>
         </div>`).join("")}
@@ -1333,7 +1755,7 @@ async function init() {
   routeDiaryByHash();
   populateMicSelect(document.getElementById("diaryMicSelect"));
   entries = await loadDiaryEntries(200);
-  const diaryOnlyToday = entries.filter((e) => e.entry_date === today && e.model_used !== "manual_sentence");
+  const diaryOnlyToday = entries.filter((e) => e.entry_date === today && !isSentenceOnlyEntry(e));
   const todayEntry = diaryOnlyToday.find((e) => Number(e.shadow_score || 0) >= 75) || diaryOnlyToday[0];
   if (todayEntry) {
     activeEntry = todayEntry;
@@ -1352,6 +1774,7 @@ async function init() {
   refreshGoldenBanner();
   renderHistory();
   if (yuqueArchiveDays) renderSentencesView();
+  if (dsPack) renderDailyAutoFeed();
 
   let seedWords = [];
   const eudic = await fetchEudicCoreWords(16);

@@ -195,7 +195,12 @@ const R2_CRON_STATUS_KEY = "ops/cron-status.json";
 const R2_EUDIC_META_KEY = "ops/eudic-meta.json";
 const R2_EUDIC_SNAPSHOT_KEY = "ops/eudic-snapshot.json";
 const R2_EUDIC_AUTOSYNC_KEY = "ops/eudic-autosync-log.json";
+const R2_DAILY_SENTENCES_KEY = "ops/daily-sentences-feed.json";
 const EUDIC_CORE_BOOK_NAME = "01_核心高频与实战词";
+
+function isSentenceOnlyModel(m) {
+  return m === "manual_sentence" || m === "auto_sentence";
+}
 
 const EUDIC_STOPWORDS = new Set([
   "a", "an", "the", "is", "am", "are", "was", "were", "be", "been", "being",
@@ -1950,7 +1955,7 @@ ${MURPHY_TOP_9_RULES}
     const normRaw = rawText.toLowerCase().replace(/\s+/g, " ").trim();
     const todayRows = await sbAdminGet(env, "diary_entries", `entry_date=eq.${shanghaiToday()}&order=created_at.desc&limit=15`).catch(() => []);
     const matched = (Array.isArray(todayRows) ? todayRows : []).find((r) =>
-      r.model_used !== "manual_sentence" && (
+      !isSentenceOnlyModel(r.model_used) && (
         (reqEntryId && Number(r.id) === reqEntryId) ||
         String(r.raw_text || "").toLowerCase().replace(/\s+/g, " ").trim() === normRaw
       )
@@ -2000,10 +2005,10 @@ async function handleDiaryShadow(req, env) {
     let targetRow = null;
     if (entryId && Number.isFinite(entryId)) {
       const arr = await sbAdminGet(env, "diary_entries", `id=eq.${entryId}&select=id,shadow_score,model_used&limit=1`);
-      targetRow = Array.isArray(arr) && arr[0]?.model_used !== "manual_sentence" ? arr[0] : null;
+      targetRow = Array.isArray(arr) && !isSentenceOnlyModel(arr[0]?.model_used) ? arr[0] : null;
     } else {
       const latest = await sbAdminGet(env, "diary_entries", `entry_date=eq.${shanghaiToday()}&select=id,shadow_score,model_used&order=created_at.desc&limit=10`);
-      targetRow = Array.isArray(latest) ? latest.find((r) => r.model_used !== "manual_sentence") || null : null;
+      targetRow = Array.isArray(latest) ? latest.find((r) => !isSentenceOnlyModel(r.model_used)) || null : null;
     }
     if (targetRow?.id) {
       // 保留历史最高分，不因一次重录发挥失常把已通关的高分降回低分
@@ -2456,8 +2461,8 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
   const murphyToday = !!h.murphy_unit || (currs || []).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const listenDone = !!(a2Today || drills.length || realActs.some((a) => String(a).startsWith("listening_") || String(a).startsWith("englishpod")));
   const readDone = !!(reads.length || realActs.includes("reading"));
-  const manualGoldenDone = diaries.some((d) => d.model_used === "manual_sentence");
-  const realDiaries = diaries.filter((d) => d.model_used !== "manual_sentence");
+  const manualGoldenDone = diaries.some((d) => isSentenceOnlyModel(d.model_used));
+  const realDiaries = diaries.filter((d) => !isSentenceOnlyModel(d.model_used));
   const diaryShadowed = realDiaries.some((d) => Number(d.shadow_score || 0) >= 75);
   const diaryAny = realDiaries.length > 0;
   const validSpeaks = (speaks || []).filter((s) => s.band_est != null && Number(s.band_est) >= 4.0 && (s.feedback?.uptake_required !== true || s.feedback?.uptake_passed === true));
@@ -2599,8 +2604,8 @@ async function runMorningContentPipeline(env, { force = false, preferredProvider
   const repo = env.GITHUB_REPO || "daily-learn-sch/ailearn";
   const warnings = [];
 
-  // 1. 独立检查「精听（R2主通道 / GitHub归档）」与「今日阅读（Supabase）」各自状态，实现真幂等与断点补齐
-  const [r2TodayDrill, r2IdxRaw, ghIdxSafe, todayReadings, profile, recentArticles] = await Promise.all([
+  // 1. 独立检查「精听（R2主通道 / GitHub归档）」「今日阅读（Supabase）」「今日专属2句（R2）」各自状态，实现真幂等与断点补齐
+  const [r2TodayDrill, r2IdxRaw, ghIdxSafe, todayReadings, profile, recentArticles, sentencesFeedRaw] = await Promise.all([
     r2GetJson(env, `drills/${today}.json`, null),
     r2GetJson(env, R2_DRILLS_INDEX_KEY, { updated: "", drills: [] }),
     env.GITHUB_PAT
@@ -2610,15 +2615,17 @@ async function runMorningContentPipeline(env, { force = false, preferredProvider
       : Promise.resolve(null),
     sbAdminGet(env, "reading_articles", `read_date=eq.${today}&select=id,title&limit=1`),
     collectLearnerProfile(env),
-    sbAdminGet(env, "reading_articles", "select=title,read_date&order=read_date.desc&limit=14")
+    sbAdminGet(env, "reading_articles", "select=title,read_date&order=read_date.desc&limit=14"),
+    r2GetJson(env, R2_DAILY_SENTENCES_KEY, { packs: {} })
   ]);
 
   const r2Idx = r2IdxRaw && Array.isArray(r2IdxRaw.drills) ? r2IdxRaw : { updated: "", drills: [] };
   const ghDrills = Array.isArray(ghIdxSafe?.drills) ? ghIdxSafe.drills : [];
   const hasDrillToday = !!r2TodayDrill || r2Idx.drills.some((d) => d.date === today) || ghDrills.some((d) => d.date === today);
   const hasReadingToday = Array.isArray(todayReadings) && todayReadings.length > 0;
+  const hasSentencesToday = !!sentencesFeedRaw?.packs?.[today]?.items?.length;
 
-  if (!force && hasDrillToday && hasReadingToday) {
+  if (!force && hasDrillToday && hasReadingToday && hasSentencesToday) {
     return { ok: true, skipped: true, reason: "already_complete_today", today };
   }
 
@@ -2897,6 +2904,18 @@ Requirements: 3-4 sections, 20-28 vocab entries (at least 7 multi-word phrases w
     }
   }
 
+  // 4. 阶段 C：自动投喂今日 2 句专属实战金句（1句激活欧路核心词 + 1句靶向病灶/素材，零手动输入！）
+  let sentencesStatus = hasSentencesToday && !force ? "already_exists" : "skipped";
+  if (force || !hasSentencesToday) {
+    try {
+      const sp = await ensureDailySentencesPack(env, { force, preferredProvider, eudicSnapOverride: eudicSnap });
+      sentencesStatus = sp?.items?.length ? `ready:${sp.items.length}` : "empty";
+    } catch (e) {
+      sentencesStatus = `failed:${e.message}`;
+      warnings.push(`daily_sentences_failed: ${e.message}`);
+    }
+  }
+
   return {
     ok: true,
     today,
@@ -2910,8 +2929,281 @@ Requirements: 3-4 sections, 20-28 vocab entries (at least 7 multi-word phrases w
     readingModel,
     audioSizes,
     readingStatus,
+    sentencesStatus,
     warnings
   };
+}
+
+// ---------- v5.5 每日 2 句专属实战金句自动投喂 + 听读打卡 + 第 3/7 天防遗忘回炉 ----------
+async function ensureDailySentencesPack(env, { force = false, preferredProvider = "", eudicSnapOverride = null } = {}) {
+  const today = shanghaiToday();
+  const feedRaw = await r2GetJson(env, R2_DAILY_SENTENCES_KEY, { updatedAt: "", packs: {} });
+  const packs = feedRaw && typeof feedRaw.packs === "object" && feedRaw.packs ? { ...feedRaw.packs } : {};
+
+  if (!force && packs[today] && Array.isArray(packs[today].items) && packs[today].items.length >= 2) {
+    return { pack: packs[today], packs, fromCache: true };
+  }
+
+  // 拉取最新欧路核心词快照 + 近 5 天真实日记/口语素材 + 近期已投喂句（严格防重复）
+  const [eudicSnapLoaded, recentDiaries, recentSpeaks, todayRead] = await Promise.all([
+    eudicSnapOverride ? Promise.resolve(eudicSnapOverride) : r2GetJson(env, R2_EUDIC_SNAPSHOT_KEY, null),
+    sbAdminGet(env, "diary_entries", "select=entry_date,golden_sentence,i_plus_1_text,model_used&order=created_at.desc&limit=10").catch(() => []),
+    sbAdminGet(env, "speaking_sessions", "select=speak_date,prompt_en,feedback&order=created_at.desc&limit=6").catch(() => []),
+    sbAdminGet(env, "reading_articles", `read_date=eq.${today}&select=title,vocab&limit=1`).catch(() => [])
+  ]);
+
+  let eudicSnap = eudicSnapLoaded;
+  if (!eudicSnap || !Array.isArray(eudicSnap.recent_words) || !eudicSnap.recent_words.length) {
+    const syncRes = await syncEudicDailySnapshot(env, { force: false }).catch(() => null);
+    if (syncRes?.snapshot) eudicSnap = syncRes.snapshot;
+  }
+
+  const recentPackEntries = Object.values(packs)
+    .sort((a, b) => String(b?.date || "").localeCompare(String(a?.date || "")))
+    .slice(0, 12);
+  const usedSentences = new Set();
+  const usedFocus = new Set();
+  for (const pk of recentPackEntries) {
+    for (const it of pk?.items || []) {
+      if (it?.en) usedSentences.add(String(it.en).trim().toLowerCase());
+      if (it?.focus_chunk) usedFocus.add(String(it.focus_chunk).trim().toLowerCase());
+    }
+  }
+
+  const eudicPool = [
+    ...(Array.isArray(eudicSnap?.new_words_7d) ? eudicSnap.new_words_7d : []),
+    ...(Array.isArray(eudicSnap?.recent_notes_words) ? eudicSnap.recent_notes_words : []),
+    ...(Array.isArray(eudicSnap?.recent_words) ? eudicSnap.recent_words : []),
+    ...(Array.isArray(todayRead?.[0]?.vocab) ? todayRead[0].vocab.slice(0, 6).map((v) => v?.word).filter(Boolean) : [])
+  ]
+    .map((w) => String(w || "").trim())
+    .filter((w) => w && !usedFocus.has(w.toLowerCase()));
+  const uniqueEudic = [...new Set(eudicPool)].slice(0, 10);
+
+  const realDiarySeeds = (Array.isArray(recentDiaries) ? recentDiaries : [])
+    .filter((d) => !isSentenceOnlyModel(d.model_used) && (d.golden_sentence || d.i_plus_1_text))
+    .slice(0, 3)
+    .map((d) => `${d.entry_date}: ${String(d.golden_sentence || d.i_plus_1_text).slice(0, 160)}`);
+  const speakSeeds = (Array.isArray(recentSpeaks) ? recentSpeaks : [])
+    .map((s) => String(s?.feedback?.natural_rewrite_en || s?.feedback?.i_plus_1_en || "").trim())
+    .filter(Boolean)
+    .slice(0, 2);
+
+  const prompt = `You are xiaohai's personal English coach curating TODAY'S 2 PRACTICAL DAILY SENTENCES (${today}) so he can listen, understand, and memorize them effortlessly in 2 minutes (ZERO manual typing!).
+Learner profile: Chinese senior Java backend engineer preparing for IELTS 7.0 & overseas remote interviews, currently Stage 1 (Band 4.25 -> 5.5).
+Learner's top recurring grammar defects (Murphy Blue Book):
+${MURPHY_TOP_9_RULES}
+
+Available active words from his Eudic book '01_核心高频与实战词' (prefer picking 1-2 from here for Sentence #1):
+${uniqueEudic.join(", ") || "handover, figure out, rely on, catch up, deadline, routine, realistic, take over"}
+
+Recent personal diary/speaking expressions (optional inspiration for Sentence #2 if fresh):
+${[...realDiarySeeds, ...speakSeeds].join(" | ") || "none"}
+
+DO NOT repeat any of these recent sentences:
+${[...usedSentences].slice(0, 14).join(" | ") || "none"}
+
+STRICT QUALITY RULES:
+1. Output EXACTLY 2 natural, spoken, adult English sentences (10-18 words each) — NO literary clichés, NO motivational poster quotes, NO childish lines.
+2. Sentence #1 (kind="eudic_activate"): MUST naturally use 1-2 practical words/phrases from the Eudic list above in a real everyday life or overseas remote work context (e.g., team handover, family errands, hospital/travel/daily schedule, code review).
+3. Sentence #2 (kind="defect_drill"): MUST be a crisp, reusable spoken sentence that explicitly trains ONE of his weak grammar patterns (past simple -ed, present perfect, avoiding 'be + base verb', concise workplace phrasing) OR upgrades a fresh thought from his recent diary/speaking.
+4. Keep both sentences super easy to say aloud in 1 breath so he can actually memorize them by heart!
+
+Return STRICT valid JSON only (no markdown fence):
+{
+  "items": [
+    {
+      "slot": 1,
+      "kind": "eudic_activate",
+      "badge": "🔗 欧路词实战",
+      "en": "Natural 10-18 word English sentence",
+      "cn": "准确自然的中文意译",
+      "focus_chunk": "exact word or 2-4 word phrase appearing verbatim in en",
+      "why_cn": "1句中文点透词块地道用法或适用场景（不超过38字）",
+      "tag": "#每日两句·欧路词"
+    },
+    {
+      "slot": 2,
+      "kind": "defect_drill",
+      "badge": "🎯 口语病灶句",
+      "en": "Natural 10-18 word English sentence",
+      "cn": "准确自然的中文意译",
+      "focus_chunk": "exact key verb phrase or structure appearing verbatim in en",
+      "why_cn": "1句中文点透它治哪个常见错点（如过去式/完成时/禁be+原形，不超过38字）",
+      "tag": "#每日两句·实战"
+    }
+  ]
+}`;
+
+  let out = null;
+  try {
+    out = await callLlm(env, {
+      endpoint: "daily-sentences",
+      tier: "fast",
+      preferredProvider,
+      system: "You are a precise IELTS & spoken English coach. Output ONLY strict valid JSON.",
+      user: prompt,
+      jsonMode: true,
+      maxTokens: 900,
+      temperature: force ? 0.85 : 0.65
+    });
+  } catch (e) {
+    // 若用户付费日上限已熔断，自动静默降级走免费 Workers AI，确保每天 2 句永不断供！
+    if (e?.budgetExceeded || /上限|熔断|budget|429/i.test(String(e?.message || ""))) {
+      out = await callLlm(env, {
+        endpoint: "daily-sentences",
+        tier: "fast",
+        preferredProvider: "workersAi",
+        system: "You are a precise IELTS & spoken English coach. Output ONLY strict valid JSON.",
+        user: prompt,
+        jsonMode: true,
+        maxTokens: 900,
+        temperature: 0.7
+      });
+    } else {
+      throw e;
+    }
+  }
+
+  const rawItems = Array.isArray(out?.json?.items) ? out.json.items.slice(0, 2) : [];
+  if (rawItems.length < 2) {
+    throw new Error("每日 2 句生成格式异常，请稍后重试");
+  }
+
+  const items = rawItems.map((it, idx) => ({
+    slot: idx + 1,
+    kind: idx === 0 ? "eudic_activate" : "defect_drill",
+    badge: String(it.badge || (idx === 0 ? "🔗 欧路词实战" : "🎯 口语病灶句")).slice(0, 24),
+    en: String(it.en || "").trim(),
+    cn: String(it.cn || "").trim(),
+    focus_chunk: String(it.focus_chunk || "").trim(),
+    why_cn: String(it.why_cn || "").trim(),
+    tag: String(it.tag || (idx === 0 ? "#每日两句·欧路词" : "#每日两句·实战")).slice(0, 28)
+  }));
+
+  const pack = {
+    date: today,
+    generated_at: new Date().toISOString(),
+    provider: out.provider,
+    model: out.model,
+    eudic_seed_words: uniqueEudic.slice(0, 5),
+    acked: false,
+    acked_at: null,
+    items
+  };
+
+  packs[today] = pack;
+  // 仅保留最近 60 天，保持 R2 JSON 轻量秒读
+  const keepKeys = Object.keys(packs).sort().slice(-60);
+  const pruned = {};
+  for (const k of keepKeys) pruned[k] = packs[k];
+
+  await r2PutJson(env, R2_DAILY_SENTENCES_KEY, { updatedAt: new Date().toISOString(), packs: pruned }, "private, no-cache").catch(() => {});
+  return { pack, packs: pruned, fromCache: false };
+}
+
+function collectSpacedRecallSentences(packs, today) {
+  const targets = [
+    { daysAgo: 3, label: "第 3 天回炉", date: addDaysYmd(today, -3) },
+    { daysAgo: 7, label: "第 7 天巩固", date: addDaysYmd(today, -7) }
+  ];
+  const recall = [];
+  const seenEn = new Set();
+  for (const t of targets) {
+    const pk = packs?.[t.date];
+    if (pk && Array.isArray(pk.items)) {
+      for (const it of pk.items) {
+        const key = String(it?.en || "").trim().toLowerCase();
+        if (key && !seenEn.has(key)) {
+          seenEn.add(key);
+          recall.push({ ...it, origin_date: t.date, recall_label: t.label, days_ago: t.daysAgo });
+        }
+      }
+    }
+  }
+  // 若过去第 3/7 天尚无新自动投喂包，顺带兼容 1–2 天前的自动包用于次日复习
+  if (!recall.length) {
+    const olderDates = Object.keys(packs || {}).filter((d) => d < today).sort().reverse().slice(0, 2);
+    for (const d of olderDates) {
+      for (const it of packs[d]?.items || []) {
+        const key = String(it?.en || "").trim().toLowerCase();
+        if (key && !seenEn.has(key)) {
+          seenEn.add(key);
+          recall.push({ ...it, origin_date: d, recall_label: "近期回炉", days_ago: 1 });
+        }
+      }
+    }
+  }
+  return recall.slice(0, 4);
+}
+
+async function handleDailySentencesGet(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const url = new URL(req.url);
+  const force = url.searchParams.get("force") === "1";
+  const preferredProvider = url.searchParams.get("provider") || "";
+  const { pack, packs, fromCache } = await ensureDailySentencesPack(env, { force, preferredProvider });
+  const today = shanghaiToday();
+  const recall = collectSpacedRecallSentences(packs, today);
+  return jsonResp(req, { ok: true, today, pack, recall, fromCache }, 200);
+}
+
+async function handleDailySentencesRefresh(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const preferredProvider = String(body?.provider || "");
+  const { pack, packs } = await ensureDailySentencesPack(env, { force: true, preferredProvider });
+  const today = shanghaiToday();
+  const recall = collectSpacedRecallSentences(packs, today);
+  return jsonResp(req, { ok: true, today, pack, recall, fromCache: false }, 200);
+}
+
+async function handleDailySentencesAck(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  const body = await req.json().catch(() => ({}));
+  const today = shanghaiToday();
+  const feedRaw = await r2GetJson(env, R2_DAILY_SENTENCES_KEY, { updatedAt: "", packs: {} });
+  const packs = feedRaw && typeof feedRaw.packs === "object" && feedRaw.packs ? { ...feedRaw.packs } : {};
+  const pack = packs[today];
+  const items = Array.isArray(body?.items) && body.items.length
+    ? body.items.slice(0, 2)
+    : (Array.isArray(pack?.items) ? pack.items : []);
+  if (!items.length) {
+    return jsonResp(req, { ok: false, error: "今日尚未生成自动金句" }, 400);
+  }
+
+  // 幂等入库 diary_entries（model_used = 'auto_sentence'，不重复写同日同句，立即同步首页金句累计天数 & 历史档案）
+  const existing = await sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&model_used=eq.auto_sentence&select=id,golden_sentence&limit=10`).catch(() => []);
+  const existingSet = new Set((Array.isArray(existing) ? existing : []).map((r) => String(r.golden_sentence || "").trim().toLowerCase()));
+  const savedRows = [];
+  for (const it of items) {
+    const en = String(it?.en || "").trim();
+    if (!en || existingSet.has(en.toLowerCase())) continue;
+    const noteParts = [String(it?.cn || "").trim(), String(it?.why_cn || "").trim()].filter(Boolean);
+    const ins = await sbAdminInsert(env, "diary_entries", {
+      entry_date: today,
+      raw_text: en,
+      corrected_text: en,
+      i_plus_1_text: noteParts.join(" · ") || en,
+      golden_sentence: en,
+      golden_source: String(it?.tag || "#每日两句").slice(0, 32),
+      model_used: "auto_sentence"
+    });
+    if (ins.ok && Array.isArray(ins.data) && ins.data[0]) savedRows.push(ins.data[0]);
+  }
+
+  if (pack) {
+    pack.acked = true;
+    pack.acked_at = new Date().toISOString();
+    pack.listen_counts = body?.listen_counts || pack.listen_counts || {};
+    packs[today] = pack;
+    await r2PutJson(env, R2_DAILY_SENTENCES_KEY, { updatedAt: new Date().toISOString(), packs }, "private, no-cache").catch(() => {});
+  }
+
+  return jsonResp(req, { ok: true, today, acked: true, saved_count: savedRows.length, saved_rows: savedRows, pack: packs[today] || pack }, 200);
 }
 
 // ---------- v3.8 系统自检（实测 GitHub 真实写权限、R2 读写、Supabase Admin 与近期 Cron 审计） ----------
@@ -3784,6 +4076,15 @@ export default {
     }
     if (url.pathname === "/api/diary/shadow" && req.method === "POST") {
       try { return await handleDiaryShadow(req, env); } catch (e) { return errResp(req, e); }
+    }
+    if (url.pathname === "/api/sentences/daily" && req.method === "GET") {
+      try { return await handleDailySentencesGet(req, env); } catch (e) { return errResp(req, e); }
+    }
+    if (url.pathname === "/api/sentences/daily" && req.method === "POST") {
+      try { return await handleDailySentencesRefresh(req, env); } catch (e) { return errResp(req, e); }
+    }
+    if (url.pathname === "/api/sentences/daily/ack" && req.method === "POST") {
+      try { return await handleDailySentencesAck(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/italki/parse-review" && req.method === "POST") {
       try { return await handleItalkiParseReview(req, env); } catch (e) { return errResp(req, e); }
