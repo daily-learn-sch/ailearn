@@ -262,6 +262,7 @@ function getStatus(date) {
 
 function renderToday() {
   const box = document.getElementById("today-card");
+  if (!box) return;
   if (!drills.length) {
     box.innerHTML = `<div class="muted">暂无靶向听写数据。</div>`;
     return;

@@ -104,46 +104,82 @@ export function formatAiSelection(provider = getPreferredProvider(), depth = get
   return `${p} · ${d}`;
 }
 
+function shortAiPillText(provider = getPreferredProvider(), depth = getPreferredDepth()) {
+  const pShort = { gemini: "Gemini", openai: "Astra", openrouter: "OpenRouter", workersAi: "免费兜底" }[provider] || provider;
+  const dShort = { light: "轻度", medium: "中度", deep: "深度" }[depth] || depth;
+  return `⚙️ ${pShort} · ${dShort} ▾`;
+}
+
+export function openEnginePopover(onChange) {
+  const old = document.getElementById("alEnginePopover");
+  if (old) old.remove();
+  const bd = document.createElement("div");
+  bd.id = "alEnginePopover";
+  bd.className = "al-modal-backdrop";
+
+  const draw = () => {
+    const curP = getPreferredProvider();
+    const curD = getPreferredDepth();
+    bd.innerHTML = `
+      <div class="al-modal" style="max-width:380px">
+        <div class="card-head" style="margin-bottom:10px">
+          <h3 style="margin:0;font-size:.98rem">⚙️ 切换 AI 引擎与深度</h3>
+          <button type="button" class="btn sm secondary" id="alEngClose">关闭</button>
+        </div>
+        <div style="font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:6px">底层模型（全局同步）</div>
+        <div class="ai-popover-grid cols-2" style="margin-bottom:12px">
+          ${AI_ENGINES.map((e) => `
+            <button type="button" class="ai-pop-opt${curP === e.id ? " active" : ""}" data-pick-eng="${e.id}">${e.label}</button>
+          `).join("")}
+        </div>
+        <div style="font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:6px">思考深度</div>
+        <div class="ai-popover-grid cols-3" style="margin-bottom:10px">
+          ${AI_DEPTHS.map((d) => `
+            <button type="button" class="ai-pop-opt depth${curD === d.id ? " active" : ""}" data-pick-depth="${d.id}">${d.label}</button>
+          `).join("")}
+        </div>
+        <div class="muted" style="font-size:.75rem;line-height:1.5">平时收成 1 枚轻胶囊不抢视线，遇到某家慢或想严审时随时 1 秒切换。</div>
+      </div>`;
+    bd.querySelector("#alEngClose").onclick = () => bd.remove();
+    bd.querySelectorAll("[data-pick-eng]").forEach((b) => {
+      b.onclick = () => {
+        const v = setPreferredProvider(b.dataset.pickEng);
+        onChange?.(v, getPreferredDepth(), "provider");
+        draw();
+      };
+    });
+    bd.querySelectorAll("[data-pick-depth]").forEach((b) => {
+      b.onclick = () => {
+        const d = setPreferredDepth(b.dataset.pickDepth);
+        onChange?.(getPreferredProvider(), d, "depth");
+        draw();
+      };
+    });
+  };
+  bd.onclick = (e) => { if (e.target === bd) bd.remove(); };
+  draw();
+  document.body.appendChild(bd);
+}
+
 export function mountEngineSelect(container, { onChange, compact = false } = {}) {
   if (!container) return null;
-  const wrap = document.createElement("span");
-  wrap.className = `ai-engine-wrap${compact ? " compact" : ""}`;
-
-  const sel = document.createElement("select");
-  sel.className = `ai-engine-select${compact ? " compact" : ""}`;
-  sel.setAttribute("aria-label", "选择 AI 引擎");
-  sel.innerHTML = AI_ENGINES.map((e) => `<option value="${e.id}">${e.label}</option>`).join("");
-  sel.value = getPreferredProvider();
-
-  const depthSel = document.createElement("select");
-  depthSel.className = `ai-engine-select ai-depth-select${compact ? " compact" : ""}`;
-  depthSel.setAttribute("aria-label", "选择思考深度");
-  depthSel.innerHTML = AI_DEPTHS.map((d) => `<option value="${d.id}">${d.label}</option>`).join("");
-  depthSel.value = getPreferredDepth();
-
-  sel.onchange = () => {
-    const v = setPreferredProvider(sel.value);
-    onChange?.(v, getPreferredDepth(), "provider");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = `ai-engine-pill${compact ? " compact" : ""}`;
+  btn.setAttribute("aria-label", "切换 AI 引擎与深度");
+  btn.title = "点击切换 AI 引擎与思考深度";
+  const syncLabel = () => {
+    btn.textContent = shortAiPillText();
   };
-  depthSel.onchange = () => {
-    const d = setPreferredDepth(depthSel.value);
-    onChange?.(getPreferredProvider(), d, "depth");
-  };
+  syncLabel();
+  btn.onclick = () => openEnginePopover(onChange);
 
-  window.addEventListener("ailearn:provider-changed", (ev) => {
-    const v = ev?.detail || getPreferredProvider();
-    if (sel.value !== v) sel.value = v;
-  });
-  window.addEventListener("ailearn:depth-changed", (ev) => {
-    const d = ev?.detail || getPreferredDepth();
-    if (depthSel.value !== d) depthSel.value = d;
-  });
+  window.addEventListener("ailearn:provider-changed", syncLabel);
+  window.addEventListener("ailearn:depth-changed", syncLabel);
 
-  wrap.appendChild(sel);
-  wrap.appendChild(depthSel);
   container.innerHTML = "";
-  container.appendChild(wrap);
-  return sel;
+  container.appendChild(btn);
+  return btn;
 }
 
 async function probeApiGatewayReachable(apiBase) {

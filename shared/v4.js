@@ -180,14 +180,24 @@ export const MURPHY_HIGH_VALUE_UNITS = [
   { unit: 119, group: "高分连接词", title: "for / during / while", ielts: "🗣✍️" }
 ];
 
-// ---------- 4. 30 天声音时间胶囊固定基准题 ----------
+// ---------- 4. 30 天声音时间胶囊固定基准题（含精准中文题译 + 3 条中文路标，不给英文全文照念！） ----------
 export const VOICE_CAPSULE_PROMPT = {
   prompt_id: "baseline_intro_v1",
   badge_cn: "⏳ 30 天声音时间胶囊 · 固定基准题",
   prompt_en: "In about 60 seconds, tell me a little about yourself, what you have been working on lately, and how your English study is going.",
-  prompt_cn: "每 30 天用同一道题裸录 60 秒（别背稿！），系统自动存档并让你同屏 A/B 对比播放「上个月的自己 vs 今天的自己」。",
+  prompt_cn: "用大约 60 秒说说：① 简单介绍自己；② 最近在忙什么；③ 最近的英语学习进展如何。",
+  guide_cn: "每 30 天用同一道题裸录 60 秒（只给中文路标与起手句，不给完整英文稿照念，保证 30 天 A/B 对比真实有效）。",
+  cues_short: [
+    { t: "① 我是谁", s: "职业 / 现状" },
+    { t: "② 最近忙啥", s: "陪产 / 项目" },
+    { t: "③ 英语近况", s: "进步与卡点" }
+  ],
   target_words: ["lately", "focus on", "improve"],
-  idea_cues_cn: ["1 句话介绍自己和最近生活状态", "最近工作或家庭里一件具体的事", "最近英语哪方面感觉变顺了、哪方面还卡"],
+  idea_cues_cn: [
+    "① 我是谁：1 句话介绍职业与当下状态",
+    "② 最近忙啥：讲 1 件工作或家庭里的具体事（如陪产假/项目）",
+    "③ 英语近况：最近哪块感觉顺了、哪块还卡"
+  ],
   starter_en: "Hi, I'm a backend developer, and lately I've been focusing on..."
 };
 
@@ -203,12 +213,14 @@ const LS_ITALKI = "ailearn_v41_italki_v1";
 const LS_EVENTS = "ailearn_v41_events_v1";
 const LS_PENDING = "ailearn_today_pending_v1";
 
-// ---------- 5.0 每日模式锁死协议（存在 daily_habit_logs.note 中，零改表跨端云同步） ----------
+// ---------- 5.0 每日模式「棘轮锁」协议（禁降档防偷懒，随时允许一键向上升档！存在 daily_habit_logs.note 中零改表同步） ----------
+export const MODE_RANK = { fallback: 1, iron: 2, deep: 3 };
+
 export function parseModeLock(habit) {
   const note = String(habit?.note || "");
   const m = note.match(/\[MODE_LOCK:(fallback|iron|deep)(?:@([0-9:]+))?\]/);
-  if (!m) return { locked: false, mode: habit?.day_mode || "iron", lockedAt: "" };
-  return { locked: true, mode: m[1], lockedAt: m[2] || "" };
+  if (!m) return { locked: false, mode: habit?.day_mode || "iron", rank: 0, lockedAt: "" };
+  return { locked: true, mode: m[1], rank: MODE_RANK[m[1]] || 2, lockedAt: m[2] || "" };
 }
 
 export function setModeLockNote(note, mode) {

@@ -131,49 +131,96 @@
   font-size: 0.88rem;
 }
 .phrase-row:last-child { border-bottom: none; }
+.cap-cues-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.cap-cue-tile {
+  padding: 7px 6px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  text-align: center;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+.cap-cue-tile b { display: block; color: #fff; font-size: 0.76rem; }
+.cap-cue-tile span { color: rgba(255, 255, 255, 0.78); font-size: 0.7rem; }
+.cap-cn-box {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: #fff;
+}
+.cap-tab-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.cap-tab-btn {
+  border: none;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+  background: var(--surface-soft);
+  color: var(--ink-2);
+}
+.cap-tab-btn.active {
+  background: var(--brand);
+  color: #fff;
+}
 </style>
 </head>
 <body>
 <main class="al-main">
-  <div class="al-page-head">
-    <h1>🎙️ 每日 60 秒微口语（Stage 1 · i+1 脚手架）</h1>
-    <p class="sub">先说清 3–5 句正确自然英语（Band 5.5–6.0）→ 拿实时红笔语法纠偏 → 听真人示范跟读，绝不用 C1 长难句碾压你。</p>
-  </div>
+  <!-- 顶部 3 分区干净隔离：日常/A2 复述 ｜ 30天声音胶囊 ｜ Andrea 外教（互不干扰、不串场！） -->
+  <nav class="v5-subtabs" id="speakTopTabs" role="tablist" aria-label="口语功能分区">
+    <button type="button" class="v5-subtab active" data-sp-tab="daily">🎙️ 练口语 / 复述</button>
+    <button type="button" class="v5-subtab" data-sp-tab="capsule">⏳ 声音胶囊</button>
+    <button type="button" class="v5-subtab" data-sp-tab="andrea">👩‍🏫 Andrea 外教</button>
+  </nav>
 
-  <!-- v4.0 硬通关 3 格进度条 -->
+  <!-- v4.0 硬通关 3 格进度条（仅日常/胶囊模式显示） -->
   <div class="pass-bar" id="speakPassBar">
-    <div class="pass-step" id="spStepRec"><span class="dot">1</span><span>录音/试答完成</span></div>
-    <div class="pass-step" id="spStepEval"><span class="dot">2</span><span>拿 AI 纠错 &amp; i+1 版</span></div>
-    <div class="pass-step" id="spStepPlay"><span class="dot">3</span><span>跟读 1 遍真人示范</span></div>
+    <div class="pass-step" id="spStepRec"><span class="dot">1</span><span>开口录音/试答</span></div>
+    <div class="pass-step" id="spStepEval"><span class="dot">2</span><span>拿 AI 纠错 &amp; i+1</span></div>
+    <div class="pass-step" id="spStepPlay"><span class="dot">3</span><span>跟读 ≥75 分通关</span></div>
   </div>
 
-  <!-- 场景选择 + 声音时间胶囊 + 换题 + AI 引擎选择 -->
+  <!-- 场景选择（仅日常模式显示；引擎已收成极轻胶囊） -->
   <div class="btn-row" style="margin-bottom:12px" id="catRow">
-    <button type="button" class="btn sm" data-cat="stage1_daily">🌱 Stage 1 日常开口</button>
+    <button type="button" class="btn sm" data-cat="stage1_daily">🌱 日常开口</button>
     <button type="button" class="btn sm secondary" data-cat="stage1_standup">💼 极简站会</button>
     <button type="button" class="btn sm secondary" data-cat="ielts_part1">🎓 IELTS Part 1</button>
-    <button type="button" class="btn sm secondary" data-cat="java_remote">🚀 进阶 Java 面试</button>
-    <button type="button" class="btn sm amber" id="btnCapsuleMode">⏳ 30天声音胶囊</button>
-    <button type="button" class="btn sm ghost" id="btnNextPrompt">✨ AI 换一题</button>
+    <button type="button" class="btn sm secondary" data-cat="java_remote">🚀 进阶面试</button>
+    <button type="button" class="btn sm ghost" id="btnNextPrompt">✨ 换一题</button>
     <span id="speakEngineSlot"></span>
   </div>
 
-  <!-- 题目卡 -->
+  <!-- 题目卡（声音胶囊模式下自动展示精准中文题译 + 3 条中文路标 + 英文起手式！） -->
   <section class="prompt-box" id="promptCard">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <span class="mission-tag" id="promptBadge">🌱 Stage 1 · 加载中…</span>
       <button type="button" class="btn sm" id="btnPlayPrompt" style="background:rgba(255,255,255,.16);color:#fff;min-height:32px">🔊 听题干</button>
     </div>
     <div class="prompt-q" id="promptEn">Loading…</div>
-    <div style="font-size:.86rem;color:rgba(255,255,255,.82)" id="promptCn"></div>
+    <div class="cap-cn-box" id="promptCn"></div>
+    <div class="cap-cues-grid hidden" id="capsuleCuesGrid"></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px" id="targetWordsRow"></div>
     <ul class="cue-list" id="cueList"></ul>
-    <div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18);font-size:.84rem" id="starterBox"></div>
+    <div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18);font-size:.82rem;line-height:1.5" id="starterBox"></div>
     <div id="bossTargetBanner" class="hidden" style="margin-top:8px;padding:7px 10px;border-radius:9px;background:rgba(251,191,36,.2);border:1px solid rgba(251,191,36,.5);font-size:.8rem;color:#fef3c7"></div>
   </section>
 
   <!-- 录音 + 转写 + 破卡急救区（iPhone 0945 护栏全保留） -->
-  <section class="card">
+  <section class="card" id="speakRecSection">
     <div class="card-head">
       <h2>🎤 第一步：放开说 30–60 秒（别怕语法错）</h2>
       <div style="display:flex;align-items:center;gap:6px">
@@ -225,20 +272,20 @@
   <!-- AI 批改与 i+1 原声示范结果区 -->
   <section class="card hidden" id="evalCard"></section>
 
-  <!-- ⏳ 30 天声音时间胶囊 A/B 对比区 -->
-  <section class="card" id="capsuleCard">
+  <!-- ⏳ 30 天声音时间胶囊 A/B 对比区（仅切到「⏳ 声音胶囊」Tab 时展示） -->
+  <section class="card hidden" id="capsuleCard">
     <div class="card-head">
       <div>
-        <h2>⏳ 30 天声音时间胶囊（同题月度 A/B 对比）</h2>
-        <div class="muted" style="font-size:.8rem;margin-top:2px">每 30 天用同一道题裸录 60 秒，对比播放「上个月 vs 本月」，用耳朵验证真实进步</div>
+        <h2>⏳ 已封存的声音胶囊（同题月度 A/B 对比）</h2>
+        <div class="muted" style="font-size:.8rem;margin-top:2px">点任意胶囊切换「原稿 vs i+1 对照 / 重点纠偏 / 完整转写」，并回听原音对比进步</div>
       </div>
-      <button type="button" class="btn sm ghost" id="btnStartCapsule2">去录本月胶囊</button>
+      <button type="button" class="btn sm ghost" id="btnStartCapsule2">再录本期</button>
     </div>
     <div id="capsuleList"><div class="muted">加载时间胶囊中…</div></div>
   </section>
 
-  <!-- 👩‍🏫 Andrea 1v1 外教约课计划 & 课后 AI 复盘（全面打通首页排期 + 欧路带例句同步） -->
-  <section class="card" id="andrea-capture">
+  <!-- 👩‍🏫 Andrea 1v1 外教约课计划 & 课后 AI 复盘（仅切到「👩‍🏫 Andrea 外教」Tab 时展示） -->
+  <section class="card hidden" id="andrea-capture">
     <div class="card-head">
       <div>
         <span class="badge">👩‍🏫 真人 1v1 闭环 · 联动首页排期</span>
@@ -281,13 +328,15 @@
     </div>
   </section>
 
-  <!-- 最近微口语记录 -->
-  <section class="card">
-    <div class="card-head">
-      <h3>📚 最近微口语成长记录</h3>
-      <span class="muted" style="font-size:.8rem">自动计入每日打卡</span>
-    </div>
-    <div id="histBody"><div class="muted">加载中…</div></div>
+  <!-- 最近微口语记录（默认轻折叠，让当前训练卡占主视线） -->
+  <section class="card" id="recentSpeakCard" style="padding:12px 16px">
+    <details>
+      <summary style="cursor:pointer;font-weight:700;font-size:.88rem;list-style:none;display:flex;justify-content:space-between;align-items:center">
+        <span>📚 最近微口语成长记录 ▾</span>
+        <span class="muted" style="font-size:.76rem">点击展开</span>
+      </summary>
+      <div id="histBody" style="margin-top:8px"><div class="muted">加载中…</div></div>
+    </details>
   </section>
 </main>
 
@@ -497,18 +546,33 @@ function startMicMeter(stream, trackLabel) {
 
 function renderPrompt(p) {
   currentPrompt = p;
+  const isCap = p.category === "voice_capsule";
   document.getElementById("promptBadge").textContent = p.badge_cn || "🎙️ 每日微口语";
   document.getElementById("promptEn").textContent = p.prompt_en || "";
-  document.getElementById("promptCn").textContent = p.prompt_cn || "";
+  const cnEl = document.getElementById("promptCn");
+  cnEl.innerHTML = p.prompt_cn
+    ? `<b>🇨🇳 题目意思：</b>${esc(p.prompt_cn)}${p.guide_cn ? `<div style="margin-top:4px;font-size:.76rem;opacity:.84">${esc(p.guide_cn)}</div>` : ""}`
+    : "";
+  cnEl.classList.toggle("hidden", !p.prompt_cn);
+
+  const capGrid = document.getElementById("capsuleCuesGrid");
+  if (isCap && Array.isArray(p.cues_short) && p.cues_short.length) {
+    capGrid.classList.remove("hidden");
+    capGrid.innerHTML = p.cues_short.map((c) => `<div class="cap-cue-tile"><b>${esc(c.t)}</b><span>${esc(c.s)}</span></div>`).join("");
+  } else {
+    capGrid.classList.add("hidden");
+    capGrid.innerHTML = "";
+  }
+
   const tw = Array.isArray(p.target_words) ? p.target_words : [];
-  document.getElementById("targetWordsRow").innerHTML = tw.length
+  document.getElementById("targetWordsRow").innerHTML = !isCap && tw.length
     ? `<span style="font-size:.78rem;color:rgba(255,255,255,.78);align-self:center">试着用上：</span>` +
       tw.map((w) => `<span class="target-pill">${esc(w)}</span>`).join("")
     : "";
   const cues = Array.isArray(p.idea_cues_cn) ? p.idea_cues_cn : [];
-  document.getElementById("cueList").innerHTML = cues.map((c) => `<li>${esc(c)}</li>`).join("");
+  document.getElementById("cueList").innerHTML = isCap ? "" : cues.map((c) => `<li>${esc(c)}</li>`).join("");
   document.getElementById("starterBox").innerHTML = p.starter_en
-    ? `💡 <b>破冰句型：</b>${esc(p.starter_en)}`
+    ? `💡 <b>${isCap ? "英文起手句（仅起手，不给全文照念以保证 30 天对比真实有效）：" : "破冰句型："}</b>${esc(p.starter_en)}`
     : "";
   const bb = document.getElementById("bossTargetBanner");
   if (p.category && p.category.startsWith("boss_")) {
@@ -545,19 +609,58 @@ function pickLocalStarter(cat) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-function enterCapsuleMode() {
+let activeSpeakTab = "daily"; // daily | capsule | andrea
+
+function switchSpeakTab(tab, { keepPrompt = false, silent = false } = {}) {
+  activeSpeakTab = tab;
+  document.querySelectorAll("#speakTopTabs [data-sp-tab]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.spTab === tab);
+  });
+  const isDaily = tab === "daily";
+  const isCap = tab === "capsule";
+  const isAndrea = tab === "andrea";
+
+  document.getElementById("speakPassBar").classList.toggle("hidden", isAndrea);
+  document.getElementById("catRow").classList.toggle("hidden", !isDaily);
+  document.getElementById("promptCard").classList.toggle("hidden", isAndrea);
+  document.getElementById("speakRecSection").classList.toggle("hidden", isAndrea);
+  document.getElementById("capsuleCard").classList.toggle("hidden", !isCap);
+  document.getElementById("andrea-capture").classList.toggle("hidden", !isAndrea);
+  document.getElementById("recentSpeakCard").classList.toggle("hidden", !isDaily);
+  if (isAndrea) document.getElementById("evalCard").classList.add("hidden");
+
+  if (isCap) {
+    enterCapsuleMode({ silent });
+  } else if (isDaily && !keepPrompt && isCapsuleMode) {
+    isCapsuleMode = false;
+    activeA2Retell = null;
+    promptSeqId++;
+    currentCat = "stage1_daily";
+    renderPrompt(pickLocalStarter("stage1_daily"));
+    document.getElementById("evalCard").classList.add("hidden");
+  }
+}
+
+document.querySelectorAll("#speakTopTabs [data-sp-tab]").forEach((b) => {
+  b.onclick = () => switchSpeakTab(b.dataset.spTab);
+});
+
+function enterCapsuleMode({ silent = false } = {}) {
   isCapsuleMode = true;
+  activeA2Retell = null;
+  promptSeqId++;
   currentCat = "voice_capsule";
   const dualChk = document.getElementById("chkSpeakDual");
   if (dualChk) dualChk.checked = true;
   renderPrompt({ ...VOICE_CAPSULE_PROMPT, category: "voice_capsule" });
   document.getElementById("transcriptInput").value = "";
   document.getElementById("evalCard").classList.add("hidden");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  showToast("⏳ 已切入「30 天声音时间胶囊」并默认勾选双旗舰交叉严审！");
+  if (!silent) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    showToast("⏳ 已进入「30 天声音时间胶囊」：看中文路标直接开口，不背稿！");
+  }
 }
-document.getElementById("btnCapsuleMode").onclick = enterCapsuleMode;
-document.getElementById("btnStartCapsule2").onclick = enterCapsuleMode;
+document.getElementById("btnStartCapsule2").onclick = () => enterCapsuleMode();
 
 async function fetchAiPrompt(cat) {
   const btn = document.getElementById("btnNextPrompt");
@@ -1221,18 +1324,80 @@ async function loadCapsules() {
   if (!box) return;
   const rows = await loadVoiceCapsules(12);
   if (!rows.length) {
-    box.innerHTML = `<div class="muted">还没有封存过声音胶囊——点右上角「去录本月胶囊」，用 60 秒留下第 1 个月基准录音，30 天后回来 A/B 对比听自己的蜕变！</div>`;
+    box.innerHTML = `<div class="muted">还没有封存过声音胶囊——直接在上方看中文路标录下你的第 1 期 60 秒基准录音，30 天后回来同屏 A/B 对比听自己的蜕变！</div>`;
     return;
   }
-  box.innerHTML = rows.map((r) => `
-    <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+  box.innerHTML = rows.map((r, idx) => {
+    const fb = r.feedback_json || {};
+    const i1 = fb.i_plus_1_rewrite || fb.band7_rewrite || "";
+    const fixes = Array.isArray(fb.fixes) ? fb.fixes : [];
+    const hasI1 = !!i1;
+    const defaultView = hasI1 ? "compare" : "raw";
+    return `
+    <div style="padding:12px 0;border-bottom:1px solid var(--line)" data-cap-idx="${idx}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <b>📅 ${esc(r.capsule_date || "")} · Band ${esc(r.band_est ?? "—")}</b>
+        <b>📅 ${esc(r.capsule_date || "")} · AI 估算 Band ${esc(r.band_est ?? "—")}</b>
         <span class="badge amber">错密 ${esc(r.error_density ?? "—")}/百词 · ${r.seconds || 0}秒</span>
       </div>
       ${r.audio_url ? `<audio controls preload="none" src="${escAttr(r.audio_url)}" style="width:100%;height:34px;margin-top:6px"></audio>` : ""}
-      ${r.transcript ? `<div class="muted" style="font-size:.8rem;margin-top:4px">${esc(String(r.transcript).slice(0, 150))}</div>` : ""}
-    </div>`).join("");
+      <div class="cap-tab-row">
+        ${hasI1 ? `<button type="button" class="cap-tab-btn${defaultView === "compare" ? " active" : ""}" data-ctab="${idx}:compare">🌱 原稿 vs i+1 对照</button>` : ""}
+        ${fixes.length ? `<button type="button" class="cap-tab-btn" data-ctab="${idx}:fixes">🔧 重点纠偏 (${fixes.length})</button>` : ""}
+        <button type="button" class="cap-tab-btn${defaultView === "raw" ? " active" : ""}" data-ctab="${idx}:raw">📝 完整原稿</button>
+      </div>
+      <div id="capPane_${idx}" style="margin-top:8px;font-size:.82rem;line-height:1.6"></div>
+    </div>`;
+  }).join("");
+
+  const renderCapPane = (idx, view) => {
+    const r = rows[idx];
+    const pane = document.getElementById(`capPane_${idx}`);
+    if (!r || !pane) return;
+    const fb = r.feedback_json || {};
+    const i1 = fb.i_plus_1_rewrite || fb.band7_rewrite || "";
+    const fixes = Array.isArray(fb.fixes) ? fb.fixes : [];
+    box.querySelectorAll(`[data-ctab^="${idx}:"]`).forEach((b) => {
+      b.classList.toggle("active", b.dataset.ctab === `${idx}:${view}`);
+    });
+    if (view === "compare" && i1) {
+      pane.innerHTML = `
+        <div style="display:grid;gap:7px">
+          <div style="padding:8px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12">
+            <div style="font-size:.73rem;font-weight:700;margin-bottom:2px">我当时说的（原稿）</div>
+            <div>${esc(r.transcript || "（无文字转写）")}</div>
+          </div>
+          <div style="padding:8px 10px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px">
+              <span style="font-size:.73rem;font-weight:700">🌱 i+1 自然口语版</span>
+              <button type="button" class="btn sm secondary" data-cplay="${idx}" style="min-height:26px;padding:2px 8px;font-size:.72rem">🔊 听示范</button>
+            </div>
+            <div>${esc(i1)}</div>
+          </div>
+        </div>`;
+      const pb = pane.querySelector(`[data-cplay="${idx}"]`);
+      if (pb) pb.onclick = () => playCoachTts(i1, { mode: "studio", rate: 0.94, buttonEl: pb, idleLabel: "🔊 听示范" });
+    } else if (view === "fixes" && fixes.length) {
+      pane.innerHTML = fixes.slice(0, 6).map((f) => `
+        <div class="fix-item" style="margin-bottom:6px;padding:7px 10px;font-size:.8rem">
+          <span style="color:var(--danger);text-decoration:line-through">${esc(f.you_said || "")}</span> → <b style="color:var(--brand-ink)">${esc(f.better || "")}</b>
+          ${f.why_cn ? `<div class="muted" style="font-size:.75rem;margin-top:2px">${esc(f.why_cn)}</div>` : ""}
+        </div>`).join("");
+    } else {
+      pane.innerHTML = `<div style="padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--line);color:var(--ink-2)">${esc(r.transcript || "（无文字转写）")}</div>`;
+    }
+  };
+
+  rows.forEach((r, idx) => {
+    const fb = r.feedback_json || {};
+    const hasI1 = !!(fb.i_plus_1_rewrite || fb.band7_rewrite);
+    renderCapPane(idx, hasI1 ? "compare" : "raw");
+  });
+  box.querySelectorAll("[data-ctab]").forEach((b) => {
+    b.onclick = () => {
+      const [i, v] = b.dataset.ctab.split(":");
+      renderCapPane(Number(i), v);
+    };
+  });
 }
 
 // ---------- Andrea 约课排期 & 历史复盘管理 ----------
@@ -1430,6 +1595,9 @@ async function init() {
   }
 
   renderPrompt(starter);
+  if (wantCapsule) switchSpeakTab("capsule", { keepPrompt: true, silent: true });
+  else if (location.hash === "#andrea-capture") switchSpeakTab("andrea", { keepPrompt: true, silent: true });
+  else switchSpeakTab("daily", { keepPrompt: true, silent: true });
   refreshMicDevices();
   loadHistory();
   loadCapsules();

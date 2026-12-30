@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="XHX Learn">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>今日铁面主控台 · XHX Learn</title>
+<title>今日 · XHX Learn</title>
 <meta name="description" content="根据你的真实数据，有反馈、有监督、有进度地指导你实现 IELTS 7.0 与海外远程面试。">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -15,61 +15,149 @@
 <link rel="stylesheet" href="shared/design.css">
 <script defer src="https://monitor.xiaohaixiong.com/t.js" data-site="listening"></script>
 <style>
-.hero-meta-row {
+.v5-home-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 860px) {
+  .v5-home-grid {
+    grid-template-columns: 360px 1fr;
+    gap: 18px;
+  }
+}
+.v5-col { display: grid; gap: 12px; min-width: 0; }
+.v5-hero {
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: linear-gradient(150deg, #0f4c3a 0%, #16654e 62%, #1d7a5e 100%);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(15, 76, 58, 0.16);
+}
+.v5-hero-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-.stage-pill {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  color: #fff;
-  border-radius: 999px;
-  padding: 4px 11px;
   font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.84);
+}
+.v5-hero-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
   font-weight: 700;
+  font-size: 0.73rem;
   white-space: nowrap;
+}
+.v5-lock-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.11);
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.92);
+}
+.v5-week-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 0.73rem;
+  color: rgba(255, 255, 255, 0.84);
 }
 .week-dots {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 5px;
-  margin-top: 9px;
+  margin-top: 6px;
 }
 .week-dot {
   text-align: center;
   padding: 5px 2px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.1);
   font-size: 0.72rem;
   color: rgba(255, 255, 255, 0.78);
 }
 .week-dot.done {
-  background: rgba(52, 211, 153, 0.28);
+  background: rgba(52, 211, 153, 0.3);
   color: #fff;
+  font-weight: 750;
+}
+.week-dot.fallback {
+  background: rgba(251, 191, 36, 0.28);
+  color: #fef3c7;
+  font-weight: 750;
+}
+.week-dot.partial {
+  background: rgba(251, 191, 36, 0.2);
+  color: #fef3c7;
   font-weight: 700;
 }
 .week-dot.today { outline: 1.5px solid #fbbf24; }
-.first-thing-banner {
+.v5-sec-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: var(--amber-ink);
-  font-size: 0.82rem;
-  line-height: 1.55;
-  margin-bottom: 12px;
+  padding: 0 2px;
+}
+.v5-sec-head h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: var(--ink);
+}
+.v5-fallback-done {
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffdf4 0%, #ffffff 100%);
+  border: 1.5px solid #fde68a;
+  box-shadow: var(--shadow-sm);
+}
+.v5-fallback-done h2 {
+  margin: 8px 0 4px;
+  font-size: 1.06rem;
+  color: var(--ink);
+}
+.v5-fallback-done p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+.v5-upgrade-bar {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f1ece0;
+  display: grid;
+  gap: 8px;
+}
+.v5-done-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 0.83rem;
 }
 .slot-kicker {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--brand);
-  letter-spacing: 0.01em;
 }
 .mission-head {
   display: flex;
@@ -78,428 +166,127 @@
   gap: 10px;
 }
 .mission-title {
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 750;
   margin: 3px 0 4px;
   color: var(--ink);
   line-height: 1.35;
 }
 .mission-desc {
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   color: var(--ink-2);
-  line-height: 1.58;
+  line-height: 1.55;
   margin: 0;
 }
-.evening-box {
-  padding: 13px 14px;
-  border-radius: 13px;
-  background: #fffbeb;
-  border: 1.5px solid #fcd34d;
-  color: #78350f;
-  margin-top: 12px;
-  font-size: 0.85rem;
-  line-height: 1.6;
-}
-.evening-box.all-green {
-  background: #f0fdf4;
-  border: 1.5px solid #86efac;
-  color: #166534;
-}
-.pending-list {
-  display: grid;
-  gap: 7px;
-  margin-top: 9px;
-}
-.pending-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid #fde68a;
-  color: var(--ink);
-  font-size: 0.82rem;
-}
-.pending-item b { display: block; font-size: 0.84rem; color: var(--ink); }
-.pending-item small { display: block; font-size: 0.74rem; color: var(--muted); }
-.week-dot.partial {
-  background: rgba(251, 191, 36, 0.25);
-  color: #fef3c7;
-  font-weight: 700;
-}
-.drawer-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-top: 12px;
-}
-.drawer-link {
+.v5-warm-caption {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 13px 14px;
-  border-radius: 13px;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-.drawer-link:hover { border-color: #b7e2ce; background: #fff; }
-.drawer-link b { display: block; font-size: 0.9rem; }
-.drawer-link span { display: block; font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
-.kpi-quad {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-  margin-top: 10px;
-}
-.kpi-tile {
-  padding: 10px 11px;
-  border-radius: 12px;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  min-width: 0;
-}
-.kpi-lbl {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--muted);
+  padding: 0 2px;
+  margin-bottom: 6px;
 }
-.kpi-lbl > span { white-space: nowrap; }
-.kpi-val {
-  font-size: 1.02rem;
-  font-weight: 800;
-  color: var(--ink);
-  margin-top: 3px;
-  line-height: 1.25;
-}
-.kpi-sub {
-  font-size: 0.72rem;
-  color: var(--ink-2);
-  margin-top: 3px;
-  line-height: 1.4;
-}
-.effect-strip {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  font-size: 0.79rem;
-  line-height: 1.55;
-  color: #14532d;
-}
-.eudic-sync-pill {
-  display: inline-flex;
+.v5-login-strip {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid #bbf7d0;
-  font-size: 0.72rem;
-  color: #166534;
-  font-weight: 650;
-}
-.defect-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  margin-top: 8px;
-}
-.defect-chip {
-  display: block;
-  padding: 7px 9px;
-  border-radius: 10px;
-  background: #fff;
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 0.76rem;
-  line-height: 1.4;
-}
-.defect-chip.red { border-color: #fca5a5; background: #fef2f2; }
-.defect-chip.cured { border-color: #bbf7d0; background: #f0fdf4; }
-.defect-chip b { display: block; font-size: 0.78rem; }
-.defect-chip small { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
-@media (max-width: 560px) {
-  .drawer-grid { grid-template-columns: 1fr; }
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  font-size: 0.82rem;
+  color: #78350f;
 }
 </style>
 </head>
 <body>
 <main class="al-main">
-  <!-- 1. 顶部静谧主控 Hero：整合单目标北极星 + 3 档锁死节奏 + 诚实双账本（省出首屏 76px，打开即开练！） -->
-  <section class="card hero" id="heroCard" style="padding:14px 16px">
-    <div class="hero-meta-row">
-      <span class="muted" id="heroDate" style="font-size:.79rem">正在同步你的节奏…</span>
-      <span class="stage-pill" id="stagePill">🌱 Stage 1 · 4.25 → 5.5</span>
-    </div>
-    <h1 style="margin:5px 0 4px;font-size:1.22rem;line-height:1.3" id="heroHeadline">早安，先点亮今日绿灯</h1>
-    <div style="font-size:.76rem;color:rgba(255,255,255,.82);margin-bottom:10px;line-height:1.45" id="northStarText">🧭 90 天唯一主线：清空外教 A2 12 课 · 每日输出激活 8,490 词 · 语法错密减半</div>
+  <div class="v5-home-grid">
+    <!-- 左栏（手机端上部）：极简静谧 Hero + 棘轮锁 + 诚实 7 天点阵 -->
+    <div class="v5-col">
+      <section class="v5-hero" id="heroCard">
+        <div class="v5-hero-top">
+          <span id="heroDate">正在同步节奏…</span>
+          <span class="v5-hero-pill tabular" id="heroChecklistPill">A2 0/12 · 旧债 0/12</span>
+        </div>
 
-    <!-- 3 档真实生活状态切换（每日首次选定锁死，当天不可随意降档逃避） -->
-    <div class="v4-segmented" id="modeSegment" role="tablist" aria-label="今日生活档位">
-      <button type="button" class="v4-seg-btn" data-mode="fallback">🛡️ 15m 保底</button>
-      <button type="button" class="v4-seg-btn active" data-mode="iron">🎯 工作日铁面</button>
-      <button type="button" class="v4-seg-btn" data-mode="deep">🚀 充裕深潜</button>
-    </div>
-    <div class="mode-lock-bar" id="modeLockBar">
-      <span id="modeLockText">🔓 请选定今日档位，锁定后当天不可更改</span>
-      <button type="button" class="btn sm" id="btnLockMode" style="background:#fff;color:#0f4c3a;min-height:30px;padding:3px 10px;font-size:.76rem;white-space:nowrap">🔒 锁定今日档位</button>
-    </div>
+        <!-- 棘轮锁 3 档条：禁降档防偷懒，随时允许一键向上升档！ -->
+        <div class="v4-segmented" id="modeSegment" role="tablist" aria-label="今日生活档位" style="margin-top:10px">
+          <button type="button" class="v4-seg-btn" data-mode="fallback">🛡️ 15m 保底</button>
+          <button type="button" class="v4-seg-btn active" data-mode="iron">🎯 工作日铁面</button>
+          <button type="button" class="v4-seg-btn" data-mode="deep">🚀 充裕加餐</button>
+        </div>
 
-    <!-- 诚实双账本：绝不把保温打卡混算进核心提分！ -->
-    <div class="v4-dual-ledger">
-      <div class="v4-ledger-box core">
-        <div style="font-size:.71rem;opacity:.86">🔥 本周核心提分</div>
-        <div style="font-size:1.06rem;font-weight:800;margin-top:2px" class="tabular" id="coreScoreText">0 / 7 天达标</div>
-        <div style="font-size:.69rem;opacity:.84;margin-top:2px;line-height:1.35" id="coreSubText">A2 0/12 · 旧债 0/12 · 微日记 0</div>
+        <div class="v5-lock-strip" id="modeLockBar">
+          <span id="modeLockText">🔓 选定档位后锁定（可升不可降）</span>
+          <button type="button" class="btn sm" id="btnLockMode" style="background:#fff;color:#0f4c3a;min-height:26px;padding:2px 10px;font-size:.73rem;white-space:nowrap">锁定</button>
+        </div>
+
+        <div class="v5-week-head">
+          <span id="coreScoreText" class="tabular">本周 <b>0/7</b> 核心达标</span>
+          <span>✓达标 · 🛡️保底</span>
+        </div>
+        <div class="week-dots" id="weekDots"></div>
+      </section>
+
+      <!-- 未登录轻提示（已登录自动隐藏） -->
+      <div class="v5-login-strip hidden" id="loginHintBar">
+        <span>登录个人账号，实时同步云端记录与 AI 批改</span>
+        <button type="button" class="btn sm" id="btnQuickLogin">🔒 登录</button>
       </div>
-      <div class="v4-ledger-box">
-        <div style="font-size:.71rem;opacity:.86">🛡️ 历史累计（保温）</div>
-        <div style="font-size:.86rem;font-weight:800;margin-top:3px;line-height:1.35" class="tabular" id="warmScoreText">欧路 379 · 听 884 · 句 417</div>
-        <div style="font-size:.69rem;opacity:.82;margin-top:2px" id="warmSubText">累计天数 · ≠ 核心提分</div>
-      </div>
+
+      <!-- 桌面端左侧顺手展示轻保温 + 战报入口（手机端由下方 DOM 承接，绝不重复渲染） -->
     </div>
 
-    <div class="week-dots" id="weekDots"></div>
-  </section>
+    <!-- 右栏（手机端主心骨）：唯一行动区 + 单行保温轻记 + 战报单入口 -->
+    <div class="v5-col">
+      <section id="missionSection" style="display:grid;gap:10px">
+        <div class="v5-sec-head" id="missionHeaderRow">
+          <h2 id="missionHeading">🎯 今日核心提分（亮灯即达标）</h2>
+          <span class="badge gray tabular" id="lampCounter">0 / 2</span>
+        </div>
+        <div id="coreTasksBox"><div class="card muted">正在加载今日任务…</div></div>
+        <div id="deepSection" class="hidden" style="display:grid;gap:10px"></div>
+      </section>
 
-  <!-- 1.5 时段感知「此刻唯一最优行动」& 未完成雷达条 -->
-  <div class="radar-bar" id="pendingRadarBar">
-    <div style="min-width:0;flex:1" id="pendingRadarText">🔔 正在核验今日未完成项…</div>
-    <a class="btn sm amber" id="pendingRadarBtn" href="#missionSection" style="flex:none;min-height:30px;padding:4px 10px;font-size:.76rem">查看清单 ↓</a>
+      <!-- 单行历史累计保温轻记（绝不混入核心提分，保底日可选不追债） -->
+      <section id="warmSection" style="margin-top:2px">
+        <div class="v5-warm-caption">
+          <span id="warmCaptionText">历史累计保温（不混入核心提分）</span>
+          <span id="warmSyncHint">点选轻记</span>
+        </div>
+        <div class="v5-warm-row" id="warmRow">
+          <button type="button" class="v5-warm-pill" id="chipEudic">🗂 欧路 379</button>
+          <button type="button" class="v5-warm-pill" id="chipExtListen">🎧 听力 884</button>
+          <a class="v5-warm-pill" id="chipGolden" href="diary/index.html">📝 金句 417</a>
+        </div>
+      </section>
+
+      <!-- 一行清爽入口直达战报中心（4 格学情、8 大病灶、Day 1 基线、AI 教练与费用全在战报！） -->
+      <a class="v5-footer-link" href="english/index.html">
+        <span>📊 学情 · 8 大病灶 · AI 教练与费用</span>
+        <span style="white-space:nowrap;flex:none">战报 →</span>
+      </a>
+    </div>
   </div>
-
-  <!-- 2. 第一执行区：今日铁面核心硬任务（行动优先，首屏即开练！） -->
-  <section class="card" id="missionSection">
-    <div class="card-head">
-      <div>
-        <span class="badge" id="modeBadge">🎯 工作日铁面档</span>
-        <h2 style="margin-top:5px" id="missionHeading">🌅 今日核心提分（亮灯即通关）</h2>
-      </div>
-      <span class="badge gray tabular" id="lampCounter">0 / 2 盏灯</span>
-    </div>
-
-    <div class="first-thing-banner" id="protocolBanner">
-      <span>⚡</span>
-      <span id="protocolText">起床后碰任何杂事前，先点亮下面 2 盏绿灯。</span>
-    </div>
-
-    <div id="coreTasksBox"><div class="muted">正在加载今日铁面任务…</div></div>
-
-    <!-- 陪产假 / 周末充裕深潜块（切到 🚀 充裕深潜 才展开） -->
-    <div id="deepSection" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <b style="font-size:.94rem;color:#1d4ed8">🚀 充裕深潜加餐块（陪产假 / 周末 · 每块 25m 务必休息 5m）</b>
-        <span class="badge blue">防透支分块</span>
-      </div>
-      <div id="deepTasksBox"></div>
-    </div>
-  </section>
-
-  <!-- 3. 执行清单与真实能力标尺（严格拆分：清单归清单，能力归能力，绝不拿清单百分比冒充 Band 5.5！） -->
-  <section class="card" id="progressGaugeCard">
-    <div class="card-head">
-      <div>
-        <span class="badge blue" id="stage1PctBadge">📋 清单：A2 0/12 · 旧债 0/12</span>
-        <h2 style="margin-top:4px">📊 真实能力标尺 &amp; 打卡实效</h2>
-      </div>
-      <div class="btn-row" style="gap:6px">
-        <button type="button" class="btn sm ghost" id="btnSyncEudicNow" style="min-height:30px;padding:3px 9px;font-size:.75rem">🔄 拉欧路最新</button>
-        <a class="btn sm amber" href="english/index.html#baseline-kit" style="min-height:30px;padding:3px 9px;font-size:.75rem">📌 基线建档</a>
-      </div>
-    </div>
-    <div style="padding:9px 11px;border-radius:11px;background:var(--surface-soft);border:1px solid var(--line);font-size:.79rem;line-height:1.55;color:var(--ink-2)" id="honestBaselineStrip">
-      <b>📏 真实起点：</b>2026-07 听+读两科均分 <b>4.25</b>（非四科总分，口/写基线待补）。清单完成数只代表执行量，不代表自动到达 5.5；90 天后以同口径盲测 + 无稿口语/写作样本验收。
-    </div>
-
-    <!-- 4 格实时真实指标（拒绝盲人摸象） -->
-    <div class="kpi-quad">
-      <div class="kpi-tile">
-        <div class="kpi-lbl"><span>🎧 听力</span><span id="kpiListenDelta" class="tabular">—</span></div>
-        <div class="kpi-val tabular" id="kpiListenVal">积累中</div>
-        <div class="kpi-sub" id="kpiListenSub">自动校准语速与难度</div>
-      </div>
-      <div class="kpi-tile">
-        <div class="kpi-lbl"><span>🎙️ 口语</span><span id="kpiOutDelta" class="tabular">—</span></div>
-        <div class="kpi-val tabular" id="kpiOutVal">待实测</div>
-        <div class="kpi-sub" id="kpiOutSub">口语均分 · 微日记错密</div>
-      </div>
-      <div class="kpi-tile">
-        <div class="kpi-lbl"><span>🔥 7天实效</span><span id="kpiEffectTag" class="tabular">—</span></div>
-        <div class="kpi-val tabular" id="kpiEffectVal">0 次输出</div>
-        <div class="kpi-sub" id="kpiEffectSub">统计 -ed 错次与专注时长</div>
-      </div>
-      <div class="kpi-tile">
-        <div class="kpi-lbl"><span>🗂 欧路同步</span><span id="kpiEudicTime" class="tabular">—</span></div>
-        <div class="kpi-val tabular" id="kpiEudicVal">读取中…</div>
-        <div class="kpi-sub" id="kpiEudicSub">每日自动同步核心本</div>
-      </div>
-    </div>
-
-    <!-- 动态物料调优透明窗 + 今日自动同步到欧路词条 -->
-    <div class="effect-strip" id="dynamicFeedBox">
-      <div><b>🎯 动态调优透明窗：</b>正在汇总你的欧路新词与近 7 天薄弱点…</div>
-    </div>
-
-    <!-- 个人 8 大顽固病灶消灭雷达（融合你 Murphy U1-43 红笔 + Andrea 6 课真纠错，直连近 14 天实战数据！） -->
-    <details id="defectRadarDetails" style="margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line)">
-      <summary style="cursor:pointer;font-weight:750;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none">
-        <span>🩺 个人 8 大病灶消灭榜</span>
-        <span class="badge amber tabular" id="defectRadarSummary" style="white-space:nowrap;flex:none">扫描中… ▾</span>
-      </summary>
-      <div id="defectRadarGrid" class="defect-grid"></div>
-    </details>
-
-    <div class="grid-2" style="margin-top:10px;gap:9px">
-      <div style="padding:9px 11px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line)">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:.75rem;color:var(--muted)">
-          <span>📉 语法错密 / 进步曲线</span>
-          <b id="trendMiniMeta" class="tabular" style="color:var(--brand)">积累中</b>
-        </div>
-        <div id="miniTrendSvg" style="margin-top:5px;min-height:42px;display:flex;align-items:center;font-size:.77rem;color:var(--muted)">完成 2 篇微日记或口语后绘制真实下降曲线</div>
-      </div>
-      <div style="padding:9px 11px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:5px">
-        <div style="font-size:.75rem;color:var(--muted)">👩‍🏫 Andrea 1v1 约课计划</div>
-        <div id="nextItalkiText" style="font-size:.83rem;font-weight:700;color:var(--ink)">暂无待上约课（香港回来后安排）</div>
-        <div><a class="btn sm ghost" href="speaking/index.html#andrea-capture" style="min-height:28px;padding:2px 9px;font-size:.74rem">📅 管理约课 / 复盘 →</a></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. 严厉收官总清单：站外保温连胜（欧路 + 每日听力 + 金句）+ 缺一不报收官！ -->
-  <section class="card" id="routineSection">
-    <div class="card-head">
-      <div>
-        <h2>✅ 今日收官核验 &amp; 站外保温</h2>
-        <div class="muted" style="font-size:.79rem;margin-top:2px">核心硬灯 + 欧路 + 每日听力 + 金句全部闭环，才算真正收官</div>
-      </div>
-      <span class="badge amber tabular" id="closingStatusBadge">核验中…</span>
-    </div>
-
-    <!-- 1 秒站外习惯轻记（勾选瞬间实时刷新顶部连胜与收官核验！） -->
-    <div class="btn-row" id="habitChips" style="gap:8px">
-      <button type="button" class="v4-habit-chip" id="chipEudic">🗂 欧路 40 词听音</button>
-      <button type="button" class="v4-habit-chip" id="chipExtListen">🎧 每日听力 15–20m</button>
-      <button type="button" class="v4-habit-chip" id="chipItalki">👩‍🏫 Andrea 1v1 课</button>
-    </div>
-
-    <!-- 严厉收官门禁（缺任何 1 项精准点名，绝不提前报已完成！） -->
-    <div class="evening-box" id="eveningBox">正在核验今日全项闭环状态…</div>
-
-    <!-- 抽烟后 15 分钟随身连播微条（播放你本周微日记升级句 & 金句） -->
-    <div class="portable-bar" style="margin-top:12px">
-      <div style="min-width:0;flex:1">
-        <div style="font-size:.76rem;color:#6ee7b7;font-weight:700">🎧 抽烟后 15m 随身连播（真人人声）</div>
-        <div id="portableTitle" style="font-size:.86rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">加载你最近的微日记与金句…</div>
-      </div>
-      <div class="btn-row" style="gap:6px;flex:none">
-        <button type="button" class="btn sm" id="btnPortablePlay" style="background:#10b981;color:#052e16">▶ 连播</button>
-        <a class="btn sm secondary" href="diary/index.html" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.18)">去写日记</a>
-      </div>
-    </div>
-
-    <!-- 精力/睡眠快速标定（驱动信号闸门与合法降档） -->
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:.81rem">
-      <span class="muted">昨夜睡眠（不足自动建议保底档）：</span>
-      <div class="btn-row" id="sleepBtns" style="gap:6px">
-        <button type="button" class="btn sm secondary" data-sleep="3">充沛</button>
-        <button type="button" class="btn sm" data-sleep="2">正常</button>
-        <button type="button" class="btn sm secondary" data-sleep="1">⚠️ 不足&lt;6h</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. AI 私人教练（内置《学习路线校验机制》信号闸门，精简不喧宾夺主） -->
-  <section class="card" id="coachCard">
-    <div class="card-head">
-      <div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <h2>🤖 AI 数据教练（带信号闸门）</h2>
-          <span id="coachEngineSlot"></span>
-        </div>
-        <div class="muted" id="coachMeta" style="font-size:.78rem;margin-top:2px">只信真实趋势，不因焦虑乱换路线</div>
-      </div>
-      <button type="button" class="btn sm ghost" id="btnRunDiagnose">✨ 刷新诊断</button>
-    </div>
-
-    <div id="coachBody" style="font-size:.89rem;line-height:1.68;color:var(--ink-2)">加载最近诊断…</div>
-
-    <form id="askForm" style="display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
-      <input class="input" id="askInput" placeholder="有困惑直接问教练（自动带上你的 A2/微日记/听写数据）" autocomplete="off">
-      <button type="submit" class="btn sm" id="askSubmit">问教练</button>
-    </form>
-    <div id="askResult"></div>
-  </section>
-
-  <!-- 5. 静谧折叠抽屉：Stage 2/3 雅思冲刺与 6 大海外 Java Boss（当前阶段默认收纳防分心，证据达 5.5 自动提醒解锁） -->
-  <section class="card soft" style="padding:14px 16px">
-    <details id="advancedDrawer">
-      <summary style="cursor:pointer;font-weight:700;font-size:.92rem;list-style:none;display:flex;justify-content:space-between;align-items:center">
-        <span>📦 进阶模块 & 工具箱（雅思 7.0 作战室 / 6 大 Java Boss / 声音胶囊）</span>
-        <span class="badge gray" id="stage2Badge">Stage 1 蓄力中 ▾</span>
-      </summary>
-      <p class="muted" style="margin:8px 0 0;font-size:.81rem;line-height:1.55" id="stage2Hint">
-        当前处于 Stage 1（4.25 → 5.5 激活输出期），过早刷雅思全真题和 C1 面试题只会制造挫败。A2 12 课通关 + 盲测 ≥5.5 后将自动点亮 Stage 2，随时也可手动进入：
-      </p>
-      <div class="drawer-grid">
-        <a class="drawer-link" href="speaking/index.html?capsule=1">
-          <div><b>⏳ 30 天声音时间胶囊</b><span>同题月度录音 A/B 对比</span></div>
-          <span>→</span>
-        </a>
-        <a class="drawer-link" href="english/index.html#benchmarks">
-          <div><b>📏 三大外部防发虚标尺</b><span>盲测 4.25 基线 · Andrea 月评</span></div>
-          <span>→</span>
-        </a>
-        <a class="drawer-link" href="ielts/index.html">
-          <div><b>🎓 雅思 7.0 冲刺作战室</b><span>Stage 2/3 解锁 · 听读写专项</span></div>
-          <span>→</span>
-        </a>
-        <a class="drawer-link" href="speaking/index.html?stage=boss">
-          <div><b>💼 海外 Java 面试 6 Boss</b><span>Stage 2 解锁 · STAR/架构追问</span></div>
-          <span>→</span>
-        </a>
-        <a class="drawer-link" href="listening/practice.html">
-          <div><b>⚡ 5 分钟靶向听写补刀</b><span>欧路核心词 + 9 大语法错点</span></div>
-          <span>→</span>
-        </a>
-        <a class="drawer-link" href="ai/index.html">
-          <div><b>🤖 AI 学习笔记</b><span>Python / LLM 路线归档</span></div>
-          <span>→</span>
-        </a>
-      </div>
-    </details>
-  </section>
 </main>
 
 <script type="module">
+import { shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, escAttr } from "./shared/config.js";
 import {
-  shanghaiToday, shanghaiYMD, addDays, mondayOf, esc, escAttr, computeStage1Evidence, wkClassify
-} from "./shared/config.js";
-import {
-  BASELINE_STREAKS, STAGE1_NORTH_STAR, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
+  BASELINE_STREAKS, MODE_RANK, loadHabitLogs, saveHabitLog, loadCurriculumProgress,
   loadDiaryEntries, computeGoldenSentenceDay, loadExternalBenchmarks, loadItalkiLessons,
-  loadStudyEvents, buildTodayIronSchedule, trackStudyEvent, fetchEudicSnapshot,
-  parseModeLock, setModeLockNote, clearModeLockNote, saveTodayPendingSummary
+  buildTodayIronSchedule, parseModeLock, setModeLockNote, clearModeLockNote, saveTodayPendingSummary
 } from "./shared/v4.js";
-import { computePersonalDefectStatus } from "./shared/murphy-cards.js";
 import { isSignedIn } from "./shared/auth.js";
 import { sbGet } from "./shared/supabase.js";
 import { loadDailyCheckins } from "./shared/srs.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection, playCoachTts, stopCoachTts } from "./shared/coach.js";
 import { startFocusBlock } from "./shared/focus.js";
 import { mountShell, openAuthModal, showToast } from "./shared/shell.js";
 
 mountShell({ active: "today" });
-mountEngineSelect(document.getElementById("coachEngineSlot"), {
-  compact: true,
-  onChange: (p, d) => showToast(`已切换：${formatAiSelection(p, d)}`)
-});
 
 const today = shanghaiToday();
 const params = new URLSearchParams(location.search);
@@ -507,30 +294,24 @@ if (params.get("quick") === "1") {
   location.replace("listening/practice.html?mode=quick");
 }
 
-const COACH_CACHE_KEY = "ailearn_coach_report_v1";
+const MODE_META = {
+  fallback: { full: "🛡️ 15m 保底", short: "15m 保底" },
+  iron: { full: "🎯 工作日铁面", short: "工作日铁面" },
+  deep: { full: "🚀 充裕加餐", short: "充裕加餐" }
+};
+
 let currentMode = "iron";
-let modeLockInfo = { locked: false, mode: "iron", lockedAt: "" };
+let modeLockInfo = { locked: false, mode: "iron", rank: 0, lockedAt: "" };
 let userPickedMode = false;
-const MODE_NAMES = { fallback: "🛡️ 15m 保底档", iron: "🎯 工作日铁面档", deep: "🚀 充裕深潜档" };
 let habitsMap = {};
 let todayHabit = null;
-let diariesList = [];
-let goldenInfo = { totalDays: BASELINE_STREAKS.goldenSentenceDays, nextDayNum: BASELINE_STREAKS.goldenSentenceDays + 1, doneToday: false };
-let coreDatesSet = new Set();
 let currMap = {};
 let todayStatus = {};
 let upcomingItalki = null;
-let portableQueue = [];
-let portablePlaying = false;
-let portableIdx = 0;
-
-function greetingHeadline() {
-  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date()));
-  if (h < 11) return "早安，先点亮今日绿灯再碰其它事";
-  if (h < 14) return "午安，抽烟 10m 欧路 + 15m 随身听句";
-  if (h < 18) return "下午好，稳步推进今日节奏";
-  return "晚上好，核验未完成项后安心休息";
-}
+let goldenInfo = { totalDays: BASELINE_STREAKS.goldenSentenceDays, nextDayNum: BASELINE_STREAKS.goldenSentenceDays + 1, doneToday: false };
+let coreDatesSet = new Set();
+let fallbackDatesSet = new Set();
+let lastCommitted = false;
 
 function getWarmCounts() {
   const extraEudic = Object.values(habitsMap).filter((h) => h && h.eudic_done && h.log_date > BASELINE_STREAKS.baseDate).length;
@@ -542,108 +323,237 @@ function getWarmCounts() {
   };
 }
 
-function renderWarmStreaks() {
+function renderWarmPills() {
+  const h = todayHabit || {};
   const w = getWarmCounts();
-  document.getElementById("warmScoreText").textContent = `欧路 ${w.eudicTotal} · 听 ${w.listenTotal} · 句 ${w.goldenTotal}`;
-  document.getElementById("warmSubText").textContent = `累计天数 · ≠ 核心提分`;
-}
-
-function renderWeekDots(coreDateSet, todayPassedCnt = 0, todayTotalCnt = 2) {
-  const mon = mondayOf(today);
-  const labels = ["一", "二", "三", "四", "五", "六", "日"];
-  document.getElementById("weekDots").innerHTML = labels.map((lbl, idx) => {
-    const d = addDays(mon, idx);
-    const isToday = d === today;
-    const fullDone = isToday ? (todayTotalCnt > 0 && todayPassedCnt >= todayTotalCnt) : coreDateSet.has(d);
-    const partial = isToday && !fullDone && todayPassedCnt > 0;
-    const sym = fullDone ? "✓" : (partial ? "◐" : (d > today ? "·" : "○"));
-    return `<div class="week-dot${fullDone ? " done" : ""}${partial ? " partial" : ""}${isToday ? " today" : ""}">
-      <div>${lbl}</div>
-      <div style="margin-top:2px;font-size:.82rem">${sym}</div>
-    </div>`;
-  }).join("");
-}
-
-function renderModeButtons() {
-  const locked = !!modeLockInfo.locked;
-  document.querySelectorAll("#modeSegment .v4-seg-btn").forEach((b) => {
-    const isAct = b.dataset.mode === currentMode;
-    b.classList.toggle("active", isAct);
-    b.classList.toggle("locked-out", locked && !isAct);
-    const baseLabel = { fallback: "🛡️ 15m 保底", iron: "🎯 工作日铁面", deep: "🚀 充裕深潜" }[b.dataset.mode] || "";
-    b.textContent = locked && !isAct ? `🔒 ${baseLabel.replace(/^[^\s]+\s*/, "")}` : baseLabel;
-  });
-
-  const bar = document.getElementById("modeLockBar");
-  const txt = document.getElementById("modeLockText");
-  const btn = document.getElementById("btnLockMode");
-  if (!bar || !txt || !btn) return;
-  if (locked) {
-    bar.classList.add("locked");
-    txt.textContent = `🔒 ${modeLockInfo.lockedAt ? `${modeLockInfo.lockedAt} 已锁` : "今日已锁"}「${(MODE_NAMES[currentMode] || currentMode).replace(/^[^\s]+\s*/, "")}」· 特殊变动找教练`;
-    btn.classList.add("hidden");
-  } else {
-    bar.classList.remove("locked");
-    txt.textContent = `🔓 晨间定档：预览下方任务后点右侧锁定，当天不可更改`;
-    btn.classList.remove("hidden");
-    btn.textContent = `🔒 锁定为「${(MODE_NAMES[currentMode] || "").replace(/^[^\s]+\s*/, "")}」`;
+  const cap = document.getElementById("warmCaptionText");
+  if (cap) {
+    cap.textContent = currentMode === "fallback"
+      ? "历史累计保温（保底日可选，绝不追债）"
+      : "历史累计保温（不混入核心提分）";
+  }
+  const cE = document.getElementById("chipEudic");
+  const cL = document.getElementById("chipExtListen");
+  const cG = document.getElementById("chipGolden");
+  if (cE) {
+    cE.classList.toggle("on", !!h.eudic_done);
+    cE.textContent = `${h.eudic_done ? "✓" : "🗂"} 欧路 ${w.eudicTotal}`;
+  }
+  if (cL) {
+    cL.classList.toggle("on", !!h.listening_done);
+    cL.textContent = `${h.listening_done ? "✓" : "🎧"} 听力 ${w.listenTotal}`;
+  }
+  if (cG) {
+    cG.classList.toggle("on", !!todayStatus.diaryDoneToday);
+    cG.textContent = `${todayStatus.diaryDoneToday ? "✓" : "📝"} 金句 ${w.goldenTotal}`;
   }
 }
 
-async function lockTodayMode(mode, { silent = false } = {}) {
+function renderModeButtons() {
+  const lockedRank = modeLockInfo.locked ? (MODE_RANK[modeLockInfo.mode] || 0) : 0;
+  document.querySelectorAll("#modeSegment .v4-seg-btn").forEach((b) => {
+    const m = b.dataset.mode;
+    const r = MODE_RANK[m] || 1;
+    const isAct = m === currentMode;
+    const lockedDown = lockedRank > 0 && r < lockedRank;
+    const canUpgrade = lockedRank > 0 && r > lockedRank;
+    b.classList.toggle("active", isAct);
+    b.classList.toggle("locked-out", lockedDown);
+    if (lockedDown) b.textContent = `🔒 ${MODE_META[m].short}`;
+    else if (canUpgrade) b.textContent = `⬆️ ${MODE_META[m].short}`;
+    else b.textContent = MODE_META[m].full;
+  });
+
+  const txt = document.getElementById("modeLockText");
+  const btn = document.getElementById("btnLockMode");
+  if (!txt || !btn) return;
+  if (modeLockInfo.locked) {
+    txt.innerHTML = `🔒 ${esc(modeLockInfo.lockedAt || "今日")} 已锁「${esc(MODE_META[currentMode]?.short || currentMode)}」· <b>禁降档，随时可升档</b>`;
+    btn.classList.add("hidden");
+  } else {
+    txt.textContent = `🔓 预览下方任务后锁定（锁定后可升不可降）`;
+    btn.classList.remove("hidden");
+    btn.textContent = `🔒 锁「${MODE_META[currentMode]?.short || ""}」`;
+  }
+}
+
+async function lockTodayMode(mode, { silent = false, upgraded = false } = {}) {
   const nextNote = setModeLockNote(todayHabit?.note || "", mode);
   currentMode = mode;
   todayHabit = await saveHabitLog({ day_mode: mode, note: nextNote }, today);
   habitsMap[today] = todayHabit;
   modeLockInfo = parseModeLock(todayHabit);
-  renderSchedule();
+  renderSchedule({ commitBadge: lastCommitted });
   if (!silent) {
-    showToast(`🔒 已锁定今日为「${MODE_NAMES[mode]}」，当天不可随意降档！`, 3400);
+    showToast(
+      upgraded
+        ? `⬆️ 已向上升档为「${MODE_META[mode].short}」！继续深入！`
+        : `🔒 已锁定「${MODE_META[mode].short}」（不可降档，可随时升档）`,
+      3200
+    );
   }
 }
 
+async function handleModeClick(target) {
+  const targetRank = MODE_RANK[target] || 1;
+  const lockedRank = modeLockInfo.locked ? (MODE_RANK[modeLockInfo.mode] || 0) : 0;
+  if (lockedRank > 0 && targetRank < lockedRank) {
+    showToast(`🔒 棘轮锁：已锁「${MODE_META[currentMode].short}」，当天不可降档偷懒`, 3400);
+    return;
+  }
+  if (lockedRank > 0 && targetRank > lockedRank) {
+    await lockTodayMode(target, { upgraded: true });
+    return;
+  }
+  userPickedMode = true;
+  currentMode = target;
+  renderSchedule({ commitBadge: lastCommitted });
+}
+
+function renderWeekDots(todayPassedCnt = 0, todayTotalCnt = 2) {
+  const mon = mondayOf(today);
+  const labels = ["一", "二", "三", "四", "五", "六", "日"];
+  let weekCoreDays = 0;
+  let weekFallbackDays = 0;
+
+  const html = labels.map((lbl, idx) => {
+    const d = addDays(mon, idx);
+    const isToday = d === today;
+    let cls = "week-dot";
+    let sym = d > today ? "·" : "○";
+
+    if (isToday) {
+      cls += " today";
+      if (currentMode === "fallback") {
+        if (todayTotalCnt > 0 && todayPassedCnt >= todayTotalCnt) {
+          cls += " fallback";
+          sym = "🛡️";
+          weekFallbackDays++;
+        }
+      } else {
+        if (todayTotalCnt > 0 && todayPassedCnt >= todayTotalCnt) {
+          cls += " done";
+          sym = "✓";
+          weekCoreDays++;
+        } else if (todayPassedCnt > 0) {
+          cls += " partial";
+          sym = "◐";
+        }
+      }
+    } else if (d < today) {
+      if (fallbackDatesSet.has(d)) {
+        cls += " fallback";
+        sym = "🛡️";
+        weekFallbackDays++;
+      } else if (coreDatesSet.has(d)) {
+        cls += " done";
+        sym = "✓";
+        weekCoreDays++;
+      }
+    }
+    return `<div class="${cls}"><div>${lbl}</div><div style="margin-top:2px;font-size:.8rem">${sym}</div></div>`;
+  }).join("");
+
+  document.getElementById("weekDots").innerHTML = html;
+  const scoreEl = document.getElementById("coreScoreText");
+  if (scoreEl) {
+    scoreEl.innerHTML = `本周 <b>${weekCoreDays}/7</b> 核心达标${weekFallbackDays ? ` · <b>${weekFallbackDays}</b> 天保底` : ""}`;
+  }
+}
+
+function describeTodayFallbackDone() {
+  const doneParts = [];
+  if (todayStatus.speakDoneToday) doneParts.push("微口语 / 声音胶囊");
+  if (todayStatus.diaryDoneToday) doneParts.push("微日记跟读");
+  if (todayStatus.drillDoneToday) doneParts.push("5m 靶向听写");
+  if (todayStatus.a2DoneToday) doneParts.push("外教 A2 课");
+  return doneParts.length ? doneParts.join(" · ") : "今日保底底线任务";
+}
+
 function renderTaskCard(task, isExtra = false) {
+  const passText = task.passed
+    ? (task.substituted || String(task.passRule || "").startsWith("⚡") || String(task.passRule || "").startsWith("✅")
+        ? task.passRule
+        : "✅ 今日原任务已达标通关！")
+    : task.passRule;
   return `
-    <div class="v4-mission-card${task.passed ? " passed" : ""}${isExtra ? " extra" : ""}">
+    <div class="v4-mission-card${task.passed ? " passed" : ""}${isExtra ? " extra" : ""}" style="margin-bottom:0">
       <div class="mission-head">
         <div style="min-width:0;flex:1">
           <div class="slot-kicker">${esc(task.slot)}</div>
           <div class="mission-title">${esc(task.title)}</div>
           <p class="mission-desc">${esc(task.desc)}</p>
         </div>
-        <span class="v4-lamp${task.passed ? " on" : ""}" title="${task.passed ? "今日已通关" : "待点亮"}">${task.passed ? "✓" : "○"}</span>
+        <span class="v4-lamp${task.passed ? " on" : ""}">${task.passed ? "✓" : "○"}</span>
       </div>
-      <div class="v4-pass-rule">${task.passed ? (task.substituted || String(task.passRule || "").startsWith("⚡") || String(task.passRule || "").startsWith("✅") ? esc(task.passRule) : "✅ 今日原任务已达标通关！") : esc(task.passRule)}</div>
-      <div class="btn-row" style="margin-top:11px">
+      <div class="v4-pass-rule">${esc(passText)}</div>
+      <div class="btn-row" style="margin-top:10px">
         <a class="btn sm${task.passed ? " secondary" : ""}" href="${escAttr(task.href)}"${task.passed ? "" : ` data-focus-min="${task.minutes}" data-focus-title="${escAttr(task.title)}" data-focus-id="${escAttr(task.id)}"`}>${task.passed ? "继续深入 / 再练" : esc(task.cta)}</a>
-        ${task.altHref ? `<a class="btn sm ghost" href="${escAttr(task.altHref)}">${esc(task.altLabel || "备选入口")}</a>` : ""}
+        ${task.altHref ? `<a class="btn sm ghost" href="${escAttr(task.altHref)}">${esc(task.altLabel || "备选")}</a>` : ""}
       </div>
     </div>`;
 }
 
 function renderSchedule({ commitBadge = true } = {}) {
   renderModeButtons();
-  const plan = buildTodayIronSchedule({ today, mode: currentMode, currMap, status: todayStatus, upcomingItalki });
-  document.getElementById("modeBadge").textContent = plan.modeLabel;
-  document.getElementById("protocolText").textContent = plan.headline;
+  renderWarmPills();
 
+  const plan = buildTodayIronSchedule({ today, mode: currentMode, currMap, status: todayStatus, upcomingItalki });
   const passedCnt = plan.coreTasks.filter((t) => t.passed).length;
   const totalCnt = plan.coreTasks.length;
-  const lampEl = document.getElementById("lampCounter");
-  lampEl.textContent = `${passedCnt} / ${totalCnt} 盏灯`;
-  lampEl.className = `badge ${passedCnt >= totalCnt ? "ok" : "amber"} tabular`;
+  const isFallbackDone = currentMode === "fallback" && totalCnt > 0 && passedCnt >= totalCnt;
 
-  document.getElementById("coreTasksBox").innerHTML = plan.coreTasks.map((t) => renderTaskCard(t, false)).join("");
-
+  const headRow = document.getElementById("missionHeaderRow");
+  const coreBox = document.getElementById("coreTasksBox");
   const deepSec = document.getElementById("deepSection");
-  if (plan.deepTasks.length) {
-    deepSec.classList.remove("hidden");
-    document.getElementById("deepTasksBox").innerHTML = plan.deepTasks.map((t) => renderTaskCard(t, true)).join("");
-  } else {
+  const lampEl = document.getElementById("lampCounter");
+
+  if (isFallbackDone) {
+    headRow.classList.add("hidden");
     deepSec.classList.add("hidden");
+    coreBox.innerHTML = `
+      <div class="v5-fallback-done" id="fallbackDoneCard">
+        <span class="badge amber">🛡️ 今日 15m 保底已守住</span>
+        <h2>已守住今日最小底线，可安心休息</h2>
+        <p>已完成：<b>${esc(describeTodayFallbackDone())}</b>。保底日仅记为 <b>🛡️ 保底</b>，不混充完整核心达标日，绝不追债站外保温。</p>
+        <div class="v5-upgrade-bar">
+          <div class="muted" style="font-size:.79rem;font-weight:600">今天如果精力还有余力、想继续深入学习：</div>
+          <button type="button" class="btn full" id="btnUpgradeToIron">⬆️ 一键升级为「工作日铁面」（解锁今日 2 盏核心灯）→</button>
+        </div>
+      </div>`;
+    document.getElementById("btnUpgradeToIron").onclick = () => handleModeClick("iron");
+  } else {
+    headRow.classList.remove("hidden");
+    document.getElementById("missionHeading").textContent =
+      currentMode === "fallback" ? "🛡️ 今日唯一保底红线（5–10m）" : "🎯 今日核心提分（亮灯即达标）";
+    lampEl.textContent = `${passedCnt} / ${totalCnt}`;
+    lampEl.className = `badge ${passedCnt >= totalCnt ? "ok" : "amber"} tabular`;
+
+    let coreHtml = plan.coreTasks.map((t) => renderTaskCard(t, false)).join("");
+    if (currentMode === "iron" && passedCnt >= totalCnt) {
+      coreHtml += `
+        <div class="v5-done-strip">
+          <span><b>🎉 今日核心已达标！</b>精力充沛可随时升档加餐</span>
+          <button type="button" class="btn sm" id="btnUpgradeToDeep">⬆️ 加餐</button>
+        </div>`;
+    }
+    coreBox.innerHTML = `<div style="display:grid;gap:10px">${coreHtml}</div>`;
+    const upDeep = document.getElementById("btnUpgradeToDeep");
+    if (upDeep) upDeep.onclick = () => handleModeClick("deep");
+
+    if (plan.deepTasks.length) {
+      deepSec.classList.remove("hidden");
+      deepSec.innerHTML = `
+        <div class="v5-sec-head" style="margin-top:4px">
+          <h2 style="color:#1d4ed8">🚀 可选充裕加餐块（每块 25m 必休 5m · 不强迫）</h2>
+        </div>
+        ${plan.deepTasks.map((t) => renderTaskCard(t, true)).join("")}`;
+    } else {
+      deepSec.classList.add("hidden");
+      deepSec.innerHTML = "";
+    }
   }
 
-  // 点击未完成主任务时顺手启动/续接静默专注计时（绝不清零已有计时，已完成任务不重复启动）
   document.querySelectorAll("#missionSection [data-focus-id]").forEach((a) => {
     a.addEventListener("click", () => {
       startFocusBlock({
@@ -656,191 +566,24 @@ function renderSchedule({ commitBadge = true } = {}) {
     });
   });
 
-  // 严厉收官门禁：
-  // - 普通/加餐档：必须核验「核心硬灯 + 欧路 40 词 + 每日听力 + 微日记跟读」，缺项不报收官；
-  // - 保底档（🛡️ 15m 保底）：兑现承诺，点亮 1 盏保底红线即安心收官，不再拿站外保温满屏追债！
+  // 跨页红点精准核验：保底日完成 1/1 后红点清零；铁面/加餐日统计未完成核心灯 + 未点保温项
   const h = todayHabit || {};
-  const wCounts = getWarmCounts();
-  const warmDoneCnt = (h.eudic_done ? 1 : 0) + (h.listening_done ? 1 : 0) + (todayStatus.diaryDoneToday ? 1 : 0);
-  const isFallbackClosed = currentMode === "fallback" && totalCnt > 0 && passedCnt >= totalCnt;
   const pendingItems = [];
-
   for (const t of plan.coreTasks) {
-    if (!t.passed) {
-      pendingItems.push({
-        icon: "🔥",
-        short: t.title.replace(/^[^\s]+\s*/, "").slice(0, 14),
-        title: `核心任务：${t.title.replace(/^[^\s]+\s*/, "")}`,
-        sub: t.passRule,
-        actionHtml: `<a class="btn sm" href="${escAttr(t.href)}">去点亮 →</a>`
-      });
-    }
+    if (!t.passed) pendingItems.push({ short: t.title.replace(/^[^\s]+\s*/, "").slice(0, 14) });
   }
   if (currentMode !== "fallback") {
-    if (!h.eudic_done) {
-      pendingItems.push({
-        icon: "🗂",
-        short: "欧路40词",
-        title: `欧路 40 词听音（历史累计 ${wCounts.eudicTotal} 天）`,
-        sub: "刷完欧路「01_核心高频与实战词」后点右侧记数确认",
-        actionHtml: `<button type="button" class="btn sm secondary" data-quick-habit="eudic">✓ 记数打卡</button>`
-      });
-    }
-    if (!h.listening_done) {
-      pendingItems.push({
-        icon: "🎧",
-        short: "每日听力",
-        title: `每日英语听力 15–20m（历史累计 ${wCounts.listenTotal} 天）`,
-        sub: "通勤/洗漱泛听完成后点右侧记时长确认",
-        actionHtml: `<button type="button" class="btn sm secondary" data-quick-habit="listening">✓ 记时打卡</button>`
-      });
-    }
-    const hasCoreDiaryPending = plan.coreTasks.some((t) => !t.passed && (t.id === "fb_diary_or_drill" || String(t.href || "").startsWith("diary/")));
-    if (!todayStatus.diaryDoneToday && !hasCoreDiaryPending) {
-      const isDraftOnly = !!todayStatus.diaryDraftToday;
-      pendingItems.push({
-        icon: "📝",
-        short: isDraftOnly ? "微日记跟读" : "微日记金句",
-        title: isDraftOnly
-          ? `今日微日记还差第 3 步：真人跟读 ≥75 分`
-          : `今日微日记 & 金句（续接累计第 ${goldenInfo.nextDayNum} 天）`,
-        sub: isDraftOnly
-          ? "你已提交微日记批改，可在历史卡片直接点「补录跟读」拿 ≥75 分闭环"
-          : "写 3 句真实生活 + 跟读 i+1，绝不断链",
-        actionHtml: `<a class="btn sm secondary" href="diary/index.html">${isDraftOnly ? "去补录跟读 →" : "去写 3 句 →"}</a>`
-      });
-    }
+    if (!h.eudic_done) pendingItems.push({ short: "欧路40词" });
+    if (!h.listening_done) pendingItems.push({ short: "每日听力" });
+    const hasCoreDiary = plan.coreTasks.some((t) => !t.passed && String(t.href || "").startsWith("diary/"));
+    if (!todayStatus.diaryDoneToday && !hasCoreDiary) pendingItems.push({ short: "微日记跟读" });
   }
-
-  // 更新顶部主动提醒雷达 + 仅在云端真实数据就绪后才更新跨页红点（防止 0ms 空占位把红点闪跳成 6！）
-  const radarBar = document.getElementById("pendingRadarBar");
-  const radarTxt = document.getElementById("pendingRadarText");
-  const radarBtn = document.getElementById("pendingRadarBtn");
   if (commitBadge) {
+    lastCommitted = true;
     saveTodayPendingSummary(pendingItems, { locked: modeLockInfo.locked, mode: currentMode });
   }
-  if (radarBar && radarTxt && radarBtn) {
-    if (!commitBadge) {
-      radarBar.classList.remove("done");
-      radarTxt.textContent = "🔔 正在核验云端今日完成状态…";
-      radarBtn.textContent = "稍候";
-      radarBtn.href = "#routineSection";
-      radarBtn.className = "btn sm secondary";
-    } else if (!modeLockInfo.locked) {
-      radarBar.classList.remove("done");
-      radarTxt.innerHTML = `🔒 <b>请先锁定今日模式！</b> 选好上方档位并点「锁定」后当天不可更改；今日待办共 <b>${pendingItems.length}</b> 项。`;
-      radarBtn.textContent = "去锁档 ↑";
-      radarBtn.href = "#heroCard";
-      radarBtn.className = "btn sm amber";
-    } else if (pendingItems.length > 0) {
-      radarBar.classList.remove("done");
-      const shHr = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", hour12: false }).format(new Date()));
-      const firstCore = plan.coreTasks.find((t) => !t.passed);
-      const preview = pendingItems.map((it) => `${it.icon} ${it.short}`).join(" · ");
-      if (shHr >= 5 && shHr < 11 && firstCore) {
-        radarTxt.innerHTML = `🌅 <b>早间黄金块 · 此刻先点亮</b>：${esc(firstCore.title.replace(/^[^\s]+\s*/, ""))}（余 ${pendingItems.length} 项）`;
-        radarBtn.textContent = "立刻开练 →";
-        radarBtn.href = firstCore.href;
-        radarBtn.className = "btn sm";
-      } else if (shHr >= 11 && shHr < 17 && !h.eudic_done) {
-        radarTxt.innerHTML = `☀️ <b>午间碎片手机档（还差 ${pendingItems.length} 项）</b>：适合刷欧路 40 词 + 随身连播金句`;
-        radarBtn.textContent = "去收口 ↓";
-        radarBtn.href = "#routineSection";
-        radarBtn.className = "btn sm amber";
-      } else {
-        radarTxt.innerHTML = `🔔 <b>今日还差 ${pendingItems.length} 项未闭环</b>：${esc(preview)}`;
-        radarBtn.textContent = "去补齐 ↓";
-        radarBtn.href = firstCore ? firstCore.href : "#routineSection";
-        radarBtn.className = "btn sm amber";
-      }
-    } else {
-      radarBar.classList.add("done");
-      radarTxt.innerHTML = `✅ <b>今日全部闭环！</b> 核心 ${passedCnt}/${totalCnt} · 保温 3/3（欧路/听力/金句），今晚安心休息。`;
-      radarBtn.textContent = "看周报 →";
-      radarBtn.href = "english/index.html";
-      radarBtn.className = "btn sm secondary";
-    }
-  }
 
-  const badgeEl = document.getElementById("closingStatusBadge");
-  const evBox = document.getElementById("eveningBox");
-  if (pendingItems.length === 0) {
-    if (badgeEl) {
-      badgeEl.textContent = isFallbackClosed ? `🛡️ 保底 1/1 已守住` : `✅ 核心 ${passedCnt}/${totalCnt} · 保温 3/3`;
-      badgeEl.className = "badge ok tabular";
-    }
-    evBox.className = "evening-box all-green";
-    evBox.innerHTML = isFallbackClosed
-      ? `🛡️ <b>今日 15m 保底红线已守住，安心收官！</b>（上方欧路/每日听力为可选保温提醒，保底日绝不追债、绝不内疚，好好陪家人或休息。）`
-      : `🎉 <b>今日核心提分（${passedCnt}/${totalCnt}）+ 保温习惯（欧路 / 每日听力 / 金句 3/3）已 100% 闭环收官！</b> 剩下的时间彻底安心休息。`;
-  } else {
-    if (badgeEl) {
-      badgeEl.textContent = `⏳ 核心 ${passedCnt}/${totalCnt} · 保温 ${warmDoneCnt}/3`;
-      badgeEl.className = "badge amber tabular";
-    }
-    evBox.className = "evening-box";
-    const headMsg = passedCnt >= totalCnt
-      ? `⏳ <b>今日核心主灯已全亮（${passedCnt}/${totalCnt}），但还有 ${pendingItems.length} 项保温/金句未收口</b>（全部完成才算真正收官，绝不误报！）：`
-      : `⏳ <b>今日还差 ${pendingItems.length} 项未闭环</b>（核心 ${passedCnt}/${totalCnt} · 保温 ${warmDoneCnt}/3），逐项清完再安心休息：`;
-    evBox.innerHTML = `
-      <div>${headMsg}</div>
-      <div class="pending-list">
-        ${pendingItems.map((it) => `
-          <div class="pending-item">
-            <div style="min-width:0;flex:1">
-              <b>${it.icon} ${esc(it.title)}</b>
-              <small>${esc(it.sub)}</small>
-            </div>
-            <div style="flex:none">${it.actionHtml}</div>
-          </div>`).join("")}
-      </div>`;
-    evBox.querySelectorAll("[data-quick-habit]").forEach((btn) => {
-      btn.onclick = () => {
-        if (btn.dataset.quickHabit === "eudic") logExternalHabitWithCount("eudic");
-        else if (btn.dataset.quickHabit === "listening") logExternalHabitWithCount("listening");
-      };
-    });
-  }
-
-  renderWeekDots(coreDatesSet, passedCnt, totalCnt);
-
-  // 同步刷新本周达标天数（今日仅在核心主灯全亮时才计入「达标天」，绝不自相矛盾！）
-  const mon = mondayOf(today);
-  let weekCoreDays = 0;
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(mon, i);
-    if (d === today) {
-      if (totalCnt > 0 && passedCnt >= totalCnt) weekCoreDays++;
-    } else if (coreDatesSet.has(d)) {
-      weekCoreDays++;
-    }
-  }
-  const coreScoreEl = document.getElementById("coreScoreText");
-  if (coreScoreEl) {
-    coreScoreEl.textContent =
-      passedCnt > 0 && passedCnt < totalCnt
-        ? `${weekCoreDays} / 7 天达标 · 今日 ${passedCnt}/${totalCnt}`
-        : `${weekCoreDays} / 7 天达标`;
-  }
-}
-
-function renderHabitChips() {
-  const h = todayHabit || {};
-  const setChip = (id, on, onTxt, offTxt) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.toggle("on", !!on);
-    el.textContent = on ? onTxt : offTxt;
-  };
-  setChip("chipEudic", h.eudic_done, "✅ 欧路 40 词听音已刷", "🗂 欧路 40 词听音");
-  setChip("chipExtListen", h.listening_done, "✅ 每日听力 15–20m 已听", "🎧 每日听力 15–20m");
-  setChip("chipItalki", h.italki_done, "✅ 今日已上 Andrea 课", "👩‍🏫 Andrea 1v1 课");
-
-  const sl = Number(h.sleep_level || 2);
-  document.querySelectorAll("#sleepBtns [data-sleep]").forEach((b) => {
-    const v = Number(b.dataset.sleep);
-    b.className = `btn sm${v === sl ? (v === 1 ? " amber" : "") : " secondary"}`;
-  });
+  renderWeekDots(passedCnt, totalCnt);
 }
 
 async function toggleHabitField(field, extra = {}) {
@@ -848,13 +591,8 @@ async function toggleHabitField(field, extra = {}) {
   const nextVal = !cur;
   todayHabit = await saveHabitLog({ [field]: nextVal, ...extra }, today);
   habitsMap[today] = todayHabit;
-  if (field === "italki_done") {
-    todayStatus.italkiDoneToday = nextVal;
-  }
-  renderHabitChips();
-  renderWarmStreaks();
-  renderSchedule();
-  showToast(nextVal ? "✅ 已 1 秒同步云端总账并刷新今日收官核验" : "已取消勾选，收官核验已更新");
+  renderSchedule({ commitBadge: lastCommitted });
+  showToast(nextVal ? "✅ 已记录今日保温（历史累计，不混核心分）" : "已取消勾选");
 }
 
 function logExternalHabitWithCount(kind) {
@@ -863,16 +601,15 @@ function logExternalHabitWithCount(kind) {
       toggleHabitField("eudic_done", { eudic_words: 0 });
       return;
     }
-    const raw = prompt("确认今日已在欧路完成听音复习？请输入实际复习词数（留空默认 40；填 0 表示未刷）：", "40");
+    const raw = prompt("确认今日已在欧路完成听音复习？请输入实际词数（留空默认 40；填 0 表示未刷）：", "40");
     if (raw === null) return;
     const trimmed = raw.trim();
     const parsed = trimmed === "" ? 40 : Number(trimmed);
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      showToast("输入词数为 0，未记打卡（真实短练如实记录）");
+      showToast("输入词数为 0，未记打卡");
       return;
     }
-    const words = Math.min(500, Math.round(parsed));
-    toggleHabitField("eudic_done", { eudic_words: words });
+    toggleHabitField("eudic_done", { eudic_words: Math.min(500, Math.round(parsed)) });
     return;
   }
   if (kind === "listening") {
@@ -885,214 +622,53 @@ function logExternalHabitWithCount(kind) {
     const trimmed = raw.trim();
     const parsed = trimmed === "" ? 20 : Number(trimmed);
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      showToast("输入时长为 0，未记打卡（真实短练如实记录）");
+      showToast("输入时长为 0，未记打卡");
       return;
     }
-    const mins = Math.min(240, Math.round(parsed));
-    toggleHabitField("listening_done", { listening_min: mins });
+    toggleHabitField("listening_done", { listening_min: Math.min(240, Math.round(parsed)) });
   }
 }
 
 document.getElementById("chipEudic").onclick = () => logExternalHabitWithCount("eudic");
 document.getElementById("chipExtListen").onclick = () => logExternalHabitWithCount("listening");
-document.getElementById("chipItalki").onclick = () => toggleHabitField("italki_done", { italki_teacher: "Andrea" });
-
-document.querySelectorAll("#sleepBtns [data-sleep]").forEach((b) => {
-  b.onclick = async () => {
-    const lv = Number(b.dataset.sleep);
-    const patch = { sleep_level: lv };
-    // 严格遵守锁档铁律：一旦今日已锁档，点“睡眠不足”只做记录，绝不偷偷绕过锁档降为保底！
-    if (lv === 1 && !modeLockInfo.locked && currentMode !== "fallback") {
-      currentMode = "fallback";
-      patch.day_mode = "fallback";
-      showToast("🛡️ 检测到睡眠不足 <6h，已为你预选「15m 保底红线」，确认无误后点上方锁定！");
-    } else if (lv === 1 && modeLockInfo.locked) {
-      showToast("已记录睡眠不足 <6h（今日档位已锁定不变；如确需降档请先找教练沟通）", 3400);
-    } else {
-      showToast("已记录今日睡眠状态");
-    }
-    todayHabit = await saveHabitLog(patch, today);
-    habitsMap[today] = todayHabit;
-    renderHabitChips();
-    renderSchedule();
-  };
-});
-
 document.getElementById("btnLockMode").onclick = () => lockTodayMode(currentMode);
-
+document.getElementById("btnQuickLogin").onclick = () => openAuthModal();
 document.querySelectorAll("#modeSegment .v4-seg-btn").forEach((b) => {
-  b.onclick = async () => {
-    const target = b.dataset.mode;
-    if (modeLockInfo.locked) {
-      if (target !== currentMode) {
-        showToast(`🔒 今日已锁死「${MODE_NAMES[currentMode]}」，当天不可随意更改！特殊情况请先找教练沟通解锁。`, 3800);
-      }
-      return;
-    }
-    userPickedMode = true;
-    currentMode = target;
-    renderSchedule();
-    showToast(`已预览「${MODE_NAMES[target]}」，确认今天按此执行请点下方「🔒 锁定」`);
-  };
+  b.onclick = () => handleModeClick(b.dataset.mode);
 });
-
-// 随身连播（依次自然人声朗读本周微日记升级句 & 金句）
-async function playNextPortable() {
-  if (!portablePlaying || !portableQueue.length) return;
-  const item = portableQueue[portableIdx % portableQueue.length];
-  document.getElementById("portableTitle").textContent = `🔊 [${portableIdx % portableQueue.length + 1}/${portableQueue.length}] ${item.text}`;
-  await playCoachTts(item.text, {
-    rate: 0.94,
-    mode: "fast",
-    onState: (st) => {
-      if (st === "idle" && portablePlaying) {
-        portableIdx = (portableIdx + 1) % portableQueue.length;
-        setTimeout(() => { if (portablePlaying) playNextPortable(); }, 1600);
-      }
-    }
-  });
-}
-
-document.getElementById("btnPortablePlay").onclick = () => {
-  const btn = document.getElementById("btnPortablePlay");
-  if (!portableQueue.length) {
-    showToast("先去写 1 篇微日记或收藏金句，即可开启随身连播");
-    location.href = "diary/index.html";
-    return;
-  }
-  portablePlaying = !portablePlaying;
-  if (portablePlaying) {
-    btn.textContent = "⏹ 停止";
-    playNextPortable();
-  } else {
-    stopCoachTts();
-    btn.textContent = "▶ 连播";
-    document.getElementById("portableTitle").textContent = `已备好 ${portableQueue.length} 句你的专属微日记/金句音频`;
-  }
-};
-
-// AI 教练渲染
-function renderCoachReport(report, provider = "", model = "") {
-  const body = document.getElementById("coachBody");
-  const meta = document.getElementById("coachMeta");
-  if (!report || !report.prescription) {
-    if (!isSignedIn()) {
-      body.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-        <span>登录后即可拉取你的云端学习记录、欧路核心词与 AI 周诊断处方。</span>
-        <button type="button" class="btn sm" id="btnCoachLogin">🔒 立即登录</button>
-      </div>`;
-      const lb = document.getElementById("btnCoachLogin");
-      if (lb) lb.onclick = () => openAuthModal();
-    } else {
-      body.innerHTML = `暂未生成最新周诊断，点右上角 <b>「✨ 刷新诊断」</b> 读取全站真实数据生成处方。`;
-    }
-    return;
-  }
-  const rx = report.prescription || {};
-  const bn = rx.bottleneck || {};
-  const label = provider || model ? formatModelBadge(provider, model) : (report.model_used || "");
-  meta.textContent = `诊断 ${report.report_date || today}${label ? ` · ${label}` : ""}`;
-  body.innerHTML = `
-    <div style="font-weight:750;color:var(--brand-ink);margin-bottom:4px">${esc(rx.headline_cn || "AI 私人教练诊断")}</div>
-    <div>${esc(rx.summary_cn || report.summary_cn || "")}</div>
-    ${bn.title ? `<div class="fix-item" style="margin-top:8px;margin-bottom:0"><b>🎯 头号瓶颈：${esc(bn.title)}</b><div class="muted" style="margin-top:2px">${esc(bn.fix_cn || "")}</div></div>` : ""}`;
-}
-
-document.getElementById("btnRunDiagnose").onclick = async () => {
-  const btn = document.getElementById("btnRunDiagnose");
-  btn.disabled = true;
-  btn.textContent = "诊断中…";
-  try {
-    const res = await callCoachApi("/api/coach/diagnose", {}, { timeoutMs: 95000 });
-    if (res.report) {
-      try { localStorage.setItem(COACH_CACHE_KEY, JSON.stringify(res.report)); } catch {}
-      renderCoachReport(res.report, res.provider, res.model);
-      showToast("✅ 教练诊断已刷新");
-    }
-  } catch (e) {
-    showToast(e.message || "诊断失败，请先登录");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "✨ 刷新诊断";
-  }
-};
-
-document.getElementById("askForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const q = document.getElementById("askInput").value.trim();
-  if (!q) return;
-  const btn = document.getElementById("askSubmit");
-  const out = document.getElementById("askResult");
-  btn.disabled = true;
-  btn.textContent = "思考中…";
-  out.innerHTML = `<div class="ai-panel muted">🤖 正在结合你的真实数据与信号闸门思考…</div>`;
-  try {
-    const res = await callCoachApi("/api/coach/ask", { question: q }, { timeoutMs: 95000 });
-    const act = res.next_action && res.next_action.path
-      ? `<div style="margin-top:8px"><a class="btn sm ghost" href="${escAttr(res.next_action.path)}">${esc(res.next_action.label || "去执行 →")}</a></div>`
-      : "";
-    out.innerHTML = `
-      <div class="ai-panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
-          <b>🤖 教练回复</b>
-          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
-        </div>
-        <div style="white-space:pre-line">${esc(res.answer_cn || "")}</div>
-        ${act}
-      </div>`;
-  } catch (err) {
-    out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(err.message || "请求失败")}</div>`;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "问教练";
-  }
-};
 
 async function init() {
   const wdNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
   const wdIdx = (new Date(`${today}T12:00:00+08:00`).getDay() + 6) % 7;
-  document.getElementById("heroDate").textContent = `${today} ${wdNames[wdIdx]} · 目标 IELTS 7.0 & 海外远程面试`;
-  document.getElementById("heroHeadline").textContent = greetingHeadline();
-
-  try {
-    const cached = JSON.parse(localStorage.getItem(COACH_CACHE_KEY) || "null");
-    if (cached && cached.prescription) renderCoachReport(cached);
-    else if (!isSignedIn()) renderCoachReport(null);
-  } catch {}
-
-  // 首帧 0ms 立即用本地缓存画出今日任务框架（不覆盖真实红点计数，待云端核验完后精准写入！）
-  todayHabit = { log_date: today, day_mode: "iron", sleep_level: 2 };
-  renderWeekDots(new Set());
-  renderHabitChips();
-  renderSchedule({ commitBadge: false });
+  document.getElementById("heroDate").textContent = `${today.slice(5)} ${wdNames[wdIdx]} · Stage 1 (4.25→5.5)`;
 
   const signed = isSignedIn();
+  document.getElementById("loginHintBar").classList.toggle("hidden", signed);
+
+  // 首帧 0ms 用本地状态画出轻量框架，不篡改红点
+  todayHabit = { log_date: today, day_mode: "iron", sleep_level: 2 };
+  renderSchedule({ commitBadge: false });
+
   const [
-    habitsRes, currRes, diaryRes, drillsRes, sdRes, readRes, epRes, speakRes, writeRes, checkinsRes, coachRes, benchRes, italkiRes, eventsRes, eudicRes
+    habitsRes, currRes, diaryRes, drillsRes, readRes, epRes, speakRes, writeRes, checkinsRes, benchRes, italkiRes
   ] = await Promise.allSettled([
     loadHabitLogs(14),
     loadCurriculumProgress(),
     loadDiaryEntries(20),
     signed ? sbGet("drill_sessions", "select=drill_date,finished_at,modules&finished_at=not.is.null&order=finished_at.desc&limit=30") : Promise.resolve([]),
-    signed ? sbGet("sentence_dictations", "select=drill_date,mistakes&order=drill_date.desc&limit=80") : Promise.resolve([]),
     signed ? sbGet("reading_sessions", "select=read_date,quiz_score,passed&order=created_at.desc&limit=30") : Promise.resolve([]),
     signed ? sbGet("englishpod_completions", "select=chapter,completed_at&limit=30") : Promise.resolve([]),
-    signed ? sbGet("speaking_sessions", "select=speak_date,band_est,category,feedback&order=created_at.desc&limit=30") : Promise.resolve([]),
+    signed ? sbGet("speaking_sessions", "select=speak_date,band_est,category&order=created_at.desc&limit=30") : Promise.resolve([]),
     signed ? sbGet("writing_drills", "select=write_date,score&order=created_at.desc&limit=20") : Promise.resolve([]),
     loadDailyCheckins(),
-    signed ? sbGet("coach_reports", "select=*&order=created_at.desc&limit=1") : Promise.resolve([]),
     loadExternalBenchmarks(10),
-    loadItalkiLessons(12),
-    loadStudyEvents(14),
-    signed ? fetchEudicSnapshot(false) : Promise.resolve(null)
+    loadItalkiLessons(12)
   ]);
 
   habitsMap = habitsRes.status === "fulfilled" ? habitsRes.value : {};
   currMap = currRes.status === "fulfilled" ? currRes.value : {};
-  diariesList = diaryRes.status === "fulfilled" ? diaryRes.value : [];
-  const diaries = diariesList;
+  const diaries = diaryRes.status === "fulfilled" ? diaryRes.value : [];
   const drillsDone = drillsRes.status === "fulfilled" && Array.isArray(drillsRes.value) ? drillsRes.value : [];
-  const sdRows = sdRes.status === "fulfilled" && Array.isArray(sdRes.value) ? sdRes.value : [];
   const readSess = readRes.status === "fulfilled" && Array.isArray(readRes.value) ? readRes.value : [];
   const epDone = epRes.status === "fulfilled" && Array.isArray(epRes.value) ? epRes.value : [];
   const speakRows = speakRes.status === "fulfilled" && Array.isArray(speakRes.value) ? speakRes.value : [];
@@ -1100,8 +676,6 @@ async function init() {
   const checkins = checkinsRes.status === "fulfilled" ? checkinsRes.value : {};
   const benchmarks = benchRes.status === "fulfilled" ? benchRes.value : [];
   const italkiLessons = italkiRes.status === "fulfilled" ? italkiRes.value : [];
-  const studyEvents = eventsRes.status === "fulfilled" ? eventsRes.value : [];
-  let eudicDash = eudicRes.status === "fulfilled" ? eudicRes.value : null;
 
   upcomingItalki = italkiLessons
     .filter((l) => l.status === "scheduled" && l.lesson_date >= today)
@@ -1110,13 +684,12 @@ async function init() {
   todayHabit = habitsMap[today] || { log_date: today, day_mode: "iron", sleep_level: 2 };
   habitsMap[today] = todayHabit;
 
-  // 仅当通过教练特批链接 (?unlock_mode=coach_override) 进入时，才允许解除今日模式锁！
   if (params.get("unlock_mode") === "coach_override") {
     const unlockedNote = clearModeLockNote(todayHabit.note || "");
     todayHabit = await saveHabitLog({ note: unlockedNote }, today);
     habitsMap[today] = todayHabit;
     history.replaceState({}, "", location.pathname);
-    showToast("🔓 教练特批解锁生效：请重新选定并锁定今日模式", 3800);
+    showToast("🔓 特批解锁生效：请重新选定今日档位", 3600);
   }
 
   modeLockInfo = parseModeLock(todayHabit);
@@ -1126,56 +699,61 @@ async function init() {
     currentMode = todayHabit.day_mode || "iron";
   }
 
-  // 聚合本周核心提分达标日期（全站严格验真：未跟读日记 / 不及格写作 / 敷衍口语 / 假专注 / 历史预打卡一律不计数！）
+  // 全站严格同口径验真（杜绝假绿、杜绝把保底日算成完整核心达标日！）
   const passedDiaries = diaries.filter((r) => Number(r.shadow_score || 0) >= 75 || r.shadowed === true);
   const passedSpeaks = speakRows.filter((r) => r.band_est != null && Number(r.band_est) >= 4.0);
   const passedWrites = writeRows.filter((r) => r.score != null && Number(r.score) >= 60);
 
-  const coreDates = new Set();
-  drillsDone.forEach((r) => r.drill_date && coreDates.add(r.drill_date));
-  readSess.forEach((r) => r.passed && r.read_date && coreDates.add(r.read_date));
-  epDone.forEach((r) => { const d = shanghaiYMD(r.completed_at); if (d) coreDates.add(d); });
-  passedSpeaks.forEach((r) => r.speak_date && coreDates.add(r.speak_date));
-  passedWrites.forEach((r) => r.write_date && coreDates.add(r.write_date));
-  passedDiaries.forEach((r) => r.entry_date && coreDates.add(r.entry_date));
+  const anyActiveDates = new Set();
+  drillsDone.forEach((r) => r.drill_date && anyActiveDates.add(r.drill_date));
+  readSess.forEach((r) => r.passed && r.read_date && anyActiveDates.add(r.read_date));
+  epDone.forEach((r) => { const d = shanghaiYMD(r.completed_at); if (d) anyActiveDates.add(d); });
+  passedSpeaks.forEach((r) => r.speak_date && anyActiveDates.add(r.speak_date));
+  passedWrites.forEach((r) => r.write_date && anyActiveDates.add(r.write_date));
+  passedDiaries.forEach((r) => r.entry_date && anyActiveDates.add(r.entry_date));
   Object.values(currMap).forEach((c) => {
     const d = shanghaiYMD(c.completed_at || c.updated_at);
-    if (d && c.status === "done") coreDates.add(d);
+    if (d && c.status === "done") anyActiveDates.add(d);
   });
   Object.values(habitsMap).forEach((h) => {
-    if (h.log_date && (h.italki_done || h.murphy_unit)) coreDates.add(h.log_date);
+    if (h.log_date && (h.italki_done || h.murphy_unit)) anyActiveDates.add(h.log_date);
   });
   Object.entries(checkins || {}).forEach(([d, c]) => {
     const real = Array.isArray(c?.activities) ? c.activities.filter((a) => !String(a).startsWith("focus_") && String(a) !== "micro_diary") : [];
-    if (real.length) coreDates.add(d);
+    if (real.length) anyActiveDates.add(d);
   });
-  coreDatesSet = coreDates;
 
-  // 今日各项真实完成态（全站铁面验真：A2 需事实+复述双通、微日记需跟读 ≥75、口语需 ≥Band 4.0、语法需真考过线！）
+  coreDatesSet = new Set();
+  fallbackDatesSet = new Set();
+  for (const d of anyActiveDates) {
+    const h = habitsMap[d];
+    const lk = parseModeLock(h);
+    const wasFallback = lk.locked ? lk.mode === "fallback" : h?.day_mode === "fallback";
+    if (wasFallback) fallbackDatesSet.add(d);
+    else coreDatesSet.add(d);
+  }
+
   const todayActs = (Array.isArray(checkins[today]?.activities) ? checkins[today].activities : []).filter((a) => !String(a).startsWith("focus_") && String(a) !== "micro_diary");
   const a2Today = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
-  const drillDoneToday = drillsDone.some((r) => r.drill_date === today || shanghaiYMD(r.finished_at) === today)
-    || todayActs.some((a) => String(a).startsWith("listening_"));
+  const drillDoneToday = drillsDone.some((r) => r.drill_date === today || shanghaiYMD(r.finished_at) === today) || todayActs.some((a) => String(a).startsWith("listening_"));
   const todayDiaries = diaries.filter((r) => r.entry_date === today);
   const diaryFullDoneToday = todayDiaries.some((r) => Number(r.shadow_score || 0) >= 75 || r.shadowed === true);
-  const diaryDraftToday = todayDiaries.length > 0 && !diaryFullDoneToday;
 
   todayStatus = {
     a2DoneToday: a2Today,
     epDoneToday: epDone.some((r) => shanghaiYMD(r.completed_at) === today) || todayActs.includes("englishpod"),
     drillDoneToday,
     readDoneToday: readSess.some((r) => r.read_date === today && r.passed) || todayActs.includes("reading"),
-    speakDoneToday: passedSpeaks.some((r) => r.speak_date === today) || todayActs.includes("speaking") || todayActs.includes("speaking_60s"),
+    speakDoneToday: passedSpeaks.some((r) => r.speak_date === today) || todayActs.includes("speaking") || todayActs.includes("speaking_60s") || todayActs.includes("voice_capsule"),
     writeDoneToday: passedWrites.some((r) => r.write_date === today) || todayActs.includes("micro_writing"),
     diaryDoneToday: diaryFullDoneToday,
-    diaryDraftToday,
+    diaryDraftToday: todayDiaries.length > 0 && !diaryFullDoneToday,
     murphyDoneToday: murphyToday,
     italkiDoneToday: !!todayHabit.italki_done,
     reviewDoneToday: todayActs.includes("srs_review")
   };
 
-  // 若今天已经开始/完成了任一核心任务但早上忘了点「锁定」，自动锁定当前档位防止半路逃避降档！
   const hasAnyCoreActivityToday = !!(
     todayStatus.a2DoneToday || todayStatus.epDoneToday || todayStatus.drillDoneToday ||
     todayStatus.readDoneToday || todayStatus.speakDoneToday || todayStatus.diaryDoneToday ||
@@ -1185,242 +763,17 @@ async function init() {
     await lockTodayMode(currentMode, { silent: true });
   }
 
-  // 本周统计渲染（严格同口径：只计完整过关的微日记与口语！）
-  const mon = mondayOf(today);
-  let weekCoreDays = 0;
-  for (let i = 0; i < 7; i++) {
-    if (coreDates.has(addDays(mon, i))) weekCoreDays++;
-  }
   const a2Done = Object.values(currMap).filter((c) => c.kind === "a2_listening" && c.status === "done").length;
-  const murphyDone = Object.values(currMap).filter((c) => c.kind === "murphy_grammar" && c.status === "done").length;
   const murphyDebtDone = Object.values(currMap).filter((c) => c.kind === "murphy_debt" && c.status === "done").length;
-  const diaryWeek = passedDiaries.filter((d) => d.entry_date && d.entry_date >= mon).length;
+  document.getElementById("heroChecklistPill").textContent = `A2 ${a2Done}/12 · 旧债 ${murphyDebtDone}/12`;
 
-  const nsTextEl = document.getElementById("northStarText");
-  if (nsTextEl) nsTextEl.textContent = "🧭 90 天唯一主线（4.25 → 5.5）：清空外教 A2 12 课 · 每日输出激活 8,490 词 · 语法错密减半";
-  document.getElementById("coreScoreText").textContent = `${weekCoreDays} / 7 天达标`;
-  document.getElementById("coreSubText").textContent = `A2 ${a2Done}/12 · 旧债 ${murphyDebtDone}/12 · 新蓝皮 +${murphyDone} · 微日记 ${diaryWeek}`;
-
-  // 保温连胜（三项等权：无缝承接 379天欧路 / 884天每日听力 / 417天金句，勾选实时刷新）
-  goldenInfo = computeGoldenSentenceDay(diaries);
-  renderWarmStreaks();
-
-  // 诚实拆分「课程执行清单」与「真实能力标尺」（绝不把清单完成数冒充成 Band 5.5 推进百分比！）
-  const realOutputs = passedDiaries.length + passedSpeaks.length;
-  document.getElementById("stage1PctBadge").textContent = `📋 清单：A2 ${a2Done}/12 · 旧债 ${murphyDebtDone}/12 · 输出 ${realOutputs} 次`;
-  const baselineEl = document.getElementById("honestBaselineStrip");
-  if (baselineEl) {
-    const blindTxt = benchmarks.find((b) => b.kind === "ielts_blind");
-    baselineEl.innerHTML = `<b>📏 真实起点：</b>${esc(blindTxt?.test_date || "2026-07-12")} 听+读两科均分 <b>${esc(blindTxt?.overall_band ?? 4.25)}</b>（非四科总分；口语样本 ${passedSpeaks.length} / 日记样本 ${diaries.length}）。课程清单 ≠ 雅思涨分，90 天后以同口径盲测验收。`;
-  }
-
-  // ---------- 渲染 4 格「当前真实水平 & 打卡实效」+ 欧路实时联动与下轮动态喂料窗 ----------
-  const ev1 = computeStage1Evidence(drillsDone, sdRows, speakRows, writeRows, today);
-  const allDictScores = drillsDone.map((s) => Number(s?.modules?.dictation?.score)).filter(Number.isFinite);
-  const s7 = allDictScores.slice(0, 7);
-  const prev7 = allDictScores.slice(7, 14);
-  const avg7 = s7.length ? s7.reduce((a, b) => a + b, 0) / s7.length : null;
-  const avgPrev7 = prev7.length ? prev7.reduce((a, b) => a + b, 0) / prev7.length : null;
-  const dictDelta = avg7 != null && avgPrev7 != null ? Math.round((avg7 - avgPrev7) * 10) / 10 : null;
-
-  document.getElementById("kpiListenVal").textContent = ev1.dictAvg != null ? `${ev1.dictAvg} 分 · ${ev1.level}` : `待听写 (${ev1.level})`;
-  document.getElementById("kpiListenDelta").innerHTML = dictDelta != null
-    ? `<span style="color:${dictDelta >= 0 ? "#166534" : "#b45309"};font-weight:700">${dictDelta >= 0 ? "↑+" : "↓"}${dictDelta}</span>`
-    : `<span class="muted">${ev1.speed}%速</span>`;
-  document.getElementById("kpiListenSub").textContent = ev1.dictAvg != null
-    ? `近 ${ev1.dictSamples} 次均分 · 达标线 ≥85（推荐 ${ev1.speed}% 速）`
-    : `完成 3 次听写后自动校准档位与涨跌`;
-
-  const validSp = speakRows.filter((s) => s.band_est != null).slice(0, 6);
-  const avgBand = validSp.length ? (Math.round((validSp.reduce((a, b) => a + Number(b.band_est), 0) / validSp.length) * 10) / 10) : null;
-  const errDesc = diaries.filter((d) => d.error_density != null && Number.isFinite(Number(d.error_density))).map((d) => Number(d.error_density));
-  const latestErr = errDesc.length ? errDesc[0] : null;
-  const earlierErr = errDesc.length >= 4 ? (errDesc.slice(3, 6).reduce((a, b) => a + b, 0) / errDesc.slice(3, 6).length) : null;
-  const errDelta = latestErr != null && earlierErr != null ? Math.round((latestErr - earlierErr) * 10) / 10 : null;
-
-  document.getElementById("kpiOutVal").textContent = avgBand != null
-    ? `Band ${avgBand}`
-    : (latestErr != null ? `${latestErr} 错/百词` : "尚未实测");
-  document.getElementById("kpiOutDelta").innerHTML = errDelta != null
-    ? `<span style="color:${errDelta <= 0 ? "#166534" : "#b45309"};font-weight:700">${errDelta <= 0 ? "错密 ↓" : "错密 ↑"}${Math.abs(errDelta)}</span>`
-    : `<span class="muted">${diaries.length} 篇日记</span>`;
-  document.getElementById("kpiOutSub").textContent = avgBand != null && latestErr != null
-    ? `口语近 ${validSp.length} 次 · 日记最新 ${latestErr} 错/百词`
-    : (latestErr != null ? `微日记错密 ${latestErr}/百词（目标 <5）` : "录 1 次口语或写 1 篇微日记立刻建档");
-
-  const d7 = addDays(today, -6);
-  const focusSec7d = (studyEvents || [])
-    .filter((e) => e.event_date && e.event_date >= d7 && (e.event_type === "focus_complete" || e.page === "focus"))
-    .reduce((acc, e) => acc + (Number(e.duration_sec) || 0), 0);
-  const out7d = passedDiaries.filter((d) => d.entry_date && d.entry_date >= d7).length
-    + passedSpeaks.filter((s) => s.speak_date && s.speak_date >= d7).length
-    + Object.values(habitsMap).filter((h) => h && h.log_date >= d7 && h.italki_done).length;
-  const topWeakCat = (() => {
-    const cnt = { ed: 0, prep: 0, articles: 0, s: 0, content: 0 };
-    for (const r of sdRows.slice(0, 30)) {
-      for (const m of r.mistakes || []) {
-        const k = wkClassify(m.expected);
-        if (k) cnt[k]++;
-      }
-    }
-    const labels = { ed: "过去式 -ed", prep: "介词短语", articles: "冠词 a/the", s: "词尾 -s", content: "实词听辨" };
-    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
-    return top && top[1] > 0 ? `${labels[top[0]]}（近期 ${top[1]} 次）` : "Murphy 9 大高频语法坑";
-  })();
-
-  document.getElementById("kpiEffectVal").textContent = `${out7d} 次输出 · ${weekCoreDays}/7天`;
-  document.getElementById("kpiEffectTag").innerHTML = `<span style="color:${ev1.ed7d === 0 && ev1.sd7dCount > 0 ? "#166534" : "#b45309"};font-weight:700">-ed:${ev1.ed7d}错</span>`;
-  document.getElementById("kpiEffectSub").textContent = `A2 ${a2Done}/12 · 旧债 ${murphyDebtDone}/12${focusSec7d >= 60 ? ` · 专注 ${Math.round(focusSec7d / 60)}m` : ""}`;
-
-  const renderEudicAndFeed = (ed) => {
-    const snap = ed?.snapshot || null;
-    const todayAuto = ed?.today_autosync || { count: 0, words: [], items: [] };
-    if (!signed) {
-      document.getElementById("kpiEudicVal").textContent = "待登录";
-      document.getElementById("kpiEudicTime").textContent = "—";
-      document.getElementById("kpiEudicSub").textContent = "登录后自动拉取欧路核心词本";
-    } else if (snap) {
-      const deltaTxt = snap.delta_from_prev > 0 ? ` (+${snap.delta_from_prev})` : (snap.delta_from_prev < 0 ? ` (${snap.delta_from_prev})` : "");
-      document.getElementById("kpiEudicVal").textContent = `${snap.core_count}${snap.core_count_capped ? "+" : ""} 词${deltaTxt}`;
-      document.getElementById("kpiEudicTime").textContent = snap.synced_time_cst ? snap.synced_time_cst : (snap.synced_date || "已同步");
-      document.getElementById("kpiEudicSub").textContent = `今日自动推 ${todayAuto.count} 词 · 近期新词 ${(snap.new_words_7d || []).length}`;
-    } else {
-      document.getElementById("kpiEudicVal").textContent = ed?.configured === false ? "未配 Token" : "点右上角拉取";
-      document.getElementById("kpiEudicTime").textContent = "—";
-      document.getElementById("kpiEudicSub").textContent = ed?.error ? String(ed.error).slice(0, 32) : "自动连接 01_核心高频与实战词";
-    }
-
-    const feedWords = [
-      ...((snap?.new_words_7d || []).slice(0, 4)),
-      ...((snap?.recent_notes_words || []).slice(0, 3)),
-      ...((todayAuto.words || []).slice(0, 3)),
-      ...((snap?.recent_words || []).slice(0, 4))
-    ].filter(Boolean);
-    const uniqueFeed = [...new Set(feedWords)].slice(0, 6);
-    const autoPills = (todayAuto.items || []).slice(0, 4).flatMap((it) =>
-      (it.words || []).slice(0, 2).map((w) => `<span class="eudic-sync-pill">${esc(it.source)} · ${esc(w)}</span>`)
-    ).slice(0, 6);
-
-    document.getElementById("dynamicFeedBox").innerHTML = `
-      <div><b>🎯 下一轮物料自动瞄准：</b>重点攻克 <b>${esc(topWeakCat)}</b>${uniqueFeed.length ? ` + 欧路活跃词 <code>${esc(uniqueFeed.join(", "))}</code>` : ""}（每日 07:10 自动动态编入靶向听写与口语）。</div>
-      <div style="margin-top:6px;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-        <b>🔁 今日自动同步欧路：</b>
-        ${autoPills.length ? autoPills.join("") : `<span class="muted">全站已开启自动同步（口语/听写/阅读标星/日记/写作均会自动带原句入欧路核心本）</span>`}
-      </div>`;
-  };
-  renderEudicAndFeed(eudicDash);
-
-  // 渲染个人 8 大历史顽固病灶雷达（诚实显示 复发 / 单元识别通过 / 未测，绝不无分母变绿！）
-  const defects = computePersonalDefectStatus({ diaries, speaks: speakRows, sdRows, currMap, today });
-  const redCnt = defects.filter((d) => d.status === "red").length;
-  const recCnt = defects.filter((d) => d.status === "recognition").length;
-  const sumBadge = document.getElementById("defectRadarSummary");
-  if (sumBadge) {
-    sumBadge.textContent = redCnt > 0 ? `🔴 ${redCnt} 项复发 ▾` : (recCnt > 0 ? `🟡 ${recCnt}/8 识别过 · 待输出验 ▾` : `⚪ 待实战抽测 ▾`);
-    sumBadge.className = `badge ${redCnt > 0 ? "danger" : (recCnt > 0 ? "amber" : "gray")} tabular`;
-  }
-  const detEl = document.getElementById("defectRadarDetails");
-  if (detEl && redCnt > 0) detEl.open = true;
-  const gridEl = document.getElementById("defectRadarGrid");
-  if (gridEl) {
-    gridEl.innerHTML = defects.map((d) => `
-      <a class="defect-chip ${d.status}" href="${escAttr(d.href)}">
-        <b>${esc(d.name)}</b>
-        <span style="font-size:.72rem;font-weight:700;color:${d.status === "red" ? "#b91c1c" : (d.status === "recognition" ? "#92400e" : "#475569")}">${esc(d.statusLabel)}</span>
-        <small>${esc(d.lastSample ? `最近：${d.lastSample}` : d.origin)}</small>
-      </a>`).join("");
-  }
-
-  const btnSyncEudic = document.getElementById("btnSyncEudicNow");
-  if (btnSyncEudic) {
-    btnSyncEudic.onclick = async () => {
-      if (!isSignedIn()) { openAuthModal(); return; }
-      btnSyncEudic.disabled = true;
-      btnSyncEudic.textContent = "拉取中…";
-      const fresh = await fetchEudicSnapshot(true);
-      btnSyncEudic.disabled = false;
-      btnSyncEudic.textContent = "🔄 拉欧路最新";
-      if (fresh && fresh.ok) {
-        eudicDash = fresh;
-        renderEudicAndFeed(fresh);
-        showToast(`✅ 已拉取欧路最新快照：核心本 ${fresh.snapshot?.core_count ?? 0} 词`);
-      } else {
-        showToast(fresh?.error || "拉取欧路失败", 3500);
-      }
-    };
-  }
-
-  // 迷你可视化进步曲线（近 12 次微日记语法错密，越低越稳；样本不足则回退口语/听写得分）
-  const errPts = diaries
-    .filter((d) => d.error_density != null && Number.isFinite(Number(d.error_density)))
-    .slice(0, 12)
-    .reverse()
-    .map((d) => Number(d.error_density));
-  const trendBox = document.getElementById("miniTrendSvg");
-  const trendMeta = document.getElementById("trendMiniMeta");
-  if (errPts.length >= 2) {
-    const maxV = Math.max(15, ...errPts);
-    const W = 220, H = 46, pad = 6;
-    const pts = errPts.map((v, i) => {
-      const x = pad + (i * (W - pad * 2)) / (errPts.length - 1);
-      const y = pad + (v / maxV) * (H - pad * 2);
-      return `${x.toFixed(1)},${(H - (H - y)).toFixed(1)}`;
-    }).join(" ");
-    const latest = errPts[errPts.length - 1];
-    trendMeta.textContent = `最新 ${latest} 错/百词`;
-    trendBox.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:46px;display:block"><polyline points="${pts}" fill="none" stroke="#16654e" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
-  } else if (errPts.length === 1) {
-    trendMeta.textContent = `起点 ${errPts[0]} 错/百词`;
-    trendBox.textContent = `已记录第 1 篇微日记语法错密（${errPts[0]}/百词），第 2 篇起绘制下降曲线`;
-  } else if (speakRows.length) {
-    const b = speakRows[0].band_est;
-    trendMeta.textContent = `口语 Band ${b ?? "—"}`;
-    trendBox.textContent = `已记录 ${speakRows.length} 次口语输出，继续积累自动绘制进步曲线`;
-  }
-
-  // Andrea 真实约课状态卡片
-  const italkiEl = document.getElementById("nextItalkiText");
-  if (upcomingItalki) {
-    const isTodayClass = upcomingItalki.lesson_date === today;
-    italkiEl.innerHTML = `${isTodayClass ? `<span class="badge amber">今天</span> ` : ""}${esc(upcomingItalki.lesson_date)} ${esc(upcomingItalki.lesson_time || "")} · ${esc(upcomingItalki.prep_topic || "Andrea 1v1 课")}`;
-  } else {
-    const completedCnt = italkiLessons.filter((l) => l.status === "completed").length;
-    italkiEl.textContent = completedCnt
-      ? `已沉淀 ${completedCnt} 节 Andrea 课 · 下节课待预约`
-      : "当前未排期（随时点下方录入约课或贴历史课记录）";
-  }
-
-  // Stage 2 自动解锁检测（A2 12 课全通 + 外部盲测 >= 5.5）
   const latestBlind = benchmarks.find((b) => b.kind === "ielts_blind");
   if (a2Done >= 12 && latestBlind && Number(latestBlind.overall_band) >= 5.5) {
-    document.getElementById("stagePill").textContent = "🚀 Stage 2 已解锁 · 5.5 → 6.5 雅思+面试双轨";
-    document.getElementById("stage2Badge").textContent = "✅ 已解锁 Stage 2 ▾";
-    document.getElementById("stage2Badge").className = "badge ok";
-    document.getElementById("advancedDrawer").open = true;
+    document.getElementById("heroDate").textContent = `${today.slice(5)} ${wdNames[wdIdx]} · 🚀 Stage 2 (5.5→6.5)`;
   }
 
-  // 随身连播队列（最近 7 篇微日记的 i+1 句 & 金句）
-  portableQueue = [];
-  for (const d of diaries.slice(0, 7)) {
-    if (d.golden_sentence) portableQueue.push({ text: d.golden_sentence, date: d.entry_date });
-    else if (d.i_plus_1_text) portableQueue.push({ text: d.i_plus_1_text.slice(0, 260), date: d.entry_date });
-  }
-  document.getElementById("portableTitle").textContent = portableQueue.length
-    ? `已备好 ${portableQueue.length} 句你的专属微日记/金句音频（点击循环跟读）`
-    : "写完第 1 篇 5 分钟微日记，这里自动生成你的抽烟随身跟读播单";
-
-  renderHabitChips();
-  renderSchedule();
-
-  const cloudReport = coachRes.status === "fulfilled" && Array.isArray(coachRes.value) && coachRes.value[0] ? coachRes.value[0] : null;
-  if (cloudReport && cloudReport.prescription) {
-    try { localStorage.setItem(COACH_CACHE_KEY, JSON.stringify(cloudReport)); } catch {}
-    renderCoachReport(cloudReport);
-  } else {
-    let cached = null;
-    try { cached = JSON.parse(localStorage.getItem(COACH_CACHE_KEY) || "null"); } catch {}
-    renderCoachReport(cached && cached.prescription ? cached : null);
-  }
+  goldenInfo = computeGoldenSentenceDay(diaries);
+  renderSchedule({ commitBadge: true });
 }
 
 init();

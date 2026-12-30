@@ -67,8 +67,8 @@
 <body>
 <main class="al-main">
   <div class="al-page-head">
-    <h1>📐 Murphy 蓝皮书双轨语法（旧债快测销账 + 新学推进）</h1>
-    <p class="sub">彻底淘汰手工 +1/+3/+7 滚雪球表格：先 3 分钟快测销账 U1–43 12 个红笔重灾单元，再按周二/四节奏推进 U44+ 雅思高价值单元</p>
+    <h1>📐 Murphy 蓝皮书语法</h1>
+    <p class="sub">当前专攻 U1–43 红笔旧债（一次只看 1 个活跃单元，6 题快测 ≥83% 自动销账）</p>
   </div>
 
   <!-- 0. 轨 1 · 旧债清仓（来自你 Obsidian 真实红笔扫描记录：U1–43 最重灾 12 单元） -->
@@ -76,12 +76,12 @@
     <div class="card-head">
       <div>
         <span class="badge amber">🧹 轨 1 · 旧债快测销账（U1–43 重灾 12 单元）</span>
-        <h2 style="margin-top:5px">不重做纸书！每单元 AI 6 题快测 ≥83%（5/6）自动销账</h2>
+        <h2 style="margin-top:5px">当前主攻单元 · 6 题快测 ≥83% 自动销账</h2>
       </div>
       <span class="badge ok tabular" id="debtBadge">0 / 12 已销账</span>
     </div>
     <div class="progress-bar" style="margin-bottom:8px"><span id="debtBar" style="width:0%"></span></div>
-    <p class="muted" style="margin:0 0 12px;font-size:.82rem">你已学完 U1–43 但只复习到 U12。这里导入了你笔记里红笔最惨的 12 个重灾单元并内置<b>1 分钟蓝皮书左页速查卡</b>——<b>严禁手动勾选</b>，必须 AI 6 题快测 ≥83%（对 5/6 题）系统才自动销账！</p>
+    <p class="muted" style="margin:0 0 12px;font-size:.82rem">不重做纸书，每次只专心清 1 个红笔单元：先看 1 分钟左页速查卡，再测 6 题对 5 题（≥83%）自动销账。</p>
     <div id="debtList"></div>
   </section>
 
@@ -229,49 +229,69 @@ function renderUnitGuideHtml(unitNum, autoOpen = false) {
     </details>`;
 }
 
+function renderDebtRow(u, { isNext = false, isDone = false, autoOpen = false } = {}) {
+  const key = `murphy_debt_${u.unit}`;
+  const rec = currMap[key] || {};
+  return `
+    <div class="unit-row${isDone ? " done" : ""}${isNext ? " next" : ""}" id="debt-${u.unit}" style="flex-direction:column;align-items:stretch">
+      <div class="unit-top-row">
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="badge ${isDone ? "ok" : (isNext ? "amber" : "gray")}">${isDone ? "✅ 已真考销账" : (isNext ? `🎯 当前主攻 · Unit ${u.unit}` : `Unit ${u.unit}`)} · ${esc(u.group)}</span>
+            <span class="badge danger">🔴 曾错 ~${u.redCount} 题</span>
+            ${rec.accuracy != null ? `<span class="badge ${rec.accuracy >= 83 ? "ok" : "amber"}">实测 ${rec.accuracy}%</span>` : `<span class="badge gray">🔒 需真考 ≥83%</span>`}
+          </div>
+          <div style="font-weight:700;font-size:.9rem;margin-top:4px">${esc(u.title)}</div>
+          <div class="muted" style="font-size:.78rem;margin-top:2px">你的历史红笔：${esc(u.mistakes)}</div>
+        </div>
+        <div class="btn-row" style="gap:6px;flex:none">
+          <button type="button" class="btn sm${isDone ? " secondary" : ""}" data-dquiz="${u.unit}">${isDone ? "🔄 重测巩固" : "✨ 6 题快测销账"}</button>
+        </div>
+      </div>
+      ${renderUnitGuideHtml(u.unit, autoOpen)}
+    </div>`;
+}
+
 function renderDebtList() {
-  const doneCnt = MURPHY_DEBT_12_UNITS.filter((u) => currMap[`murphy_debt_${u.unit}`]?.status === "done").length;
-  document.getElementById("debtBadge").textContent = `${doneCnt} / ${MURPHY_DEBT_12_UNITS.length} 已销账`;
-  document.getElementById("debtBar").style.width = `${Math.round((doneCnt / MURPHY_DEBT_12_UNITS.length) * 100)}%`;
+  const doneList = MURPHY_DEBT_12_UNITS.filter((u) => currMap[`murphy_debt_${u.unit}`]?.status === "done");
+  const todoList = MURPHY_DEBT_12_UNITS.filter((u) => currMap[`murphy_debt_${u.unit}`]?.status !== "done");
+  document.getElementById("debtBadge").textContent = `${doneList.length} / ${MURPHY_DEBT_12_UNITS.length} 已销账`;
+  document.getElementById("debtBar").style.width = `${Math.round((doneList.length / MURPHY_DEBT_12_UNITS.length) * 100)}%`;
 
   const hashDebtMatch = location.hash.match(/^#debt-(\d+)$/);
   const targetDebtUnit = hashDebtMatch ? Number(hashDebtMatch[1]) : null;
-  if (targetDebtUnit) showAllDebt = true;
+  const activeUnit = (targetDebtUnit && MURPHY_DEBT_12_UNITS.find((u) => u.unit === targetDebtUnit)) || todoList[0] || null;
+  const otherTodo = todoList.filter((u) => !activeUnit || u.unit !== activeUnit.unit);
 
-  const nextD = MURPHY_DEBT_12_UNITS.find((u) => currMap[`murphy_debt_${u.unit}`]?.status !== "done") || MURPHY_DEBT_12_UNITS[0];
-  const visible = showAllDebt
-    ? MURPHY_DEBT_12_UNITS
-    : MURPHY_DEBT_12_UNITS.filter((u) => u.unit === nextD.unit || currMap[`murphy_debt_${u.unit}`]?.status !== "done").slice(0, 4);
+  let html = "";
+  if (activeUnit) {
+    const isDone = currMap[`murphy_debt_${activeUnit.unit}`]?.status === "done";
+    html += renderDebtRow(activeUnit, { isNext: !isDone, isDone, autoOpen: true });
+  } else {
+    html += `<div class="unit-row done"><b>🏆 恭喜！12 个红笔重灾旧债单元已全部销账！</b><div class="muted" style="font-size:.82rem;margin-top:3px">可以放心展开下方轨 2（Unit 44–120）推进新单元。</div></div>`;
+  }
 
-  const html = visible.map((u) => {
-    const key = `murphy_debt_${u.unit}`;
-    const rec = currMap[key] || {};
-    const isDone = rec.status === "done";
-    const isNext = u.unit === nextD.unit && !isDone;
-    const autoOpen = isNext || targetDebtUnit === u.unit;
-    return `
-      <div class="unit-row${isDone ? " done" : ""}${isNext ? " next" : ""}" id="debt-${u.unit}" style="flex-direction:column;align-items:stretch">
-        <div class="unit-top-row">
-          <div style="min-width:0;flex:1">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span class="badge ${isDone ? "ok" : (isNext ? "amber" : "gray")}">${isDone ? "✅ 已真考销账" : `Unit ${u.unit} · ${esc(u.group)}`}</span>
-              <span class="badge danger">🔴 曾错 ~${u.redCount} 题</span>
-              ${rec.accuracy != null ? `<span class="badge ${rec.accuracy >= 83 ? "ok" : "amber"}">实测 ${rec.accuracy}%</span>` : `<span class="badge gray">🔒 需真考 ≥83%</span>`}
-            </div>
-            <div style="font-weight:700;font-size:.9rem;margin-top:4px">${esc(u.title)}</div>
-            <div class="muted" style="font-size:.78rem;margin-top:2px">你的历史红笔：${esc(u.mistakes)}</div>
-          </div>
-          <div class="btn-row" style="gap:6px;flex:none">
-            <button type="button" class="btn sm${isDone ? " secondary" : ""}" data-dquiz="${u.unit}">${isDone ? "🔄 重测巩固" : "✨ 6 题快测销账"}</button>
-          </div>
-        </div>
-        ${renderUnitGuideHtml(u.unit, autoOpen)}
-      </div>`;
-  }).join("");
+  if (otherTodo.length) {
+    html += `
+      <details style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line)"${showAllDebt ? " open" : ""}>
+        <summary style="cursor:pointer;font-weight:700;font-size:.85rem;color:var(--ink-2)">📋 其余 ${otherTodo.length} 个待销旧债单元（先清完上面这 1 个）▾</summary>
+        <div style="margin-top:10px">${otherTodo.map((u) => renderDebtRow(u, { isNext: false, isDone: false, autoOpen: false })).join("")}</div>
+      </details>`;
+  }
 
-  const toggleBtn = `<button type="button" class="btn sm secondary full" id="btnToggleDebt">${showAllDebt ? "收起旧债清单 ▴" : `展开全部 ${MURPHY_DEBT_12_UNITS.length} 个重灾旧债单元 ▾`}</button>`;
+  if (doneList.length) {
+    const archiveDone = doneList.filter((u) => !activeUnit || u.unit !== activeUnit.unit);
+    if (archiveDone.length) {
+      html += `
+        <details style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0">
+          <summary style="cursor:pointer;font-weight:700;font-size:.85rem;color:#166534">✅ 已真考销账归档（${archiveDone.length} 单元 · 点此展开复习）▾</summary>
+          <div style="margin-top:10px">${archiveDone.map((u) => renderDebtRow(u, { isNext: false, isDone: true, autoOpen: false })).join("")}</div>
+        </details>`;
+    }
+  }
+
   const box = document.getElementById("debtList");
-  box.innerHTML = html + toggleBtn;
+  box.innerHTML = html;
 
   box.querySelectorAll("[data-dquiz]").forEach((btn) => {
     btn.onclick = () => {
@@ -280,10 +300,6 @@ function renderDebtList() {
       if (u) runAiDebtQuiz(u);
     };
   });
-  document.getElementById("btnToggleDebt").onclick = () => {
-    showAllDebt = !showAllDebt;
-    renderDebtList();
-  };
 }
 
 function renderMurphyList() {
