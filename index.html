@@ -260,7 +260,7 @@
         <div class="v5-warm-row" id="warmRow">
           <button type="button" class="v5-warm-pill" id="chipEudic">🗂 欧路 379</button>
           <button type="button" class="v5-warm-pill" id="chipExtListen">🎧 听力 884</button>
-          <a class="v5-warm-pill" id="chipGolden" href="diary/index.html">📝 金句 417</a>
+          <a class="v5-warm-pill" id="chipGolden" href="diary/index.html#sentences">📝 金句 415</a>
         </div>
       </section>
 
@@ -345,8 +345,9 @@ function renderWarmPills() {
     cL.textContent = `${h.listening_done ? "✓" : "🎧"} 听力 ${w.listenTotal}`;
   }
   if (cG) {
-    cG.classList.toggle("on", !!todayStatus.diaryDoneToday);
-    if (todayStatus.diaryDoneToday) {
+    const gDone = !!(goldenInfo.doneToday || todayStatus.diaryDoneToday);
+    cG.classList.toggle("on", gDone);
+    if (gDone) {
       cG.textContent = `✓ 金句 ${w.goldenTotal}`;
       cG.style.borderColor = "";
       cG.style.background = "";
@@ -592,7 +593,9 @@ function renderSchedule({ commitBadge = true } = {}) {
     if (!h.eudic_done) pendingItems.push({ short: "欧路40词" });
     if (!h.listening_done) pendingItems.push({ short: "每日听力" });
     const hasCoreDiary = plan.coreTasks.some((t) => !t.passed && String(t.href || "").startsWith("diary/"));
-    if (!todayStatus.diaryDoneToday && !hasCoreDiary) pendingItems.push({ short: "微日记跟读" });
+    if (!goldenInfo.doneToday && !todayStatus.diaryDoneToday && !hasCoreDiary) {
+      pendingItems.push({ short: todayStatus.diaryDraftToday ? "微日记跟读" : "每日金句" });
+    }
   }
   const syncHintEl = document.getElementById("warmSyncHint");
   if (syncHintEl) {
@@ -678,7 +681,7 @@ async function init() {
   ] = await Promise.allSettled([
     loadHabitLogs(14),
     loadCurriculumProgress(),
-    loadDiaryEntries(20),
+    loadDiaryEntries(200),
     signed ? sbGet("drill_sessions", "select=drill_date,finished_at,modules&finished_at=not.is.null&order=finished_at.desc&limit=30") : Promise.resolve([]),
     signed ? sbGet("reading_sessions", "select=read_date,quiz_score,passed&order=created_at.desc&limit=30") : Promise.resolve([]),
     signed ? sbGet("englishpod_completions", "select=chapter,completed_at&limit=30") : Promise.resolve([]),
@@ -761,7 +764,7 @@ async function init() {
   const a2Today = Object.values(currMap).some((c) => c.kind === "a2_listening" && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const murphyToday = !!todayHabit.murphy_unit || Object.values(currMap).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const drillDoneToday = drillsDone.some((r) => r.drill_date === today || shanghaiYMD(r.finished_at) === today) || todayActs.some((a) => String(a).startsWith("listening_"));
-  const todayDiaries = diaries.filter((r) => r.entry_date === today);
+  const todayDiaries = diaries.filter((r) => r.entry_date === today && r.model_used !== "manual_sentence");
   const diaryFullDoneToday = todayDiaries.some((r) => Number(r.shadow_score || 0) >= 75 || r.shadowed === true);
 
   todayStatus = {

@@ -61,14 +61,62 @@
 }
 .word-chip:hover { background: #d1fae5; }
 .rec-live { background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important; }
+.gs-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.gs-kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 10px 11px;
+  text-align: center;
+}
+.gs-kpi b { display: block; font-size: 1.25rem; color: var(--brand-ink); line-height: 1.2; }
+.gs-kpi span { font-size: 0.72rem; color: var(--muted); }
+@media (max-width: 560px) {
+  .gs-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.gs-day-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 9px;
+  background: #ffffff;
+}
+.gs-sent-row {
+  padding: 8px 0;
+  border-top: 1px dashed var(--line);
+}
+.gs-sent-row:first-of-type { border-top: none; padding-top: 4px; }
+.gs-stat-row {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 11px 13px;
+  margin-bottom: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color .15s ease;
+}
+.gs-stat-row:hover { border-color: var(--brand); }
 </style>
 </head>
 <body>
 <main class="al-main">
-  <!-- 顶部金句无缝续接横幅（接棒 417 天） -->
+  <!-- v5.4 顶部 2 栏清晰隔离：微日记跟读 ｜ 语雀+站内每日金句库（首页点「金句」直达 Tab 2！） -->
+  <div class="v5-subtabs" id="diaryTopTabs" role="tablist" style="grid-template-columns:repeat(2,1fr)">
+    <button type="button" class="v5-subtab active" data-dr-tab="diary">📝 微日记 &amp; 跟读</button>
+    <button type="button" class="v5-subtab" data-dr-tab="sentences" id="tabBtnSentences">⭐ 每日金句 (415天)</button>
+  </div>
+
+  <!-- ═══ Tab 1: 5 分钟微日记 & 跟读 ═══ -->
+  <div id="drPaneDiary" data-dr-pane="diary">
+  <!-- 顶部金句无缝续接横幅（接棒 415+ 天） -->
   <section class="golden-hero">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="mission-tag" id="goldenStreakTag">⭐ 今日金句 · 累计第 417 天</span>
+      <span class="mission-tag" id="goldenStreakTag">⭐ 今日金句 · 累计第 415 天</span>
       <span style="font-size:.78rem;opacity:.85" id="diaryDateText"></span>
     </div>
     <h1 style="margin:8px 0 4px;font-size:1.3rem">📝 5 分钟真实英语微日记</h1>
@@ -171,16 +219,88 @@
     </div>
     <div id="diaryHistory"><div class="muted">加载中…</div></div>
   </section>
+  </div><!-- /drPaneDiary -->
+
+  <!-- ═══ Tab 2: ⭐ 每日金句库（完整同步语雀 415 天 / 787 句 + 日/周/月统计 + 手动新增 + 随时朗读复习） ═══ -->
+  <div id="drPaneSentences" data-dr-pane="sentences" class="hidden">
+    <section class="gs-kpi-grid" id="gsKpiGrid">
+      <div class="gs-kpi"><b class="tabular">—</b><span>累计天数</span></div>
+      <div class="gs-kpi"><b class="tabular">—</b><span>累计金句</span></div>
+      <div class="gs-kpi"><b class="tabular">—</b><span>本周打卡</span></div>
+      <div class="gs-kpi"><b class="tabular">—</b><span>本月打卡</span></div>
+    </section>
+
+    <!-- ➕ 手动新增每日一句（无缝续接语雀，保存即云同步 & 点亮首页金句！） -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="badge ok">✍️ 手动新增 · 自动同步云端并点亮首页金句</span>
+          <h2 style="margin-top:4px">记录今日好句 / 每日两句</h2>
+        </div>
+      </div>
+      <form id="manualSentenceForm" style="display:grid;gap:8px">
+        <div class="grid-2" style="gap:8px">
+          <input class="input" type="date" id="msDate" required>
+          <select class="input" id="msTag">
+            <option value="#每日一句">#每日一句</option>
+            <option value="#Sheldon">#Sheldon</option>
+            <option value="#Friends">#Friends</option>
+            <option value="#疯狂动物城">#疯狂动物城</option>
+            <option value="#EnglishPod">#EnglishPod</option>
+            <option value="#小王子">#小王子</option>
+            <option value="#Jobs">#Jobs</option>
+            <option value="#Duolingo">#Duolingo</option>
+            <option value="#外教Andrea">#外教Andrea</option>
+            <option value="#生活随记">#生活随记</option>
+          </select>
+        </div>
+        <textarea class="input" id="msText" rows="2" placeholder="输入英文好句 / 台词 / 今日造句（例：Better done than perfect.）" required></textarea>
+        <input class="input" id="msNote" placeholder="可选：中文意译、出处或语法小笔记（留空亦可）">
+        <button type="submit" class="btn full" id="btnAddManualSentence">✅ 保存到我的每日金句库</button>
+      </form>
+    </section>
+
+    <!-- 🎲 随机复习 + 日 / 周 / 月统计浏览 -->
+    <section class="card">
+      <div class="card-head" style="margin-bottom:10px">
+        <div>
+          <h2 style="margin:0">📚 历史金句档案（语雀 415 天全量 + 站内新增）</h2>
+          <div class="muted" style="font-size:.78rem;margin-top:2px" id="gsFilterHint">支持按日 / 周 / 月统计浏览、关键词检索与真人朗读复习</div>
+        </div>
+        <button type="button" class="btn sm amber" id="btnRandom5Review">🎲 随机抽 5 句复习</button>
+      </div>
+
+      <!-- 日 / 周 / 月 切换条 -->
+      <div class="v5-subtabs" id="gsViewTabs" style="margin-bottom:10px">
+        <button type="button" class="v5-subtab active" data-gs-view="day">📅 按日明细</button>
+        <button type="button" class="v5-subtab" data-gs-view="week">📊 按周统计</button>
+        <button type="button" class="v5-subtab" data-gs-view="month">🗓️ 按月统计</button>
+      </div>
+
+      <!-- 搜索 + 标签过滤（按日模式下用；点击周/月行自动筛选到按日模式！） -->
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+        <input class="input" id="gsSearch" placeholder="🔍 搜索英文词、台词或日期 (如 2026-08)…" style="flex:1;min-width:170px;padding:7px 10px;font-size:.84rem">
+        <select class="input" id="gsTagFilter" style="width:auto;padding:7px 9px;font-size:.82rem">
+          <option value="">全部标签</option>
+        </select>
+        <button type="button" class="btn sm secondary hidden" id="btnClearGsRange">清除日期筛选 ✕</button>
+      </div>
+
+      <div id="gsRandomBox" class="hidden" style="margin-bottom:12px"></div>
+      <div id="gsListBox"><div class="muted">正在载入语雀 415 天 / 787 句历史金句库…</div></div>
+    </section>
+  </div><!-- /drPaneSentences -->
 </main>
 
 <script type="module">
-import { esc, escAttr, shanghaiToday, scoreText } from "../shared/config.js";
+import { esc, escAttr, shanghaiToday, mondayOf, addDays, scoreText } from "../shared/config.js";
 import {
   EUDIC_CORE_BOOK_NAME, loadDiaryEntries, cacheLocalDiaryEntry,
   computeGoldenSentenceDay, pushToEudic, fetchEudicCoreWords, trackStudyEvent,
   isAutoSyncEudicEnabled, setAutoSyncEudicEnabled
 } from "../shared/v4.js";
-import { sbUploadStorage, sbDelete } from "../shared/supabase.js";
+import { sbPost, sbUploadStorage, sbDelete } from "../shared/supabase.js";
+import { isSignedIn } from "../shared/auth.js";
 import {
   populateMicSelect, openGuardedMicStream, createPreferredRecorder,
   startMicLevelMonitor, isLikelySilentHallucination
@@ -208,6 +328,32 @@ mountEngineSelect(document.getElementById("diaryEngineSlot"), {
 
 const today = shanghaiToday();
 document.getElementById("diaryDateText").textContent = today;
+document.getElementById("msDate").value = today;
+
+// v5.4 顶部 2 栏切换与 #sentences 深度路由（首页点「金句」直达每日金句库！）
+function activateDiaryTab(tab) {
+  const valid = tab === "sentences" ? "sentences" : "diary";
+  document.querySelectorAll("#diaryTopTabs [data-dr-tab]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.drTab === valid);
+  });
+  document.querySelectorAll("[data-dr-pane]").forEach((p) => {
+    p.classList.toggle("hidden", p.dataset.drPane !== valid);
+  });
+  if (valid === "sentences") ensureSentencesLoaded();
+}
+function routeDiaryByHash() {
+  const h = (location.hash || "").toLowerCase();
+  const q = new URLSearchParams(location.search).get("tab");
+  if (h === "#sentences" || q === "sentences") activateDiaryTab("sentences");
+  else activateDiaryTab("diary");
+}
+document.querySelectorAll("#diaryTopTabs [data-dr-tab]").forEach((b) => {
+  b.onclick = () => {
+    activateDiaryTab(b.dataset.drTab);
+    history.replaceState({}, "", b.dataset.drTab === "sentences" ? "#sentences" : location.pathname);
+  };
+});
+window.addEventListener("hashchange", routeDiaryByHash);
 const chkSyncEl = document.getElementById("chkSyncEudic");
 if (chkSyncEl) {
   chkSyncEl.checked = isAutoSyncEudicEnabled();
@@ -515,7 +661,7 @@ async function renderReviewCard(res) {
     ${golden ? `
       <div class="golden-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <b style="color:var(--amber-ink)">⭐ 今日随身金句（接棒第 418+ 天 · 自动入抽烟连播）</b>
+          <b style="color:var(--amber-ink)">⭐ 今日随身金句（已自动同步每日金句库 &amp; 抽烟连播）</b>
           <div class="btn-row" style="gap:6px">
             <button type="button" class="btn sm secondary" id="btnPlayGolden">🔊 听这句</button>
             <button type="button" class="btn sm ghost" id="btnPinGolden">⭐ 置顶到随身连播</button>
@@ -702,10 +848,12 @@ function refreshGoldenBanner() {
 }
 
 function renderHistory() {
-  document.getElementById("histCount").textContent = `${entries.length} 篇`;
+  // 微日记时间线只显示真正的微日记（手动添加的每日金句归入「⭐ 每日金句库」Tab，互不串场）
+  const diaryOnly = entries.filter((e) => e.model_used !== "manual_sentence");
+  document.getElementById("histCount").textContent = `${diaryOnly.length} 篇`;
   const seenLoop = new Set();
   loopItems = [];
-  for (const e of entries.slice(0, 12)) {
+  for (const e of entries.slice(0, 14)) {
     const txt = e.golden_sentence || e.i_plus_1_text || e.corrected_text || "";
     const k = `${e.entry_date}|${txt.trim().toLowerCase().slice(0, 60)}`;
     if (txt && !seenLoop.has(k)) {
@@ -721,11 +869,11 @@ function renderHistory() {
   }
 
   const box = document.getElementById("diaryHistory");
-  if (!entries.length) {
-    box.innerHTML = `<div class="muted" style="padding:10px 0">还没有微日记记录——现在就写下你的第 1 篇（3 句话就行），无缝接棒你的 417 天金句连胜！</div>`;
+  if (!diaryOnly.length) {
+    box.innerHTML = `<div class="muted" style="padding:10px 0">还没有微日记记录——写下 3 句话，或切换到上方「⭐ 每日金句库」查看全部 415+ 天语雀金句！</div>`;
     return;
   }
-  box.innerHTML = entries.slice(0, 20).map((e, idx) => {
+  box.innerHTML = diaryOnly.slice(0, 20).map((e, idx) => {
     const hasRealScore = e.shadow_score != null && Number(e.shadow_score) > 0;
     const needShadow = !hasRealScore || Number(e.shadow_score) < 75;
     return `
@@ -753,7 +901,7 @@ function renderHistory() {
   box.querySelectorAll("[data-hdel]").forEach((b) => {
     b.onclick = async () => {
       const idx = Number(b.dataset.hdel);
-      const e = entries[idx];
+      const e = diaryOnly[idx];
       if (!e || !e.id) return;
       if (!confirm(`确定删除 ${e.entry_date} 这条微日记吗？（删除后不可恢复）`)) return;
       b.disabled = true;
@@ -763,6 +911,7 @@ function renderHistory() {
         try { localStorage.setItem("ailearn_v4_diaries_v1", JSON.stringify(entries.slice(0, 60))); } catch {}
         renderHistory();
         refreshGoldenBanner();
+        if (yuqueArchiveDays) renderSentencesView();
         showToast("🗑️ 已删除重复/废稿日记");
       } catch (err) {
         b.disabled = false;
@@ -773,7 +922,7 @@ function renderHistory() {
 
   box.querySelectorAll("[data-hplay]").forEach((b) => {
     b.onclick = () => {
-      const e = entries[Number(b.dataset.hplay)];
+      const e = diaryOnly[Number(b.dataset.hplay)];
       if (!e) return;
       playCoachTts(e.i_plus_1_text || e.golden_sentence || e.corrected_text, {
         mode: "fast",
@@ -787,7 +936,7 @@ function renderHistory() {
   box.querySelectorAll("[data-hshadow]").forEach((b) => {
     b.onclick = () => {
       const idx = Number(b.dataset.hshadow);
-      const e = entries[idx];
+      const e = diaryOnly[idx];
       if (!e) return;
       const targetText = e.i_plus_1_text || e.corrected_text || e.golden_sentence || e.raw_text || "";
       toggleDiaryShadowRec(
@@ -835,11 +984,357 @@ document.getElementById("btnLoopToggle").onclick = () => {
   }
 };
 
+// ==================== v5.4 ⭐ 每日金句库（语雀 415 天全量 + 站内新增 + 日/周/月统计） ====================
+let yuqueArchiveDays = null;
+let gsView = "day"; // day | week | month
+let gsPageSize = 30;
+let gsDatePrefix = ""; // e.g. "2026-12" or week range
+let gsWeekRange = null; // { start, end, label }
+
+async function ensureSentencesLoaded() {
+  if (!yuqueArchiveDays) {
+    try {
+      const resp = await fetch("../data/yuque-daily-sentences.json");
+      const json = await resp.json();
+      yuqueArchiveDays = Array.isArray(json?.days) ? json.days : [];
+    } catch {
+      yuqueArchiveDays = [];
+    }
+  }
+  renderSentencesView();
+}
+
+function getMergedSentenceDays() {
+  const map = new Map();
+  const addItem = (date, item) => {
+    if (!date || !item?.t) return;
+    const arr = map.get(date) || [];
+    const norm = item.t.trim().toLowerCase();
+    if (!arr.some((x) => x.t.trim().toLowerCase() === norm)) {
+      arr.push(item);
+      map.set(date, arr);
+    }
+  };
+  // 1. 站内云端/本地新增（手动金句 + 微日记金句）排前面，带 id 可删
+  for (const e of entries || []) {
+    const txt = (e.golden_sentence || (e.model_used === "manual_sentence" ? e.raw_text : "") || "").trim();
+    if (!txt || !e.entry_date) continue;
+    const note = e.model_used === "manual_sentence" && e.i_plus_1_text && e.i_plus_1_text !== txt ? e.i_plus_1_text : "";
+    addItem(e.entry_date, {
+      t: txt,
+      tag: e.golden_source || (e.model_used === "manual_sentence" ? "#每日一句" : "#微日记"),
+      note,
+      id: e.model_used === "manual_sentence" ? e.id : null,
+      origin: e.model_used === "manual_sentence" ? "manual" : "diary"
+    });
+  }
+  // 2. 语雀 415 天 / 787 句历史全量档案
+  for (const day of yuqueArchiveDays || []) {
+    for (const s of day.s || []) {
+      addItem(day.d, { t: s.t, tag: s.tag || "#每日一句", note: "", id: null, origin: "yuque" });
+    }
+  }
+  return [...map.entries()]
+    .map(([d, s]) => ({ d, s }))
+    .sort((a, b) => b.d.localeCompare(a.d));
+}
+
+function renderSentencesView() {
+  const allDays = getMergedSentenceDays();
+  const totalDays = allDays.length;
+  const totalSents = allDays.reduce((acc, x) => acc + x.s.length, 0);
+  const mon = mondayOf(today);
+  const sun = addDays(mon, 6);
+  const thisWeekDays = allDays.filter((x) => x.d >= mon && x.d <= sun).length;
+  const thisMonthYm = today.slice(0, 7);
+  const thisMonthDays = allDays.filter((x) => x.d.startsWith(thisMonthYm)).length;
+
+  const tabBtn = document.getElementById("tabBtnSentences");
+  if (tabBtn) tabBtn.textContent = `⭐ 每日金句 (${totalDays}天)`;
+
+  document.getElementById("gsKpiGrid").innerHTML = [
+    [totalDays, "累计打卡天数"],
+    [totalSents, "累计金句总数"],
+    [`${thisWeekDays}/7`, "本周已记天"],
+    [`${thisMonthDays}天`, `${Number(thisMonthYm.slice(5))}月已记`]
+  ].map(([n, l]) => `<div class="gs-kpi"><b class="tabular">${esc(n)}</b><span>${esc(l)}</span></div>`).join("");
+
+  // 填充来源标签下拉框（保留当前选中）
+  const tagSel = document.getElementById("gsTagFilter");
+  if (tagSel) {
+    const prevVal = tagSel.value;
+    const tagCnt = new Map();
+    for (const d of allDays) for (const it of d.s) tagCnt.set(it.tag, (tagCnt.get(it.tag) || 0) + 1);
+    const topTags = [...tagCnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14);
+    tagSel.innerHTML = `<option value="">全部标签 (${totalSents})</option>` +
+      topTags.map(([t, c]) => `<option value="${escAttr(t)}">${esc(t)} (${c})</option>`).join("");
+    tagSel.value = prevVal;
+  }
+
+  const clearBtn = document.getElementById("btnClearGsRange");
+  if (clearBtn) {
+    const hasRange = !!(gsDatePrefix || gsWeekRange);
+    clearBtn.classList.toggle("hidden", !hasRange);
+    clearBtn.textContent = gsWeekRange ? `仅看 ${gsWeekRange.label} ✕` : (gsDatePrefix ? `仅看 ${gsDatePrefix} ✕` : "清除筛选 ✕");
+  }
+
+  const q = (document.getElementById("gsSearch")?.value || "").trim().toLowerCase();
+  const tagFilter = tagSel?.value || "";
+  const filteredDays = [];
+  for (const day of allDays) {
+    if (gsDatePrefix && !day.d.startsWith(gsDatePrefix)) continue;
+    if (gsWeekRange && (day.d < gsWeekRange.start || day.d > gsWeekRange.end)) continue;
+    const sList = day.s.filter((it) => {
+      if (tagFilter && it.tag !== tagFilter) return false;
+      if (q && !day.d.includes(q) && !it.t.toLowerCase().includes(q) && !String(it.tag).toLowerCase().includes(q) && !String(it.note || "").toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (sList.length) filteredDays.push({ d: day.d, s: sList });
+  }
+
+  const box = document.getElementById("gsListBox");
+  const hint = document.getElementById("gsFilterHint");
+  if (hint) {
+    const fSents = filteredDays.reduce((a, b) => a + b.s.length, 0);
+    hint.textContent = `当前筛选：${filteredDays.length} 天 · ${fSents} 句（点任意句「🔊」听地道人声）`;
+  }
+
+  if (!filteredDays.length) {
+    box.innerHTML = `<div class="muted" style="padding:14px 0;text-align:center">当前筛选条件下暂无金句。</div>`;
+    return;
+  }
+
+  if (gsView === "week") {
+    const wMap = new Map();
+    for (const day of filteredDays) {
+      const wkMon = mondayOf(day.d);
+      const cur = wMap.get(wkMon) || { start: wkMon, end: addDays(wkMon, 6), days: 0, sents: 0, tags: new Map() };
+      cur.days++;
+      cur.sents += day.s.length;
+      for (const it of day.s) cur.tags.set(it.tag, (cur.tags.get(it.tag) || 0) + 1);
+      wMap.set(wkMon, cur);
+    }
+    const weeks = [...wMap.values()].sort((a, b) => b.start.localeCompare(a.start));
+    box.innerHTML = weeks.slice(0, 60).map((w) => {
+      const pct = Math.min(100, Math.round((w.days / 7) * 100));
+      const topT = [...w.tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => t).join(" · ");
+      return `<div class="gs-stat-row" data-pick-week="${w.start}|${w.end}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b>📅 ${esc(w.start)} ~ ${esc(w.end.slice(5))}</b>
+          <span class="badge ${w.days >= 5 ? "ok" : "amber"} tabular">${w.days} / 7 天 · ${w.sents} 句</span>
+        </div>
+        <div class="progress-bar" style="margin:7px 0 5px;height:6px"><span style="width:${pct}%"></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:.76rem">
+          <span class="muted">${esc(topT)}</span>
+          <span style="color:var(--brand);font-weight:650">展开本周金句 →</span>
+        </div>
+      </div>`;
+    }).join("");
+    box.querySelectorAll("[data-pick-week]").forEach((row) => {
+      row.onclick = () => {
+        const [start, end] = row.dataset.pickWeek.split("|");
+        gsWeekRange = { start, end, label: `${start.slice(5)}~${end.slice(5)}` };
+        gsDatePrefix = "";
+        switchGsView("day");
+      };
+    });
+    return;
+  }
+
+  if (gsView === "month") {
+    const mMap = new Map();
+    for (const day of filteredDays) {
+      const ym = day.d.slice(0, 7);
+      const cur = mMap.get(ym) || { ym, days: 0, sents: 0, tags: new Map() };
+      cur.days++;
+      cur.sents += day.s.length;
+      for (const it of day.s) cur.tags.set(it.tag, (cur.tags.get(it.tag) || 0) + 1);
+      mMap.set(ym, cur);
+    }
+    const months = [...mMap.values()].sort((a, b) => b.ym.localeCompare(a.ym));
+    box.innerHTML = months.map((m) => {
+      const pct = Math.min(100, Math.round((m.days / 30) * 100));
+      const topT = [...m.tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, c]) => `${t}(${c})`).join(" · ");
+      return `<div class="gs-stat-row" data-pick-month="${m.ym}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b>🗓️ ${esc(m.ym)}</b>
+          <span class="badge ${m.days >= 20 ? "ok" : "amber"} tabular">${m.days} 天 · ${m.sents} 句</span>
+        </div>
+        <div class="progress-bar" style="margin:7px 0 5px;height:6px"><span style="width:${pct}%"></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:.76rem;gap:8px;flex-wrap:wrap">
+          <span class="muted">${esc(topT)}</span>
+          <span style="color:var(--brand);font-weight:650;white-space:nowrap">展开本月金句 →</span>
+        </div>
+      </div>`;
+    }).join("");
+    box.querySelectorAll("[data-pick-month]").forEach((row) => {
+      row.onclick = () => {
+        gsDatePrefix = row.dataset.pickMonth;
+        gsWeekRange = null;
+        switchGsView("day");
+      };
+    });
+    return;
+  }
+
+  // 按日明细（分页 30 天/页，丝滑零卡顿）
+  const slice = filteredDays.slice(0, gsPageSize);
+  let html = slice.map((day) => `
+    <div class="gs-day-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+        <b class="tabular" style="font-size:.92rem;color:var(--brand-ink)">📅 ${esc(day.d)}</b>
+        <span class="muted" style="font-size:.75rem">${day.s.length} 句</span>
+      </div>
+      ${day.s.map((it, si) => `
+        <div class="gs-sent-row">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div style="min-width:0;flex:1;font-size:.92rem;line-height:1.62;color:var(--ink);white-space:pre-line">${esc(it.t)}</div>
+            <div style="display:flex;gap:5px;flex:none">
+              <button type="button" class="btn sm secondary" data-gs-play="${escAttr(it.t)}" style="min-height:28px;padding:2px 8px;font-size:.75rem">🔊</button>
+              ${it.id ? `<button type="button" class="btn sm ghost" data-gs-del="${it.id}" style="min-height:28px;padding:2px 7px;font-size:.74rem" title="删除手动金句">🗑️</button>` : ""}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">
+            <span class="badge ${it.origin === "manual" ? "ok" : (it.origin === "diary" ? "amber" : "blue")}" style="font-size:.7rem">${esc(it.tag)}</span>
+            ${it.note ? `<span class="muted" style="font-size:.78rem">${esc(it.note)}</span>` : ""}
+          </div>
+        </div>`).join("")}
+    </div>`).join("");
+
+  if (filteredDays.length > gsPageSize) {
+    html += `<button type="button" class="btn secondary full" id="btnGsMore">加载更多（已显示 ${slice.length} / ${filteredDays.length} 天）▾</button>`;
+  }
+  box.innerHTML = html;
+
+  box.querySelectorAll("[data-gs-play]").forEach((b) => {
+    b.onclick = () => playCoachTts(b.dataset.gsPlay, {
+      rate: 0.94,
+      mode: "fast",
+      onState: (st) => { b.textContent = st === "playing" ? "⏹" : (st === "loading" ? "⏳" : "🔊"); }
+    });
+  });
+  box.querySelectorAll("[data-gs-del]").forEach((b) => {
+    b.onclick = async () => {
+      const id = Number(b.dataset.gsDel);
+      if (!id || !confirm("确定删除这条手动新增的金句吗？")) return;
+      try {
+        await sbDelete("diary_entries", `id=eq.${id}`);
+        entries = entries.filter((x) => Number(x.id) !== id);
+        try { localStorage.setItem("ailearn_v4_diaries_v1", JSON.stringify(entries.slice(0, 60))); } catch {}
+        renderSentencesView();
+        refreshGoldenBanner();
+        showToast("🗑️ 已删除该金句");
+      } catch (err) {
+        showToast(err.message || "删除失败");
+      }
+    };
+  });
+  const moreBtn = document.getElementById("btnGsMore");
+  if (moreBtn) {
+    moreBtn.onclick = () => {
+      gsPageSize += 40;
+      renderSentencesView();
+    };
+  }
+}
+
+function switchGsView(v) {
+  gsView = v;
+  gsPageSize = 30;
+  document.querySelectorAll("#gsViewTabs [data-gs-view]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.gsView === v);
+  });
+  renderSentencesView();
+}
+
+document.querySelectorAll("#gsViewTabs [data-gs-view]").forEach((b) => {
+  b.onclick = () => switchGsView(b.dataset.gsView);
+});
+document.getElementById("gsSearch").addEventListener("input", () => { gsPageSize = 30; renderSentencesView(); });
+document.getElementById("gsTagFilter").addEventListener("change", () => { gsPageSize = 30; renderSentencesView(); });
+document.getElementById("btnClearGsRange").onclick = () => {
+  gsDatePrefix = "";
+  gsWeekRange = null;
+  renderSentencesView();
+};
+document.getElementById("btnRandom5Review").onclick = () => {
+  const all = getMergedSentenceDays().flatMap((d) => d.s.map((x) => ({ ...x, d: d.d })));
+  if (!all.length) return;
+  const picks = [];
+  const used = new Set();
+  while (picks.length < Math.min(5, all.length)) {
+    const i = Math.floor(Math.random() * all.length);
+    if (!used.has(i)) { used.add(i); picks.push(all[i]); }
+  }
+  const rBox = document.getElementById("gsRandomBox");
+  rBox.classList.remove("hidden");
+  rBox.innerHTML = `<div class="golden-box" style="margin-top:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b style="color:var(--amber-ink)">🎲 随机抽检 5 句历史金句（点 🔊 听音复述一遍！）</b>
+      <button type="button" class="btn sm secondary" id="btnCloseRand5" style="min-height:26px;padding:2px 8px;font-size:.74rem">收起</button>
+    </div>
+    ${picks.map((it) => `<div style="padding:7px 0;border-top:1px dashed #fcd34d;display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+      <div style="font-size:.88rem;line-height:1.55"><div>${esc(it.t)}</div><div class="muted" style="font-size:.73rem">${esc(it.d)} · ${esc(it.tag)}</div></div>
+      <button type="button" class="btn sm secondary" data-rand-play="${escAttr(it.t)}" style="flex:none;min-height:28px;padding:2px 8px">🔊</button>
+    </div>`).join("")}
+  </div>`;
+  rBox.querySelector("#btnCloseRand5").onclick = () => rBox.classList.add("hidden");
+  rBox.querySelectorAll("[data-rand-play]").forEach((b) => {
+    b.onclick = () => playCoachTts(b.dataset.randPlay, {
+      rate: 0.94,
+      mode: "fast",
+      onState: (st) => { b.textContent = st === "playing" ? "⏹" : (st === "loading" ? "⏳" : "🔊"); }
+    });
+  });
+};
+
+document.getElementById("manualSentenceForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const d = document.getElementById("msDate").value || today;
+  const tag = document.getElementById("msTag").value || "#每日一句";
+  const text = document.getElementById("msText").value.trim();
+  const note = document.getElementById("msNote").value.trim();
+  if (text.length < 3) { showToast("请输入至少 3 个字符的英文句子"); return; }
+  const btn = document.getElementById("btnAddManualSentence");
+  btn.disabled = true;
+  btn.textContent = "保存中…";
+  const payload = {
+    entry_date: d,
+    raw_text: text,
+    corrected_text: text,
+    i_plus_1_text: note || text,
+    golden_sentence: text,
+    golden_source: tag,
+    model_used: "manual_sentence"
+  };
+  try {
+    let saved = { ...payload, id: null, created_at: new Date().toISOString() };
+    if (isSignedIn()) {
+      const rows = await sbPost("diary_entries", payload, { prefer: "return=representation" });
+      if (Array.isArray(rows) && rows[0]) saved = rows[0];
+    }
+    cacheLocalDiaryEntry(saved);
+    entries = [saved, ...entries];
+    document.getElementById("msText").value = "";
+    document.getElementById("msNote").value = "";
+    refreshGoldenBanner();
+    renderHistory();
+    renderSentencesView();
+    showToast(`✅ 已保存 ${d} 每日金句并同步云端！首页金句已点亮！`, 3500);
+  } catch (err) {
+    showToast(err.message || "保存失败，请先登录", 3800);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✅ 保存到我的每日金句库";
+  }
+};
+
 async function init() {
+  routeDiaryByHash();
   populateMicSelect(document.getElementById("diaryMicSelect"));
-  entries = await loadDiaryEntries(30);
-  const todayEntries = entries.filter((e) => e.entry_date === today);
-  const todayEntry = todayEntries.find((e) => Number(e.shadow_score || 0) >= 75) || todayEntries[0];
+  entries = await loadDiaryEntries(200);
+  const diaryOnlyToday = entries.filter((e) => e.entry_date === today && e.model_used !== "manual_sentence");
+  const todayEntry = diaryOnlyToday.find((e) => Number(e.shadow_score || 0) >= 75) || diaryOnlyToday[0];
   if (todayEntry) {
     activeEntry = todayEntry;
     stepState.write = true;
@@ -856,6 +1351,7 @@ async function init() {
   }
   refreshGoldenBanner();
   renderHistory();
+  if (yuqueArchiveDays) renderSentencesView();
 
   let seedWords = [];
   const eudic = await fetchEudicCoreWords(16);

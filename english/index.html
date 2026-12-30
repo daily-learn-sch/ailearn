@@ -275,7 +275,7 @@
 
       <div id="aiBillingTodayBox" class="muted" style="font-size:.86rem">加载今日实时 AI 费用与额度…</div>
 
-      <details style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line)">
+      <details id="aiBudgetDetails" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--line)">
         <summary style="cursor:pointer;font-weight:700;font-size:.86rem;color:var(--ink)">🛡️ 设置每日硬上限（触顶自动熔断，保护钱包）▾</summary>
         <form id="aiBudgetForm" style="display:grid;gap:8px;margin-top:10px">
           <div class="grid-2">
@@ -368,8 +368,16 @@ function activateStatsTab(tab) {
 function routeStatsByHash() {
   const h = (location.hash || "").toLowerCase();
   if (h === "#defect-radar" || h === "#defects") activateStatsTab("defects");
-  else if (h === "#ai-billing" || h === "#coach" || h === "#coachcard" || h === "#advancedtoolbox") activateStatsTab("coach");
-  else activateStatsTab("overview");
+  else if (h === "#ai-billing" || h === "#coach" || h === "#coachcard" || h === "#advancedtoolbox") {
+    activateStatsTab("coach");
+    if (h === "#ai-billing") {
+      const det = document.getElementById("aiBudgetDetails");
+      if (det) det.open = true;
+      requestAnimationFrame(() => {
+        document.getElementById("ai-billing")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  } else activateStatsTab("overview");
 }
 document.querySelectorAll("#statsTopTabs [data-st-tab]").forEach((b) => {
   b.onclick = () => activateStatsTab(b.dataset.stTab);
@@ -716,7 +724,11 @@ async function init() {
 
   const a2Done = Object.values(currMap).filter((c) => c.kind === "a2_listening" && c.status === "done").length;
   const murphyDone = Object.values(currMap).filter((c) => c.kind === "murphy_grammar" && c.status === "done").length;
-  const recentDensities = diaries.slice(0, 7).map((d) => Number(d.error_density)).filter(Number.isFinite);
+  const recentDensities = diaries
+    .filter((d) => d.model_used !== "manual_sentence" && d.error_density != null)
+    .slice(0, 7)
+    .map((d) => Number(d.error_density))
+    .filter(Number.isFinite);
   const avgErrDensity = recentDensities.length ? Math.round((recentDensities.reduce((a, b) => a + b, 0) / recentDensities.length) * 10) / 10 : null;
   const distractions = weekDays.filter((x) => x.distraction && x.distraction !== "无（按计划完成）").map((x) => `${x.date.slice(5)}:${x.distraction}`);
   const latestBlind = benchmarks.find((b) => b.kind === "ielts_blind") || null;

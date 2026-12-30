@@ -1948,10 +1948,12 @@ ${MURPHY_TOP_9_RULES}
   try {
     const reqEntryId = body?.entry_id ? Number(body.entry_id) : null;
     const normRaw = rawText.toLowerCase().replace(/\s+/g, " ").trim();
-    const todayRows = await sbAdminGet(env, "diary_entries", `entry_date=eq.${shanghaiToday()}&order=created_at.desc&limit=10`).catch(() => []);
+    const todayRows = await sbAdminGet(env, "diary_entries", `entry_date=eq.${shanghaiToday()}&order=created_at.desc&limit=15`).catch(() => []);
     const matched = (Array.isArray(todayRows) ? todayRows : []).find((r) =>
-      (reqEntryId && Number(r.id) === reqEntryId) ||
-      String(r.raw_text || "").toLowerCase().replace(/\s+/g, " ").trim() === normRaw
+      r.model_used !== "manual_sentence" && (
+        (reqEntryId && Number(r.id) === reqEntryId) ||
+        String(r.raw_text || "").toLowerCase().replace(/\s+/g, " ").trim() === normRaw
+      )
     );
     if (matched?.id) {
       const patched = await sbAdminPatch(env, "diary_entries", `id=eq.${matched.id}`, rowPayload);
@@ -1997,11 +1999,11 @@ async function handleDiaryShadow(req, env) {
   try {
     let targetRow = null;
     if (entryId && Number.isFinite(entryId)) {
-      const arr = await sbAdminGet(env, "diary_entries", `id=eq.${entryId}&select=id,shadow_score&limit=1`);
-      targetRow = Array.isArray(arr) ? arr[0] : null;
+      const arr = await sbAdminGet(env, "diary_entries", `id=eq.${entryId}&select=id,shadow_score,model_used&limit=1`);
+      targetRow = Array.isArray(arr) && arr[0]?.model_used !== "manual_sentence" ? arr[0] : null;
     } else {
-      const latest = await sbAdminGet(env, "diary_entries", `entry_date=eq.${shanghaiToday()}&select=id,shadow_score&order=created_at.desc&limit=1`);
-      targetRow = Array.isArray(latest) ? latest[0] : null;
+      const latest = await sbAdminGet(env, "diary_entries", `entry_date=eq.${shanghaiToday()}&select=id,shadow_score,model_used&order=created_at.desc&limit=10`);
+      targetRow = Array.isArray(latest) ? latest.find((r) => r.model_used !== "manual_sentence") || null : null;
     }
     if (targetRow?.id) {
       // 保留历史最高分，不因一次重录发挥失常把已通关的高分降回低分
@@ -2437,7 +2439,7 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
     sbAdminGet(env, "speaking_sessions", `speak_date=eq.${today}&select=id,band_est,feedback&limit=10`),
     sbAdminGet(env, "writing_drills", `write_date=eq.${today}&select=id,score&limit=10`),
     sbAdminGet(env, "ielts_attempts", `attempt_date=eq.${today}&select=id&limit=1`),
-    sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&select=id,shadow_score&limit=5`),
+    sbAdminGet(env, "diary_entries", `entry_date=eq.${today}&select=id,shadow_score,model_used&limit=10`),
     sbAdminGet(env, "daily_habit_logs", `log_date=eq.${today}&select=eudic_done,listening_done,italki_done,murphy_unit,day_mode,note&limit=1`),
     sbAdminGet(env, "curriculum_progress", `select=kind,status,completed_at,updated_at&order=updated_at.desc&limit=20`)
   ]);
@@ -2454,8 +2456,10 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
   const murphyToday = !!h.murphy_unit || (currs || []).some((c) => (c.kind === "murphy_grammar" || c.kind === "murphy_debt") && shanghaiYMD(c.completed_at || c.updated_at) === today && c.status === "done");
   const listenDone = !!(a2Today || drills.length || realActs.some((a) => String(a).startsWith("listening_") || String(a).startsWith("englishpod")));
   const readDone = !!(reads.length || realActs.includes("reading"));
-  const diaryShadowed = diaries.some((d) => Number(d.shadow_score || 0) >= 75);
-  const diaryAny = diaries.length > 0;
+  const manualGoldenDone = diaries.some((d) => d.model_used === "manual_sentence");
+  const realDiaries = diaries.filter((d) => d.model_used !== "manual_sentence");
+  const diaryShadowed = realDiaries.some((d) => Number(d.shadow_score || 0) >= 75);
+  const diaryAny = realDiaries.length > 0;
   const validSpeaks = (speaks || []).filter((s) => s.band_est != null && Number(s.band_est) >= 4.0 && (s.feedback?.uptake_required !== true || s.feedback?.uptake_passed === true));
   const speakPendingUptake = (speaks || []).some((s) => s.band_est != null && Number(s.band_est) >= 4.0 && s.feedback?.uptake_required === true && s.feedback?.uptake_passed !== true);
   const validWrites = (writes || []).filter((w) => w.score != null && Number(w.score) >= 60);
@@ -2481,8 +2485,10 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
     if (!h.eudic_done) missing.push("🗂 欧路词典 40 词听音（历史累计 379+ 天，刷完回首页勾选）");
     if (stage !== "midday") {
       if (!h.listening_done) missing.push("🎧 每日英语听力 15–20m（历史累计 884+ 天，听完回首页勾选）");
-      if (!diaryAny) missing.push("📝 今日微日记 & 金句（3 句真实英语 + 录音跟读）");
-      else if (!diaryShadowed) missing.push("🎙️ 今日微日记第 3 步：真人开口跟读拿 ≥75 分");
+      if (!manualGoldenDone && !diaryShadowed) {
+        if (!diaryAny) missing.push("📝 今日每日金句 / 微日记（手动记 1 句或写微日记跟读）");
+        else missing.push("🎙️ 今日微日记第 3 步：真人开口跟读拿 ≥75 分");
+      }
     }
   }
 

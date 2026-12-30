@@ -1,5 +1,5 @@
 // AI Learn v3.5.1 前端 AI 教练客户端（全局可切换引擎：默认 Gemini Neon XHIGH / OpenAI Astra 6.3 / OpenRouter Fable 5.2 / Workers AI）
-import { getApiBase } from "./config.js";
+import { getApiBase, resolveRoot } from "./config.js";
 import { getAccessToken, isSignedIn } from "./auth.js";
 import { speakEnglish, pauseAllPageAudio } from "./audio-guard.js";
 
@@ -434,10 +434,25 @@ export function renderAiPendingBox(message, retryId, retryLabel = "🔄 切引�
   </div>`;
 }
 
+export function isBudgetLimitMessage(msg) {
+  return /上限|熔断|budget|429/i.test(String(msg || ""));
+}
+
 export function renderAiErrorBox(message, retryId, retryLabel = "🔄 立即重试") {
-  return `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-    <span>⚠️ ${escMini(message || "AI 请求失败，请重试或切换引擎")}</span>
-    <button type="button" class="btn sm secondary" id="${escMini(retryId)}" style="min-height:28px;padding:2px 9px;font-size:.76rem;flex:none">${escMini(retryLabel)}</button>
+  const isCap = isBudgetLimitMessage(message);
+  const capBtn = isCap
+    ? `<a class="btn sm amber" href="${escMini(resolveRoot("english/index.html#ai-billing"))}" style="min-height:28px;padding:2px 9px;font-size:.76rem;flex:none">💰 调高日上限 →</a>`
+    : "";
+  const capNote = isCap
+    ? `<div style="width:100%;font-size:.75rem;color:#991b1b;opacity:.92;margin-top:2px">💡 这是本系统内置的每日钱包保护线（非模型官网限额），点右侧「💰 调高日上限」即可随时修改，或切上方引擎为「⚡ Workers AI(免)」。</div>`
+    : "";
+  return `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+    <span style="flex:1;min-width:180px">⚠️ ${escMini(message || "AI 请求失败，请重试或切换引擎")}</span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;flex:none">
+      ${capBtn}
+      <button type="button" class="btn sm secondary" id="${escMini(retryId)}" style="min-height:28px;padding:2px 9px;font-size:.76rem;flex:none">${escMini(retryLabel)}</button>
+    </div>
+    ${capNote}
   </div>`;
 }
 

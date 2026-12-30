@@ -6,10 +6,10 @@ import { sbGet, sbUpsert, sbPost, isMissingTableError } from "./supabase.js";
 // ---------- 1. 历史连胜与客观基线（绝不断裂用户心理锚点） ----------
 export const BASELINE_STREAKS = {
   baseDate: "2026-12-27", // 欧路 379 天 & 每日听力 884 天已包含 2026-12-27 当日
-  goldenBaseDate: "2026-12-26", // 语雀 417 天截止于 12-26，12-27 起每写 1 篇微日记顺延第 418/419… 天
+  goldenBaseDate: "2026-12-27", // 语雀真实全量导出共 415 个去重打卡日（2024-12-12 至 2026-12-27），12-28 起按站内微日记/手动金句精确顺延
   eudicDays: 379,
   listeningTotalDays: 884,
-  goldenSentenceDays: 417,
+  goldenSentenceDays: 415,
   officialBaselineDate: "2026-07-12",
   officialBaselineBand: 4.25
 };
@@ -386,7 +386,7 @@ export async function saveCurriculumItem(item) {
   return { ...next, synced: false };
 }
 
-export async function loadDiaryEntries(limit = 40) {
+export async function loadDiaryEntries(limit = 200) {
   const local = readLs(LS_DIARY, []);
   if (isSignedIn() && !missingTables.has("diary_entries")) {
     try {
@@ -405,11 +405,13 @@ export async function loadDiaryEntries(limit = 40) {
 export function cacheLocalDiaryEntry(entry) {
   if (!entry) return;
   const list = readLs(LS_DIARY, []);
-  const next = [entry, ...list.filter((x) => !(entry.id && x.id === entry.id))].slice(0, 60);
+  const next = [entry, ...list.filter((x) => !(entry.id && x.id === entry.id))].slice(0, 200);
   writeLs(LS_DIARY, next);
-  if (Number(entry.shadow_score || 0) >= 75 || entry.shadowed === true) {
+  if (entry.model_used === "manual_sentence" || Number(entry.shadow_score || 0) >= 75 || entry.shadowed === true) {
     try {
-      window.dispatchEvent(new CustomEvent("ailearn:task-completed", { detail: { activity: "micro_diary" } }));
+      window.dispatchEvent(new CustomEvent("ailearn:task-completed", {
+        detail: { activity: entry.model_used === "manual_sentence" ? "golden_sentence" : "micro_diary" }
+      }));
     } catch {}
   }
 }
@@ -419,7 +421,7 @@ export function computeGoldenSentenceDay(entries = []) {
     (entries || [])
       .filter((e) => {
         if (!e || !e.entry_date || e.entry_date <= BASELINE_STREAKS.goldenBaseDate) return false;
-        if (e.shadow_score == null && e.shadowed == null) return true;
+        if (e.model_used === "manual_sentence") return true;
         return Number(e.shadow_score || 0) >= 75 || e.shadowed === true;
       })
       .map((e) => e.entry_date)

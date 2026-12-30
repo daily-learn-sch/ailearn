@@ -1,4 +1,4 @@
-const CACHE_NAME = "ailearn-v20261230-63";
+const CACHE_NAME = "ailearn-v20261230-64";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",
@@ -21,6 +21,7 @@ const STATIC_ASSETS = [
   "/shared/audio-guard.js",
   "/shared/shell.js",
   "/diary/index.html",
+  "/data/yuque-daily-sentences.json",
   "/reading/reading.html",
   "/ielts/index.html"
 ];

@@ -37,6 +37,55 @@
 .sec p .sent.marked { background: #fef9c3; border-radius: 4px; }
 .sent-mark, .sent-ai { background: none; border: none; cursor: pointer; font-size: 0.74rem; opacity: 0.42; padding: 0 2px; }
 .sent-mark.on, .sent-mark:hover, .sent-ai:hover { opacity: 1; }
+#peekModal {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(17, 24, 21, 0.48);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 10px calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 10px);
+}
+@media (min-width: 720px) {
+  #peekModal { align-items: center; padding: 24px; }
+}
+#peekModal.hidden { display: none; }
+.peek-sheet {
+  width: min(100%, 680px);
+  max-height: 78vh;
+  background: var(--surface);
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.peek-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  flex: none;
+}
+#peekModalBody {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px 20px;
+}
+#peekModalBody #artBody {
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}
 #sentModal {
   position: fixed;
   left: 50%;
@@ -51,7 +100,7 @@
   border-radius: 18px;
   padding: 16px;
   box-shadow: var(--shadow-lg);
-  z-index: 65;
+  z-index: 75;
 }
 #lookup {
   position: fixed;
@@ -64,7 +113,7 @@
   border-radius: 16px;
   padding: 15px 16px;
   box-shadow: var(--shadow-lg);
-  z-index: 60;
+  z-index: 70;
 }
 #lookup .lx { position: absolute; top: 10px; right: 12px; color: #aaa; font-size: 1.3rem; background: none; border: none; cursor: pointer; }
 .q-opt {
@@ -205,6 +254,20 @@
   </section>
 </main>
 
+<!-- v5.4 原文浮层回看抽屉（做题时随时对照原文，关闭直回当前题，零跳页） -->
+<div id="peekModal" class="hidden" role="dialog" aria-modal="true" aria-label="回看原文">
+  <div class="peek-sheet">
+    <div class="peek-head">
+      <div style="min-width:0">
+        <div style="font-size:.94rem;font-weight:750;line-height:1.25">📖 原文回看</div>
+        <div class="muted" id="peekSubHint" style="font-size:.73rem;margin-top:2px">点词可查释义 · 点 🔍 可拆长难句</div>
+      </div>
+      <button type="button" class="btn sm" id="peekModalClose" style="flex:none">✕ 回到本题</button>
+    </div>
+    <div id="peekModalBody"></div>
+  </div>
+</div>
+
 <!-- AI 长难句拆解弹层 -->
 <div id="sentModal" class="hidden">
   <div class="card-head" style="margin-bottom:6px;align-items:center">
@@ -244,7 +307,7 @@ import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { pushToEudic, EUDIC_CORE_BOOK_NAME, isAutoSyncEudicEnabled } from "../shared/v4.js";
 import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
 import {
-  callCoachApi, callCoachApiCached, peekCoachCache, makeAiCacheKey,
+  callCoachApi, callCoachApiCached, peekCoachCache, makeAiCacheKey, isBudgetLimitMessage, setPreferredProvider,
   formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection
 } from "../shared/coach.js";
 import { recordRepeatErrors, renderRepeatAlertHtml, mountChoiceRetakeGate, hydrateRepeatErrorsFromCloud } from "../shared/uptake.js";
@@ -741,7 +804,25 @@ async function analyzeSentenceWithAi(sentenceText, { forceRefresh = false } = {}
       refBtn.disabled = false;
       refBtn.textContent = "🔄 重试";
     }
-    body.innerHTML = `<div style="color:var(--danger);margin-bottom:8px">${esc(e.message || "长难句拆解失败")}</div><div class="muted" style="font-size:.8rem">可切上方引擎胶囊后点右上角「🔄 重试」。</div>`;
+    const errMsg = e.message || "长难句拆解失败";
+    const isCap = isBudgetLimitMessage(errMsg);
+    body.innerHTML = `
+      <div style="color:var(--danger);margin-bottom:8px;line-height:1.55">${esc(errMsg)}</div>
+      ${isCap ? `
+        <div class="btn-row" style="gap:8px;margin-bottom:8px">
+          <a class="btn sm amber" href="../english/index.html#ai-billing">💰 去调高日上限 →</a>
+          <button type="button" class="btn sm ghost" id="btnSentSwitchFree">⚡ 切免费引擎立即重试</button>
+        </div>
+        <div class="muted" style="font-size:.76rem;line-height:1.5">💡 这是本系统内置的每日钱包保护线（非模型官网限制），在「战报 → AI 费用看板」随时可改大。</div>
+      ` : `<div class="muted" style="font-size:.8rem">可切上方引擎胶囊后点右上角「🔄 重试」。</div>`}`;
+    const swFree = document.getElementById("btnSentSwitchFree");
+    if (swFree) {
+      swFree.onclick = (ev) => {
+        ev.stopPropagation();
+        setPreferredProvider("workersAi");
+        analyzeSentenceWithAi(clean, { forceRefresh: true });
+      };
+    }
   }
 }
 
@@ -905,11 +986,53 @@ function startQuiz() {
   renderQ();
 }
 
-document.getElementById("peekBtn").onclick = () => {
-  const w = document.getElementById("articleWrap");
-  w.classList.toggle("hidden");
-  document.getElementById("peekBtn").textContent = w.classList.contains("hidden") ? "👀 回看原文" : "🙈 收起原文";
-};
+let peekScrollTop = 0;
+
+function openPeekModal() {
+  const modal = document.getElementById("peekModal");
+  const bodySlot = document.getElementById("peekModalBody");
+  const artBody = document.getElementById("artBody");
+  if (!modal || !bodySlot || !artBody) return;
+  if (artBody.parentElement !== bodySlot) bodySlot.appendChild(artBody);
+  artBody.classList.remove("hidden");
+  const closeBtn = document.getElementById("peekModalClose");
+  if (closeBtn && article?.quiz?.length) {
+    closeBtn.textContent = `✕ 回到第 ${qIdx + 1}/${article.quiz.length} 题`;
+  }
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => { bodySlot.scrollTop = peekScrollTop; });
+}
+
+function closePeekModal() {
+  const modal = document.getElementById("peekModal");
+  const bodySlot = document.getElementById("peekModalBody");
+  const artBody = document.getElementById("artBody");
+  const artWrap = document.getElementById("articleWrap");
+  if (bodySlot && !modal.classList.contains("hidden")) {
+    peekScrollTop = bodySlot.scrollTop;
+  }
+  if (artBody && artWrap && artBody.parentElement !== artWrap) {
+    artWrap.appendChild(artBody);
+  }
+  if (modal) modal.classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+document.getElementById("peekBtn").onclick = openPeekModal;
+document.getElementById("peekModalClose").onclick = closePeekModal;
+document.getElementById("peekModal").addEventListener("click", (e) => {
+  if (e.target !== e.currentTarget) return;
+  const sm = document.getElementById("sentModal");
+  const lk = document.getElementById("lookup");
+  if ((sm && !sm.classList.contains("hidden")) || (lk && !lk.classList.contains("hidden"))) return;
+  closePeekModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !document.getElementById("peekModal").classList.contains("hidden")) {
+    closePeekModal();
+  }
+});
 
 function renderQ() {
   const quiz = article.quiz;
@@ -967,6 +1090,7 @@ async function saveSession(score, passed) {
 }
 
 async function finishQuiz() {
+  closePeekModal();
   const quiz = article.quiz;
   let right = 0;
   const wrongItems = [];
@@ -1117,6 +1241,8 @@ async function loadHistory() {
 }
 
 async function loadArticle(pickId) {
+  closePeekModal();
+  peekScrollTop = 0;
   const today = shanghaiToday();
   let rows = [];
   if (isSignedIn()) {
