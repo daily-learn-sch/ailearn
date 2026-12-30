@@ -346,7 +346,22 @@ function renderWarmPills() {
   }
   if (cG) {
     cG.classList.toggle("on", !!todayStatus.diaryDoneToday);
-    cG.textContent = `${todayStatus.diaryDoneToday ? "✓" : "📝"} 金句 ${w.goldenTotal}`;
+    if (todayStatus.diaryDoneToday) {
+      cG.textContent = `✓ 金句 ${w.goldenTotal}`;
+      cG.style.borderColor = "";
+      cG.style.background = "";
+      cG.style.color = "";
+    } else if (todayStatus.diaryDraftToday) {
+      cG.textContent = `⏳ 金句·待补跟读`;
+      cG.style.borderColor = "#fbbf24";
+      cG.style.background = "#fffbeb";
+      cG.style.color = "#92400e";
+    } else {
+      cG.textContent = `📝 金句 ${w.goldenTotal}`;
+      cG.style.borderColor = "";
+      cG.style.background = "";
+      cG.style.color = "";
+    }
   }
 }
 
@@ -578,6 +593,14 @@ function renderSchedule({ commitBadge = true } = {}) {
     if (!h.listening_done) pendingItems.push({ short: "每日听力" });
     const hasCoreDiary = plan.coreTasks.some((t) => !t.passed && String(t.href || "").startsWith("diary/"));
     if (!todayStatus.diaryDoneToday && !hasCoreDiary) pendingItems.push({ short: "微日记跟读" });
+  }
+  const syncHintEl = document.getElementById("warmSyncHint");
+  if (syncHintEl) {
+    if (pendingItems.length > 0) {
+      syncHintEl.innerHTML = `<span style="color:#b45309;font-weight:700">还差 ${pendingItems.length} 项：${esc(pendingItems.map((x) => x.short).join(" · "))}</span>`;
+    } else {
+      syncHintEl.innerHTML = `<span style="color:#15803d;font-weight:700">✅ 今日全部闭环</span>`;
+    }
   }
   if (commitBadge) {
     lastCommitted = true;

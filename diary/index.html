@@ -158,7 +158,16 @@
   <section class="card">
     <div class="card-head">
       <h2>📚 微日记 &amp; 跟读回听时间线</h2>
-      <span class="muted tabular" id="histCount">0 篇</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <select class="input" id="diaryMicSelect" style="width:auto;max-width:190px;padding:3px 8px;font-size:.76rem" title="选择跟读麦克风（自动避开静音 iPhone 连续互通麦）"><option value="">🎙️ 自动防静音麦</option></select>
+        <span class="muted tabular" id="histCount">0 篇</span>
+      </div>
+    </div>
+    <div id="diaryMicMeterWrap" class="hidden" style="margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.76rem;margin-bottom:4px">
+        <span id="diaryMicLiveMsg" class="muted">🎙️ 麦克风实时音量监测中…</span>
+      </div>
+      <div style="height:6px;border-radius:999px;background:#e5e7eb;overflow:hidden"><div id="diaryMicMeterFill" style="height:100%;width:0%;background:#10b981;transition:width .08s linear"></div></div>
     </div>
     <div id="diaryHistory"><div class="muted">加载中…</div></div>
   </section>
@@ -171,7 +180,11 @@ import {
   computeGoldenSentenceDay, pushToEudic, fetchEudicCoreWords, trackStudyEvent,
   isAutoSyncEudicEnabled, setAutoSyncEudicEnabled
 } from "../shared/v4.js";
-import { sbUploadStorage } from "../shared/supabase.js";
+import { sbUploadStorage, sbDelete } from "../shared/supabase.js";
+import {
+  populateMicSelect, openGuardedMicStream, createPreferredRecorder,
+  startMicLevelMonitor, isLikelySilentHallucination
+} from "../shared/mic.js";
 import { addWordToSrs, loadReviewDeck } from "../shared/srs.js";
 import {
   REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
@@ -207,7 +220,7 @@ let loopIdx = 0;
 let loopItems = [];
 let stepState = { write: false, review: false, shadow: false };
 let activeEntry = null;
-const shadowRec = { recording: false, starting: false, gen: 0, stream: null, recorder: null, recStart: 0, blob: null, localUrl: null, cloudUrl: null };
+const shadowRec = { recording: false, starting: false, gen: 0, stream: null, recorder: null, monitor: null, recStart: 0, blob: null, localUrl: null, cloudUrl: null };
 
 function paintPassBar() {
   const set = (id, ok) => {
@@ -243,17 +256,21 @@ document.querySelectorAll("#promptStarters [data-tpl]").forEach((btn) => {
 function cleanupShadowMic() {
   shadowRec.recording = false;
   shadowRec.starting = false;
+  if (shadowRec.monitor) { try { shadowRec.monitor.stop(); } catch {} shadowRec.monitor = null; }
+  document.getElementById("diaryMicMeterWrap")?.classList.add("hidden");
   releaseOwnedStream(shadowRec);
   try { if (shadowRec.recorder && shadowRec.recorder.state === "recording") shadowRec.recorder.stop(); } catch {}
 }
 window.addEventListener("pagehide", cleanupShadowMic);
 
-// 微日记 i+1 真人录音跟读 + Whisper 实时对比打分 + 云端回听存档
+// 微日记 i+1 真人录音跟读 + 防静音麦 + Whisper 幻觉拦截 + 云端回听存档
 async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, targetEntry = null) {
   const entryObj = targetEntry || activeEntry;
   if (shadowRec.recording) {
     if (shadowRec.recStart && Date.now() - shadowRec.recStart < REC_STOP_GUARD_MS) return;
     shadowRec.recording = false;
+    if (shadowRec.monitor) { try { shadowRec.monitor.stop(); } catch {} shadowRec.monitor = null; }
+    document.getElementById("diaryMicMeterWrap")?.classList.add("hidden");
     btnEl.disabled = true;
     btnEl.classList.remove("rec-live");
     btnEl.textContent = "⏳ 正在识别并打分…";
@@ -270,15 +287,17 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
   const gen = shadowRec.gen;
   stopCoachTts();
   pauseAllPageAudio();
+  if (shadowRec.monitor) { try { shadowRec.monitor.stop(); } catch {} shadowRec.monitor = null; }
   releaseOwnedStream(shadowRec);
 
   btnEl.disabled = true;
   btnEl.textContent = "准备麦克风…";
-  statusEl.textContent = "正在开启麦克风…";
+  statusEl.textContent = "正在开启防静音麦克风…";
 
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const pickedMic = document.getElementById("diaryMicSelect")?.value || "";
+    stream = await openGuardedMicStream(pickedMic);
   } catch {
     shadowRec.starting = false;
     btnEl.disabled = false;
@@ -289,6 +308,7 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
   if (shadowRec.gen !== gen) { releaseOwnedStream(null, stream); return; }
   shadowRec.stream = stream;
   const track = stream.getAudioTracks()[0];
+  populateMicSelect(document.getElementById("diaryMicSelect"));
   const audible = await waitForAudibleTrack(track);
   if (!audible || shadowRec.gen !== gen) {
     releaseOwnedStream(shadowRec, stream);
@@ -302,7 +322,7 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
 
   const chunks = [];
   let rec;
-  try { rec = new MediaRecorder(stream); } catch {
+  try { rec = createPreferredRecorder(stream); } catch {
     releaseOwnedStream(shadowRec, stream);
     shadowRec.starting = false;
     btnEl.disabled = false;
@@ -313,36 +333,50 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
   rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = () => {
     setTimeout(async () => {
+      if (shadowRec.monitor) { try { shadowRec.monitor.stop(); } catch {} shadowRec.monitor = null; }
+      document.getElementById("diaryMicMeterWrap")?.classList.add("hidden");
       releaseOwnedStream(shadowRec, stream);
       if (shadowRec.gen !== gen) return;
-      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+      const mimeType = rec.mimeType || "audio/mp4";
+      const blob = new Blob(chunks, { type: mimeType });
       const sec = shadowRec.recStart ? (Date.now() - shadowRec.recStart) / 1000 : 0;
       const info = await inspectRecBlob(blob, sec);
       btnEl.disabled = false;
-      btnEl.textContent = "🎤 再跟读一遍提分";
-      if (!info.ok && blob.size < 1200) {
-        statusEl.textContent = `⚠️ ${retryMsgText(info)}`;
-        return;
-      }
+      btnEl.textContent = "🎤 再跟读一遍";
       if (shadowRec.localUrl) { try { URL.revokeObjectURL(shadowRec.localUrl); } catch {} }
       shadowRec.blob = blob;
-      shadowRec.localUrl = URL.createObjectURL(blob);
+      shadowRec.localUrl = blob.size > 0 ? URL.createObjectURL(blob) : null;
+
+      // 严格静音/短录拦截（绝不放行十几 KB 的纯静音去送 Whisper 算 0 分！）
+      if (!info.ok) {
+        statusEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(retryMsgText(info))}（未写入 0 分！Mac 请确认时间线右上角麦克风不是 iPhone 连续互通麦）</span>`;
+        if (shadowRec.localUrl) {
+          scoreBoxEl.innerHTML = `<audio controls preload="metadata" src="${escAttr(shadowRec.localUrl)}" style="width:100%;height:34px;margin-top:6px"></audio>`;
+        }
+        return;
+      }
       statusEl.textContent = "⚡ Whisper 正在转写你的跟读并逐词判分…";
 
-      // 并行：Whisper 转写 + 云端备份音频供随时回听
-      const ext = (blob.type || "").includes("mp4") ? "m4a" : "webm";
+      const ext = mimeType.includes("mp4") ? "m4a" : "webm";
       const [transText, cloudUrl] = await Promise.all([
         transcribeViaWorker(blob, expectedText),
-        sbUploadStorage("shadowing-recordings", `diary-shadow-${Date.now()}.${ext}`, blob, blob.type || "audio/mp4").catch(() => null)
+        sbUploadStorage("shadowing-recordings", `diary-shadow-${Date.now()}.${ext}`, blob, mimeType).catch(() => null)
       ]);
       shadowRec.cloudUrl = cloudUrl;
 
       if (!transText) {
-        statusEl.textContent = "⚠️ 暂未识别到清晰英文（可先听回放检查麦克风再试一次）。";
-        scoreBoxEl.innerHTML = `<audio controls src="${escAttr(shadowRec.localUrl)}" style="width:100%;height:34px;margin-top:6px"></audio>`;
+        statusEl.textContent = "⚠️ 暂未识别到清晰英文（可先听下方回放检查麦克风再试一次，未写入 0 分）。";
+        scoreBoxEl.innerHTML = `<audio controls preload="metadata" src="${escAttr(shadowRec.localUrl || cloudUrl || "")}" style="width:100%;height:34px;margin-top:6px"></audio>`;
         return;
       }
       const graded = scoreText(expectedText, transText);
+      // 严防 Whisper 静音幻觉（如 "Thank you." / "you"）算出 0 分污染记录！
+      if (isLikelySilentHallucination(transText, graded.score)) {
+        statusEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ 疑似麦克风静音或收音极弱（仅识别出「${esc(transText)}」，得分 ${graded.score}），已拦截不覆盖云端记录！请先听回放或切回 MacBook 内置麦重录。</span>`;
+        scoreBoxEl.innerHTML = `<audio controls preload="metadata" src="${escAttr(shadowRec.localUrl || cloudUrl || "")}" style="width:100%;height:34px;margin-top:6px"></audio>`;
+        return;
+      }
+
       const passed = graded.score >= 75;
       const extraHint = graded.extraCount > 0 ? `（检测到多读 ${graded.extraCount} 个词，如怀疑识别误判可先回听上方原音）` : "";
       statusEl.textContent = passed
@@ -353,7 +387,7 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
           <span class="badge ${passed ? "ok" : "amber"}">Whisper 跟读得分 ${graded.score} 分</span>
           <span class="muted" style="font-size:.76rem">已存云端，可在下方时间线随时回听</span>
         </div>
-        <audio controls src="${escAttr(cloudUrl || shadowRec.localUrl)}" style="width:100%;height:34px;margin-bottom:8px"></audio>
+        <audio controls preload="metadata" src="${escAttr(cloudUrl || shadowRec.localUrl)}" style="width:100%;height:34px;margin-bottom:8px"></audio>
         <div class="diff-box" style="font-size:.9rem">${graded.html}</div>`;
 
       // 同步写入云端 diary_entries & 本地时间线（支持从历史区直接补录任意旧日记，绝不重花 AI 批改费！）
@@ -366,7 +400,9 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
         }, { timeoutMs: 25000 });
       } catch {}
       if (entryObj) {
-        entryObj.shadow_score = graded.score;
+        if (!(Number(entryObj.shadow_score || 0) >= 75 && graded.score < Number(entryObj.shadow_score || 0))) {
+          entryObj.shadow_score = graded.score;
+        }
         entryObj.shadow_audio_url = cloudUrl || shadowRec.localUrl;
         entryObj.shadow_transcript = transText;
         cacheLocalDiaryEntry(entryObj);
@@ -387,10 +423,18 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
     shadowRec.recStart = Date.now();
     shadowRec.recording = true;
     shadowRec.starting = false;
+    const meterWrap = document.getElementById("diaryMicMeterWrap");
+    const meterFill = document.getElementById("diaryMicMeterFill");
+    const meterMsg = document.getElementById("diaryMicLiveMsg");
+    if (meterWrap && meterFill) {
+      meterWrap.classList.remove("hidden");
+      if (meterMsg) meterMsg.textContent = `🎙️ 当前麦：${track?.label || "默认麦克风"} · 请大声朗读`;
+      shadowRec.monitor = startMicLevelMonitor(stream, { barEl: meterFill, labelEl: meterMsg });
+    }
     btnEl.disabled = false;
     btnEl.classList.add("rec-live");
     btnEl.textContent = "⏹ 读完了，停止并打分";
-    statusEl.textContent = "🎙️ 录音中… 请大声朗读上面的绿色 i+1 自然口语版";
+    statusEl.textContent = "🎙️ 录音中… 请大声朗读绿色 i+1 自然口语版（看上方绿色音量条跳动）";
   } catch {
     releaseOwnedStream(shadowRec, stream);
     shadowRec.starting = false;
@@ -612,6 +656,7 @@ async function submitDiaryReview({ forceRefresh = false } = {}) {
   trackStudyEvent("task_start", { page: "diary", action: "diary_submit" });
   try {
     const res = hit || await callCoachApiCached("/api/diary/review", {
+      entry_id: activeEntry?.entry_date === today ? (activeEntry.id || null) : null,
       raw_text: raw,
       golden_source: document.getElementById("sourceSelect").value,
       sync_eudic: document.getElementById("chkSyncEudic").checked
@@ -658,10 +703,17 @@ function refreshGoldenBanner() {
 
 function renderHistory() {
   document.getElementById("histCount").textContent = `${entries.length} 篇`;
-  loopItems = entries.slice(0, 7).map((e) => ({
-    date: e.entry_date,
-    text: e.golden_sentence || e.i_plus_1_text || e.corrected_text || ""
-  })).filter((x) => x.text);
+  const seenLoop = new Set();
+  loopItems = [];
+  for (const e of entries.slice(0, 12)) {
+    const txt = e.golden_sentence || e.i_plus_1_text || e.corrected_text || "";
+    const k = `${e.entry_date}|${txt.trim().toLowerCase().slice(0, 60)}`;
+    if (txt && !seenLoop.has(k)) {
+      seenLoop.add(k);
+      loopItems.push({ date: e.entry_date, text: txt });
+    }
+    if (loopItems.length >= 7) break;
+  }
 
   if (loopItems.length && !loopPlaying) {
     document.getElementById("loopStatus").textContent = `已就绪 · 共 ${loopItems.length} 句（近 7 篇）`;
@@ -674,27 +726,50 @@ function renderHistory() {
     return;
   }
   box.innerHTML = entries.slice(0, 20).map((e, idx) => {
-    const needShadow = e.shadow_score == null || Number(e.shadow_score) < 75;
+    const hasRealScore = e.shadow_score != null && Number(e.shadow_score) > 0;
+    const needShadow = !hasRealScore || Number(e.shadow_score) < 75;
     return `
     <div class="diary-hist-item">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <span class="badge">${esc(e.entry_date || "")} · ${esc(e.golden_source || "#微日记")}</span>
-          ${e.shadow_score != null ? `<span class="badge ${e.shadow_score >= 75 ? "ok" : "amber"}">🎙️ 跟读 ${e.shadow_score} 分</span>` : `<span class="badge amber">⏳ 待补第 3 步跟读</span>`}
+          ${hasRealScore ? `<span class="badge ${e.shadow_score >= 75 ? "ok" : "amber"}">🎙️ 跟读 ${e.shadow_score} 分</span>` : `<span class="badge amber">⏳ 待补第 3 步跟读</span>`}
         </div>
         <div class="btn-row" style="gap:6px">
           ${e.error_density != null ? `<span class="badge gray">错密 ${e.error_density}/百词</span>` : ""}
           <button type="button" class="btn sm secondary" data-hplay="${idx}">🔊 听示范</button>
           ${needShadow ? `<button type="button" class="btn sm" data-hshadow="${idx}">🎤 补录跟读</button>` : ""}
+          ${e.id ? `<button type="button" class="btn sm ghost" data-hdel="${idx}" title="删除这条重复/废稿日记" style="padding:3px 7px;min-height:28px">🗑️</button>` : ""}
         </div>
       </div>
       ${e.golden_sentence ? `<div style="font-weight:700;color:var(--brand-ink);margin-bottom:5px">⭐ ${esc(e.golden_sentence)}</div>` : ""}
       <div style="font-size:.9rem;line-height:1.65;color:var(--ink)">${esc(e.i_plus_1_text || e.corrected_text || e.raw_text)}</div>
       ${needShadow ? `<div class="muted" id="hShadowSt_${idx}" style="font-size:.77rem;margin-top:5px"></div><div id="hShadowRes_${idx}"></div>` : ""}
-      ${e.shadow_audio_url ? `<div style="margin-top:8px"><div class="muted" style="font-size:.74rem;margin-bottom:3px">🎧 回听我当时的跟读录音：</div><audio controls preload="none" src="${escAttr(e.shadow_audio_url)}" style="width:100%;height:34px"></audio></div>` : ""}
+      ${e.shadow_audio_url && hasRealScore ? `<div style="margin-top:8px"><div class="muted" style="font-size:.74rem;margin-bottom:3px">🎧 回听我当时的跟读录音：</div><audio controls preload="metadata" src="${escAttr(e.shadow_audio_url)}" style="width:100%;height:34px"></audio></div>` : ""}
       <div class="muted" style="font-size:.78rem;margin-top:5px">原稿：${esc(String(e.raw_text || "").slice(0, 140))}</div>
     </div>`;
   }).join("");
+
+  box.querySelectorAll("[data-hdel]").forEach((b) => {
+    b.onclick = async () => {
+      const idx = Number(b.dataset.hdel);
+      const e = entries[idx];
+      if (!e || !e.id) return;
+      if (!confirm(`确定删除 ${e.entry_date} 这条微日记吗？（删除后不可恢复）`)) return;
+      b.disabled = true;
+      try {
+        await sbDelete("diary_entries", `id=eq.${e.id}`);
+        entries = entries.filter((x) => x.id !== e.id);
+        try { localStorage.setItem("ailearn_v4_diaries_v1", JSON.stringify(entries.slice(0, 60))); } catch {}
+        renderHistory();
+        refreshGoldenBanner();
+        showToast("🗑️ 已删除重复/废稿日记");
+      } catch (err) {
+        b.disabled = false;
+        showToast(err.message || "删除失败");
+      }
+    };
+  });
 
   box.querySelectorAll("[data-hplay]").forEach((b) => {
     b.onclick = () => {
@@ -761,8 +836,10 @@ document.getElementById("btnLoopToggle").onclick = () => {
 };
 
 async function init() {
+  populateMicSelect(document.getElementById("diaryMicSelect"));
   entries = await loadDiaryEntries(30);
-  const todayEntry = entries.find((e) => e.entry_date === today);
+  const todayEntries = entries.filter((e) => e.entry_date === today);
+  const todayEntry = todayEntries.find((e) => Number(e.shadow_score || 0) >= 75) || todayEntries[0];
   if (todayEntry) {
     activeEntry = todayEntry;
     stepState.write = true;

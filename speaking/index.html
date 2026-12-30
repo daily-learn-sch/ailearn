@@ -352,6 +352,9 @@ import {
 import { sbGet, sbUploadStorage } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin, loadReviewDeck } from "../shared/srs.js";
 import {
+  openGuardedMicStream, createPreferredRecorder, isLikelySilentHallucination
+} from "../shared/mic.js";
+import {
   recordRepeatErrors, renderRepeatAlertHtml, hydrateRepeatErrorsFromCloud, isSpeakingPendingUptake
 } from "../shared/uptake.js";
 import {
@@ -817,7 +820,7 @@ async function startOrStopRec() {
   const chunks = [];
   let rec;
   try {
-    rec = new MediaRecorder(stream);
+    rec = createPreferredRecorder(stream);
   } catch {
     releaseOwnedStream(recState, stream);
     recState.starting = false;
@@ -1216,25 +1219,37 @@ async function runSpeakEval({ forceRefresh = false } = {}) {
         shBtn.textContent = "开启麦克风…";
         try {
           const picked = document.getElementById("micSelect")?.value || "";
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: picked ? { deviceId: { exact: picked }, echoCancellation: true } : { echoCancellation: true } });
+          const stream = await openGuardedMicStream(picked);
           shRec.stream = stream;
           const track = stream.getAudioTracks()[0];
           const ok = await waitForAudibleTrack(track);
           if (!ok) { releaseOwnedStream(shRec, stream); shBtn.disabled = false; shBtn.textContent = "🎤 跟读这段拿分"; stEl.textContent = retryMsgText({ reason: "unready" }); return; }
           if (track && !track.muted) await new Promise((r) => setTimeout(r, REC_SETTLE_MS));
           const chunks = [];
-          const rec = new MediaRecorder(stream);
+          const rec = createPreferredRecorder(stream);
           shRec.recorder = rec;
           rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
           rec.onstop = () => {
             setTimeout(async () => {
               releaseOwnedStream(shRec, stream);
-              const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+              const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
+              const wallSec = shRec.start ? (Date.now() - shRec.start) / 1000 : 0;
+              const info = await inspectRecBlob(blob, wallSec);
+              if (!info.ok) {
+                shBtn.disabled = false;
+                shBtn.textContent = "🎤 再跟读一遍";
+                stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(retryMsgText(info))}（请检查上方麦克风是否静音，未写入 0 分）</span>`;
+                return;
+              }
               const txt = await transcribeViaWorker(blob, primaryRewrite);
               shBtn.disabled = false;
               shBtn.textContent = "🎤 再跟读提分";
               if (!txt) { stEl.textContent = "⚠️ 未识别到清晰英文，请大声再读一次。"; return; }
               const graded = scoreText(primaryRewrite, txt);
+              if (isLikelySilentHallucination(txt, graded.score)) {
+                stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ 疑似麦克风静音（仅识别出「${esc(txt)}」），未写入 0 分，请切回 MacBook 内置麦重录。</span>`;
+                return;
+              }
               const passed = graded.score >= 75;
               const extraHint = graded.extraCount > 0 ? `（含 ${graded.extraCount} 个多余词，如怀疑识别误判可先回听）` : "";
               stEl.textContent = passed ? `🎉 跟读通关 ${graded.score} 分！第 3 步已点亮！${extraHint}` : `💪 本次 ${graded.score} 分（目标 ≥75 分）${extraHint}，对照红标词再读 1 遍！`;
@@ -1450,24 +1465,36 @@ async function loadHistory() {
           recBtn.disabled = true;
           try {
             const picked = document.getElementById("micSelect")?.value || "";
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: picked ? { deviceId: { exact: picked }, echoCancellation: true } : { echoCancellation: true } });
+            const stream = await openGuardedMicStream(picked);
             hRec.stream = stream;
             const track = stream.getAudioTracks()[0];
             if (!(await waitForAudibleTrack(track))) { releaseOwnedStream(hRec, stream); recBtn.disabled = false; stEl.textContent = retryMsgText({ reason: "unready" }); return; }
             if (track && !track.muted) await new Promise((r2) => setTimeout(r2, REC_SETTLE_MS));
             const chunks = [];
-            const rec = new MediaRecorder(stream);
+            const rec = createPreferredRecorder(stream);
             hRec.recorder = rec;
             rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
             rec.onstop = () => {
               setTimeout(async () => {
                 releaseOwnedStream(hRec, stream);
-                const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+                const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
+                const wallSec = hRec.start ? (Date.now() - hRec.start) / 1000 : 0;
+                const info = await inspectRecBlob(blob, wallSec);
+                if (!info.ok) {
+                  recBtn.disabled = false;
+                  recBtn.textContent = "🎤 再读一遍";
+                  stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(retryMsgText(info))}（请检查麦克风是否静音）</span>`;
+                  return;
+                }
                 const txt = await transcribeViaWorker(blob, i1);
                 recBtn.disabled = false;
                 recBtn.textContent = "🎤 再读一遍";
                 if (!txt) { stEl.textContent = "未识别到清晰英文，请大声再读一次。"; return; }
                 const graded = scoreText(i1, txt);
+                if (isLikelySilentHallucination(txt, graded.score)) {
+                  stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ 疑似麦克风静音（仅识别出「${esc(txt)}」），请检查麦后重读。</span>`;
+                  return;
+                }
                 if (graded.score >= 75) {
                   await callCoachApi("/api/speaking/shadow", { session_id: r.id, shadow_score: graded.score, shadow_transcript: txt }, { timeoutMs: 25000 }).catch(() => {});
                   await recordDailyCheckin({ mode: "quick_3min", activity: "speaking_60s", seconds: 60, score: graded.score });

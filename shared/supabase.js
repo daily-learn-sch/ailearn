@@ -92,6 +92,13 @@ export async function sbPatch(table, query, payload, { returnRows = false } = {}
   return returnRows ? resp.json() : resp;
 }
 
+export async function sbDelete(table, query) {
+  return request(`/rest/v1/${table}?${query}`, {
+    method: "DELETE",
+    headers: { Prefer: "return=minimal" }
+  });
+}
+
 export async function sbUploadStorage(bucket, filename, blob, contentType) {
   const safeType = contentType || blob.type || "audio/mp4";
   await request(`/storage/v1/object/${bucket}/${filename}`, {

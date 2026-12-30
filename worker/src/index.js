@@ -1743,6 +1743,9 @@ async function handleSpeakingShadow(req, env) {
   const shadowAudioUrl = body?.shadow_audio_url ? String(body.shadow_audio_url).slice(0, 500) : null;
   const passed = shadowScore >= 75;
   let updated = false;
+  if (shadowScore <= 0) {
+    return jsonResp(req, { ok: true, updated: false, ignored_zero: true, passed: false, shadow_score: 0 });
+  }
 
   try {
     let row = null;
@@ -1940,10 +1943,23 @@ ${MURPHY_TOP_9_RULES}
     model_used: `${out.provider}/${out.model}`
   };
 
+  // v5.3 当日同原稿去重：避免点「重新批改」或换设备重提生成两条一模一样的日记！
   let savedRow = null;
   try {
-    const ins = await sbAdminInsert(env, "diary_entries", rowPayload);
-    if (ins.ok && Array.isArray(ins.data) && ins.data[0]) savedRow = ins.data[0];
+    const reqEntryId = body?.entry_id ? Number(body.entry_id) : null;
+    const normRaw = rawText.toLowerCase().replace(/\s+/g, " ").trim();
+    const todayRows = await sbAdminGet(env, "diary_entries", `entry_date=eq.${shanghaiToday()}&order=created_at.desc&limit=10`).catch(() => []);
+    const matched = (Array.isArray(todayRows) ? todayRows : []).find((r) =>
+      (reqEntryId && Number(r.id) === reqEntryId) ||
+      String(r.raw_text || "").toLowerCase().replace(/\s+/g, " ").trim() === normRaw
+    );
+    if (matched?.id) {
+      const patched = await sbAdminPatch(env, "diary_entries", `id=eq.${matched.id}`, rowPayload);
+      if (patched.ok && Array.isArray(patched.data) && patched.data[0]) savedRow = patched.data[0];
+    } else {
+      const ins = await sbAdminInsert(env, "diary_entries", rowPayload);
+      if (ins.ok && Array.isArray(ins.data) && ins.data[0]) savedRow = ins.data[0];
+    }
   } catch {}
 
   // 严格门禁：第 2 步批改只存档草稿，绝不提前写入 daily_checkins！只有第 3 步真人跟读 ≥75 分才记打卡！
@@ -1974,16 +1990,27 @@ async function handleDiaryShadow(req, env) {
     shadow_transcript: shadowTranscript
   };
   let updated = false;
+  // v5.3 严禁静音/误判 0 分写入数据库覆盖已有记录！
+  if (shadowScore <= 0) {
+    return jsonResp(req, { ok: true, updated: false, ignored_zero: true, passed: false, shadow_score: 0 });
+  }
   try {
+    let targetRow = null;
     if (entryId && Number.isFinite(entryId)) {
-      const r = await sbAdminPatch(env, "diary_entries", `id=eq.${entryId}`, patch);
-      updated = !!r.ok;
+      const arr = await sbAdminGet(env, "diary_entries", `id=eq.${entryId}&select=id,shadow_score&limit=1`);
+      targetRow = Array.isArray(arr) ? arr[0] : null;
     } else {
-      const latest = await sbAdminGet(env, "diary_entries", `entry_date=eq.${shanghaiToday()}&order=created_at.desc&limit=1`);
-      if (latest && latest[0]?.id) {
-        const r = await sbAdminPatch(env, "diary_entries", `id=eq.${latest[0].id}`, patch);
-        updated = !!r.ok;
+      const latest = await sbAdminGet(env, "diary_entries", `entry_date=eq.${shanghaiToday()}&select=id,shadow_score&order=created_at.desc&limit=1`);
+      targetRow = Array.isArray(latest) ? latest[0] : null;
+    }
+    if (targetRow?.id) {
+      // 保留历史最高分，不因一次重录发挥失常把已通关的高分降回低分
+      const prevScore = Number(targetRow.shadow_score || 0);
+      if (shadowScore < prevScore && prevScore >= 75) {
+        patch.shadow_score = prevScore;
       }
+      const r = await sbAdminPatch(env, "diary_entries", `id=eq.${targetRow.id}`, patch);
+      updated = !!r.ok;
     }
   } catch {}
   if (shadowScore >= 75) {
@@ -3638,7 +3665,7 @@ export default {
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v5.1",
+        version: "v5.3",
         defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
         focus: SYSTEM_MISSION,
         today: shanghaiToday(),

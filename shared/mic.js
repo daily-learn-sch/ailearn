@@ -75,6 +75,35 @@ export async function openGuardedMicStream(deviceId = "") {
   }
 }
 
+// 优先选用带完整时长头的 audio/mp4（Chrome 121+ macOS 与 iPhone Safari 均原生支持，消灭 0:00/0:00 顽疾）
+export function pickPreferredRecMime() {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") return "";
+  const candidates = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+  for (const c of candidates) {
+    try { if (MediaRecorder.isTypeSupported(c)) return c; } catch {}
+  }
+  return "";
+}
+
+export function createPreferredRecorder(stream) {
+  const mime = pickPreferredRecMime();
+  if (mime) {
+    try { return new MediaRecorder(stream, { mimeType: mime }); } catch {}
+  }
+  return new MediaRecorder(stream);
+}
+
+// Whisper 静音常见幻觉拦截（防止静音录成 "Thank you." / "you" 算出 0 分污染数据库！）
+const WHISPER_HALLUCINATION_RE = /^(thank you(\.|!)?|thanks( for watching)?(\.|!)?|you(\.|!)?|bye(\.|!)?|subtitle.*|mbc.*|amara\.org.*|\.+|\s*)$/i;
+export function isLikelySilentHallucination(transcript, score = 0) {
+  const clean = String(transcript || "").trim();
+  if (!clean) return true;
+  if (WHISPER_HALLUCINATION_RE.test(clean) && score < 25) return true;
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (score < 12 && words.length <= 3) return true;
+  return false;
+}
+
 // 实时音量条 + 3.5 秒零声音红字告警（自动返回 stop() 释放 AudioContext；iOS 遵守 0945 零额外 AudioContext 护栏）
 export function startMicLevelMonitor(stream, { barEl = null, labelEl = null, onSilent = null, silentMs = 3800 } = {}) {
   if (isIOSDevice()) return { stop: () => {}, getPeak: () => 0 };
