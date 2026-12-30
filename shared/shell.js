@@ -426,7 +426,9 @@ function ensureIosAppMeta() {
 function registerPwa() {
   ensureIosAppMeta();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
-    navigator.serviceWorker.register(resolveRoot("sw.js")).catch(() => {});
+    navigator.serviceWorker.register(resolveRoot("sw.js"), { updateViaCache: "none" })
+      .then((reg) => { try { reg.update(); } catch {} })
+      .catch(() => {});
   }
 }
 
@@ -471,8 +473,16 @@ function mountPullToRefresh() {
     if (!pulling) return;
     pulling = false;
     if (ready) {
-      bar.textContent = "🔄 正在同步最新数据…";
-      setTimeout(() => location.reload(), 180);
+      bar.textContent = "🔄 正在同步最新版本与云端数据…";
+      setTimeout(async () => {
+        try {
+          if ("serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) await reg.update();
+          }
+        } catch {}
+        location.reload();
+      }, 180);
     } else {
       bar.classList.remove("visible");
       bar.style.transform = "translate(-50%, -100%)";

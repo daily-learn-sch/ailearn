@@ -1,4 +1,4 @@
-const CACHE_NAME = "ailearn-v20261230-60";
+const CACHE_NAME = "ailearn-v20261230-61";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   "/shared/config.js",
   "/shared/v4.js",
   "/shared/murphy-cards.js",
+  "/shared/uptake.js",
   "/shared/auth.js",
   "/shared/supabase.js",
   "/shared/srs.js",
@@ -20,6 +21,7 @@ const STATIC_ASSETS = [
   "/shared/audio-guard.js",
   "/shared/shell.js",
   "/diary/index.html",
+  "/reading/reading.html",
   "/ielts/index.html"
 ];
 
@@ -71,8 +73,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin === self.location.origin) {
+    // 使用 cache: "no-cache" 走 ETag 实时核验，绕开 GitHub Pages 默认 10 分钟 max-age=600 陈旧缓存！
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((resp) => {
           if (resp && resp.ok && !url.search.includes("nocache")) {
             const copy = resp.clone();

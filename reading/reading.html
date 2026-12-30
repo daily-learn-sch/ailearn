@@ -207,16 +207,16 @@
 
 <!-- AI 长难句拆解弹层 -->
 <div id="sentModal" class="hidden">
-  <div class="card-head" style="margin-bottom:8px">
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-      <b>🔍 AI 长难句拆解</b>
-      <span id="readEngineSlot"></span>
-      <span class="ai-model-tag hidden" id="sentAiTag"></span>
-    </div>
+  <div class="card-head" style="margin-bottom:6px;align-items:center">
+    <b style="font-size:.95rem;white-space:nowrap">🔍 长难句拆解</b>
     <div class="btn-row" style="gap:6px;flex:none">
-      <button type="button" class="btn sm ghost hidden" id="btnRefreshSentAi" title="跳过缓存，使用当前引擎重新解析">🔄 重新解析</button>
-      <button type="button" class="btn sm secondary" id="sentModalClose">关闭</button>
+      <button type="button" class="btn sm ghost" id="btnRefreshSentAi" style="min-height:30px;padding:3px 9px;font-size:.78rem" title="跳过缓存，使用当前引擎重新解析">🔄 刷新</button>
+      <button type="button" class="btn sm secondary" id="sentModalClose" style="min-height:30px;padding:3px 10px;font-size:.78rem">关闭</button>
     </div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line)">
+    <span id="readEngineSlot"></span>
+    <span class="ai-model-tag hidden" id="sentAiTag"></span>
   </div>
   <div id="sentModalBody" class="muted">分析中…</div>
 </div>
@@ -256,7 +256,7 @@ let lastAnalyzedSentence = "";
 mountEngineSelect(document.getElementById("readEngineSlot"), {
   compact: true,
   onChange: (p, d) => {
-    showToast(`已切换：${formatAiSelection(p, d)}（点「🔄 重新解析」即用新引擎重析）`);
+    showToast(`已切换：${formatAiSelection(p, d)}（点右上角「🔄 刷新」即用新引擎重析）`);
   }
 });
 mountEngineSelect(document.getElementById("readQuizEngineSlot"), {
@@ -661,9 +661,12 @@ function markReadStep(id) {
   if (el) { el.classList.add("ok"); el.querySelector(".dot").textContent = "✓"; }
 }
 
+let sentAiSeq = 0;
+
 async function analyzeSentenceWithAi(sentenceText, { forceRefresh = false } = {}) {
   const clean = normText(sentenceText);
   if (clean.length < 8) return;
+  const mySeq = ++sentAiSeq;
   lastAnalyzedSentence = clean;
   document.getElementById("lookup").classList.add("hidden");
   const modal = document.getElementById("sentModal");
@@ -674,10 +677,18 @@ async function analyzeSentenceWithAi(sentenceText, { forceRefresh = false } = {}
   const cachedHit = !forceRefresh ? peekCoachCache(cacheKey, { ttlMs: 30 * 86400 * 1000 }) : null;
 
   modal.classList.remove("hidden");
+  if (refBtn) {
+    refBtn.classList.remove("hidden");
+    refBtn.disabled = false;
+    refBtn.textContent = cachedHit ? "🔄 刷新" : "🔄 重刷";
+    refBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      analyzeSentenceWithAi(clean, { forceRefresh: true });
+    };
+  }
   if (!cachedHit) {
     tag.classList.add("hidden");
-    if (refBtn) { refBtn.classList.add("hidden"); refBtn.disabled = true; }
-    body.innerHTML = `<div style="margin-bottom:8px;font-weight:600;color:var(--ink)">${esc(clean)}</div><div class="muted">🤖 正在剥离修饰从句、染色标注「主语 / 谓语 / 宾语」主干…</div>`;
+    body.innerHTML = `<div style="margin-bottom:8px;font-weight:600;color:var(--ink)">${esc(clean)}</div><div class="muted">🤖 正在剥离修饰从句、染色标注「主语 / 谓语 / 宾语」主干…（如切换了引擎，可直接点右上角「🔄 重刷」）</div>`;
   }
   try {
     const res = cachedHit || await callCoachApiCached("/api/coach/reading-structure", {
@@ -685,16 +696,13 @@ async function analyzeSentenceWithAi(sentenceText, { forceRefresh = false } = {}
       sentence: clean,
       article_title: article ? article.title : ""
     }, { cacheKey, ttlMs: 30 * 86400 * 1000, forceRefresh });
+    if (mySeq !== sentAiSeq) return;
     const a = res.analysis || {};
     const segs = Array.isArray(a.segments) ? a.segments : [];
     const rp = a.reusable_pattern || {};
     tag.textContent = formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache);
     tag.classList.remove("hidden");
-    if (refBtn) {
-      refBtn.classList.remove("hidden");
-      refBtn.disabled = false;
-      refBtn.onclick = () => analyzeSentenceWithAi(clean, { forceRefresh: true });
-    }
+    if (refBtn) refBtn.textContent = "🔄 刷新";
     markReadStep("rStepSkel");
 
     body.innerHTML = `
@@ -727,7 +735,13 @@ async function analyzeSentenceWithAi(sentenceText, { forceRefresh = false } = {}
     const sp = document.getElementById("btnSpeakTpl");
     if (sp && rp.example_en) sp.onclick = () => playCoachTts(rp.example_en, { rate: 0.95 });
   } catch (e) {
-    body.innerHTML = `<div style="color:var(--danger)">${esc(e.message || "长难句拆解失败")}</div>`;
+    if (mySeq !== sentAiSeq) return;
+    if (refBtn) {
+      refBtn.classList.remove("hidden");
+      refBtn.disabled = false;
+      refBtn.textContent = "🔄 重试";
+    }
+    body.innerHTML = `<div style="color:var(--danger);margin-bottom:8px">${esc(e.message || "长难句拆解失败")}</div><div class="muted" style="font-size:.8rem">可切上方引擎胶囊后点右上角「🔄 重试」。</div>`;
   }
 }
 
