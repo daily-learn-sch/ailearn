@@ -5,6 +5,9 @@ import { speakEnglish, pauseAllPageAudio } from "./audio-guard.js";
 
 const PROVIDER_LS_KEY = "ailearn_ai_provider_v1";
 const DEPTH_LS_KEY = "ailearn_ai_depth_v1";
+const AI_CACHE_LS_KEY = "ailearn_ai_cache_v1";
+const AI_CACHE_MAX_ITEMS = 90;
+const AI_CACHE_MAX_BYTES = 450000;
 const ttsCache = new Map();
 let activeCoachAudio = null;
 let activeTtsKey = "";
@@ -156,7 +159,10 @@ export function openEnginePopover(onChange) {
       };
     });
   };
-  bd.onclick = (e) => { if (e.target === bd) bd.remove(); };
+  bd.onclick = (e) => {
+    e.stopPropagation();
+    if (e.target === bd) bd.remove();
+  };
   draw();
   document.body.appendChild(bd);
 }
@@ -280,8 +286,8 @@ export async function updateAiBudget(patch = {}) {
   return data;
 }
 
-export function formatModelBadge(provider, model, latencyMs = 0) {
-  if (!provider && !model) return "";
+export function formatModelBadge(provider, model, latencyMs = 0, fromCache = false) {
+  if (!provider && !model) return fromCache ? "⚡ 已缓存 · 0费用" : "";
   const m = String(model || "").split("/").pop();
   const pMap = {
     gemini: "Gemini",
@@ -291,7 +297,129 @@ export function formatModelBadge(provider, model, latencyMs = 0) {
   };
   const pName = pMap[provider] || provider || "AI";
   const base = m ? `${pName} · ${m}` : pName;
+  if (fromCache) return `⚡ 已缓存 · ${base} · 0费用`;
   return latencyMs > 0 ? `${base} · ${(latencyMs / 1000).toFixed(1)}s` : base;
+}
+
+// ---------- v5.2 全站统一 AI 解析缓存层（LRU + 容量护栏 + TTL + 手动强制刷新） ----------
+function hashCacheString(str) {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  const s = String(str || "");
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= ch + (i & 255);
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(36)}_${h2.toString(36)}_${s.length.toString(36)}`;
+}
+
+export function makeAiCacheKey(scope, ...parts) {
+  const norm = parts
+    .map((p) => (typeof p === "string" ? p : JSON.stringify(p ?? "")))
+    .map((s) => s.trim().replace(/\s+/g, " ").toLowerCase())
+    .join("|");
+  return `${String(scope || "ai")}:${hashCacheString(norm)}`;
+}
+
+function readAiCacheStore() {
+  try {
+    const obj = JSON.parse(localStorage.getItem(AI_CACHE_LS_KEY) || "{}");
+    return obj && typeof obj === "object" ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+function persistAiCacheStore(store) {
+  try {
+    const now = Date.now();
+    // 清理过期条目
+    for (const [k, v] of Object.entries(store)) {
+      if (!v || !v.at || (v.ttlMs && now - v.at > v.ttlMs)) delete store[k];
+    }
+    const keysByLru = () =>
+      Object.entries(store).sort((a, b) => (a[1]?.lastRead || a[1]?.at || 0) - (b[1]?.lastRead || b[1]?.at || 0));
+
+    let entries = keysByLru();
+    while (entries.length > AI_CACHE_MAX_ITEMS) {
+      delete store[entries.shift()[0]];
+    }
+    let raw = JSON.stringify(store);
+    while (raw.length > AI_CACHE_MAX_BYTES && entries.length > 1) {
+      delete store[entries.shift()[0]];
+      raw = JSON.stringify(store);
+    }
+    try {
+      localStorage.setItem(AI_CACHE_LS_KEY, raw);
+    } catch {
+      // Safari 极端配额压力下淘汰最旧一半再写
+      const half = Math.max(1, Math.floor(entries.length / 2));
+      for (let i = 0; i < half; i++) delete store[entries[i][0]];
+      try { localStorage.setItem(AI_CACHE_LS_KEY, JSON.stringify(store)); } catch {}
+    }
+  } catch {}
+}
+
+export function peekCoachCache(cacheKey, { ttlMs = 30 * 86400 * 1000 } = {}) {
+  if (!cacheKey) return null;
+  const store = readAiCacheStore();
+  const entry = store[cacheKey];
+  if (!entry || !entry.data || !entry.at) return null;
+  const effectiveTtl = ttlMs || entry.ttlMs || 30 * 86400 * 1000;
+  if (Date.now() - entry.at > effectiveTtl) {
+    delete store[cacheKey];
+    persistAiCacheStore(store);
+    return null;
+  }
+  entry.lastRead = Date.now();
+  persistAiCacheStore(store);
+  return { ...entry.data, _fromCache: true, _cachedAt: entry.at };
+}
+
+export function writeCoachCache(cacheKey, data, { ttlMs = 30 * 86400 * 1000 } = {}) {
+  if (!cacheKey || !data) return;
+  const store = readAiCacheStore();
+  const clean = { ...data };
+  delete clean._fromCache;
+  delete clean._cachedAt;
+  store[cacheKey] = {
+    at: Date.now(),
+    lastRead: Date.now(),
+    ttlMs,
+    data: clean
+  };
+  persistAiCacheStore(store);
+}
+
+export function clearCoachCache(cacheKey = "") {
+  if (!cacheKey) {
+    try { localStorage.removeItem(AI_CACHE_LS_KEY); } catch {}
+    return;
+  }
+  const store = readAiCacheStore();
+  if (store[cacheKey]) {
+    delete store[cacheKey];
+    persistAiCacheStore(store);
+  }
+}
+
+export async function callCoachApiCached(
+  path,
+  body = {},
+  { cacheKey = "", ttlMs = 30 * 86400 * 1000, forceRefresh = false, timeoutMs = 80000 } = {}
+) {
+  if (!forceRefresh && cacheKey) {
+    const hit = peekCoachCache(cacheKey, { ttlMs });
+    if (hit) return hit;
+  }
+  const fresh = await callCoachApi(path, body, { timeoutMs });
+  if (cacheKey && fresh && fresh.ok !== false) {
+    writeCoachCache(cacheKey, fresh, { ttlMs });
+  }
+  return { ...fresh, _fromCache: false, _cachedAt: Date.now() };
 }
 
 export async function prefetchCoachTts(text, { mode = "auto", voice = "Kore" } = {}) {

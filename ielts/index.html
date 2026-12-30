@@ -329,7 +329,10 @@
 <script type="module">
 import { esc, fmtClock, shanghaiToday } from "../shared/config.js";
 import { recordDailyCheckin } from "../shared/srs.js";
-import { callCoachApi, formatModelBadge, playCoachTts, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
+import {
+  callCoachApi, callCoachApiCached, makeAiCacheKey,
+  formatModelBadge, playCoachTts, mountEngineSelect, formatAiSelection
+} from "../shared/coach.js";
 import { loadIeltsAttempts, saveIeltsAttempt } from "../shared/sync.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
@@ -666,7 +669,7 @@ document.getElementById("btnToggleTimer").onclick = () => {
   }, 1000);
 };
 
-document.getElementById("btnIwEval").onclick = async () => {
+async function runIeltsWriteEval({ forceRefresh = false } = {}) {
   const essay = document.getElementById("iwEssay").value.trim();
   const wordCount = essay.split(/\s+/).filter(Boolean).length;
   if (wordCount < 25) {
@@ -677,15 +680,16 @@ document.getElementById("btnIwEval").onclick = async () => {
   const out = document.getElementById("iwResult");
   const item = WRITING_PROMPTS[iwTaskType][iwIdx % WRITING_PROMPTS[iwTaskType].length];
   btn.disabled = true;
-  btn.textContent = "考官四维深度精批中…（约 15–35 秒）";
+  btn.textContent = forceRefresh ? "🔄 正在强制重批…" : "考官四维深度精批中…（约 15–35 秒）";
   out.innerHTML = `<div class="ai-panel muted">🎓 前官方雅思写作考官正在逐段按 TA/TR · CC · LR · GRA 四维核验并重写 Band 7.5 范文…</div>`;
   try {
-    const res = await callCoachApi("/api/ielts/writing-eval", {
+    const cacheKey = makeAiCacheKey("ielts_write", iwTaskType, item.prompt_en, essay);
+    const res = await callCoachApiCached("/api/ielts/writing-eval", {
       task_type: iwTaskType,
       prompt_en: item.prompt_en,
       essay,
       duration_sec: iwStartedSec || Math.max(120, wordCount * 3)
-    }, { timeoutMs: 110000 });
+    }, { cacheKey, ttlMs: 14 * 86400 * 1000, forceRefresh, timeoutMs: 110000 });
     const fb = res.feedback || {};
     const c = fb.criteria || {};
     const critArr = [c.task, c.coherence, c.lexical, c.grammar].filter(Boolean);
@@ -700,7 +704,10 @@ document.getElementById("btnIwEval").onclick = async () => {
             <span class="badge ${Number(fb.overall_band) >= 6.5 ? "ok" : "amber"}">总体严评 Band ${Number(fb.overall_band || 5.5).toFixed(1)}</span>
             <span class="muted" style="font-size:.78rem;margin-left:6px">实写 ${fb.word_count || wordCount} 词（标准 ≥${fb.min_words || 250} 词）</span>
           </div>
-          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
+            <button type="button" class="btn sm ghost" id="btnRefreshIwEval" style="min-height:24px;padding:1px 7px;font-size:.72rem">🔄 重新批改</button>
+          </div>
         </div>
         <p style="margin:8px 0;font-weight:650;color:var(--brand-ink)">${esc(fb.verdict_cn || "")}</p>
         <div class="crit-grid">${critArr.map((it) => `
@@ -729,6 +736,9 @@ document.getElementById("btnIwEval").onclick = async () => {
           </div>` : ""}
       </div>`;
 
+    const refIw = document.getElementById("btnRefreshIwEval");
+    if (refIw) refIw.onclick = () => runIeltsWriteEval({ forceRefresh: true });
+
     const rb = document.getElementById("btnReadModelEssay");
     if (rb && fb.band75_model_en) {
       rb.onclick = () => playCoachTts(fb.band75_model_en.slice(0, 1700), {
@@ -738,7 +748,9 @@ document.getElementById("btnIwEval").onclick = async () => {
       });
     }
     await recordDailyCheckin({ mode: "standard_15min", activity: `ielts_writing_${iwTaskType}`, seconds: Math.max(180, iwStartedSec), score: Math.round(Number(fb.overall_band || 5.5) * 12) });
-    showToast(`✅ 考官四维批改完成：Band ${Number(fb.overall_band || 5.5).toFixed(1)}`);
+    showToast(res._fromCache
+      ? `⚡ 同篇作文已命中缓存（Band ${Number(fb.overall_band || 5.5).toFixed(1)} · 0费用）`
+      : `✅ 考官四维批改完成：Band ${Number(fb.overall_band || 5.5).toFixed(1)}`);
     refreshHistory();
   } catch (e) {
     out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "批改失败")}</div>`;
@@ -746,7 +758,9 @@ document.getElementById("btnIwEval").onclick = async () => {
     btn.disabled = false;
     btn.textContent = "🎓 交卷给前雅思官方考官精批（四维打分 + 7.5 范文）";
   }
-};
+}
+
+document.getElementById("btnIwEval").onclick = () => runIeltsWriteEval({ forceRefresh: false });
 
 // ========================================================================
 // TAB 4: 雅思阅读 TRUE / FALSE / NOT GIVEN 冲刺器

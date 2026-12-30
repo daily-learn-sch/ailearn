@@ -338,7 +338,10 @@ import { isSpeakingSessionPassed, hydrateRepeatErrorsFromCloud, getRepeatErrorLe
 import { sbGet } from "../shared/supabase.js";
 import { isSignedIn } from "../shared/auth.js";
 import { loadDailyCheckins, loadReviewDeck } from "../shared/srs.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection, speakNatural, fetchAiBilling, updateAiBudget } from "../shared/coach.js";
+import {
+  callCoachApi, callCoachApiCached, peekCoachCache, makeAiCacheKey,
+  formatModelBadge, mountEngineSelect, formatAiSelection, speakNatural, fetchAiBilling, updateAiBudget
+} from "../shared/coach.js";
 import { mountShell, showToast, openAuthModal } from "../shared/shell.js";
 
 mountShell({ active: "stats", subtitle: "战报" });
@@ -422,17 +425,18 @@ document.getElementById("btnRunDiagnose").onclick = async () => {
   }
 };
 
-document.getElementById("askForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const q = document.getElementById("askInput").value.trim();
-  if (!q) return;
+async function runAskCoach(q, { forceRefresh = false } = {}) {
   const btn = document.getElementById("askSubmit");
   const out = document.getElementById("askResult");
+  const cacheKey = makeAiCacheKey("coach_ask", today, q);
+  const hit = !forceRefresh ? peekCoachCache(cacheKey, { ttlMs: 86400 * 1000 }) : null;
   btn.disabled = true;
-  btn.textContent = "思考中…";
-  out.innerHTML = `<div class="ai-panel muted">🤖 正在结合你的真实数据与信号闸门思考…</div>`;
+  if (!hit) {
+    btn.textContent = "思考中…";
+    out.innerHTML = `<div class="ai-panel muted">🤖 正在结合你的真实数据与信号闸门思考…</div>`;
+  }
   try {
-    const res = await callCoachApi("/api/coach/ask", { question: q }, { timeoutMs: 95000 });
+    const res = hit || await callCoachApiCached("/api/coach/ask", { question: q }, { cacheKey, ttlMs: 86400 * 1000, forceRefresh, timeoutMs: 95000 });
     const rawPath = res.next_action && res.next_action.path ? String(res.next_action.path) : "";
     const resolvedHref = rawPath ? (/^https?:|^\.\.?\//.test(rawPath) ? rawPath : `../${rawPath.replace(/^\//, "")}`) : "";
     const act = resolvedHref
@@ -440,19 +444,31 @@ document.getElementById("askForm").onsubmit = async (e) => {
       : "";
     out.innerHTML = `
       <div class="ai-panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
           <b>🤖 教练回复</b>
-          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
+            <button type="button" class="btn sm ghost" id="btnRefreshAsk" style="min-height:24px;padding:1px 7px;font-size:.72rem" title="跳过缓存，使用当前引擎重新回答">🔄 重新回答</button>
+          </div>
         </div>
         <div style="white-space:pre-line">${esc(res.answer_cn || "")}</div>
         ${act}
       </div>`;
+    const rb = document.getElementById("btnRefreshAsk");
+    if (rb) rb.onclick = () => runAskCoach(q, { forceRefresh: true });
   } catch (err) {
     out.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(err.message || "请求失败")}</div>`;
   } finally {
     btn.disabled = false;
     btn.textContent = "问教练";
   }
+}
+
+document.getElementById("askForm").onsubmit = (e) => {
+  e.preventDefault();
+  const q = document.getElementById("askInput").value.trim();
+  if (!q) return;
+  runAskCoach(q, { forceRefresh: false });
 };
 document.getElementById("bfDate").value = today;
 document.getElementById("distractionSelect").innerHTML = DISTRACTION_TAGS
@@ -747,46 +763,77 @@ async function init() {
   };
   renderBenchmarks(benchmarks);
 
-  document.getElementById("btnGenWeeklyAi").onclick = async () => {
+  const weeklyCacheKey = makeAiCacheKey("weekly_report", mon);
+  const renderWeeklyAiBox = (res) => {
+    const box = document.getElementById("weeklyAiReportBox");
+    const r = res.report || {};
+    const s2 = res.second_opinion || r.second_opinion || null;
+    const wins = Array.isArray(r.wins_cn) ? r.wins_cn : [];
+    box.innerHTML = `
+      <div class="ai-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <b style="color:var(--brand-ink);font-size:.98rem">📊 ${esc(r.headline_cn || "本周 AI 铁面周报")}</b>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
+            <button type="button" class="btn sm ghost" id="btnRefreshWeeklyAi" style="min-height:24px;padding:1px 7px;font-size:.72rem">🔄 重新生成</button>
+          </div>
+        </div>
+        ${r.signal_gate_verdict_cn ? `<div class="badge blue" style="margin-bottom:8px">🚦 信号闸门判定：${esc(r.signal_gate_verdict_cn)}</div>` : ""}
+        ${r.behavior_diagnosis_cn ? `<div style="margin-bottom:8px"><b>🧭 行为与开练习惯诊断：</b>${esc(r.behavior_diagnosis_cn)}</div>` : ""}
+        ${wins.length ? `<div style="margin-bottom:8px"><b>✅ 本周真实进步：</b><ul style="margin:4px 0 0;padding-left:18px">${wins.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
+        ${r.bottleneck_cn ? `<div class="fix-item"><b>🎯 头号瓶颈：</b>${esc(r.bottleneck_cn)}</div>` : ""}
+        ${r.next_week_one_action_cn ? `<div class="fix-item" style="border-left-color:var(--brand);margin-bottom:0"><b>⚡ 下周唯一杠杆动作：</b>${esc(r.next_week_one_action_cn)}</div>` : ""}
+        ${s2 ? `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#faf5ff;border:1px solid #d8b4fe;color:#581c87;font-size:.84rem">
+          <b>🔥 第二旗舰交叉观点（${esc(formatModelBadge(s2.provider, s2.model))}）：</b>
+          <div style="margin-top:3px"><b>${esc(s2.headline_cn || "")}</b></div>
+          <div style="margin-top:3px">${esc(s2.next_week_one_action_cn || s2.behavior_diagnosis_cn || "")}</div>
+        </div>` : ""}
+      </div>`;
+    const rb = document.getElementById("btnRefreshWeeklyAi");
+    if (rb) rb.onclick = () => runWeeklyAiReport({ forceRefresh: true });
+  };
+
+  let weeklyRendered = false;
+  const runWeeklyAiReport = async ({ forceRefresh = false } = {}) => {
     const btn = document.getElementById("btnGenWeeklyAi");
     const box = document.getElementById("weeklyAiReportBox");
     const dual = !!document.getElementById("chkWeeklyDual")?.checked;
+    const hit = !forceRefresh ? peekCoachCache(weeklyCacheKey, { ttlMs: 7 * 86400 * 1000 }) : null;
+    if (hit) {
+      renderWeeklyAiBox(hit);
+      weeklyRendered = true;
+      btn.textContent = "🔄 重新生成本周 AI 铁面周报";
+      showToast("⚡ 已秒载本周缓存周报（0费用）");
+      return;
+    }
     btn.disabled = true;
     btn.textContent = dual ? "🔥 双旗舰交叉生成周报中…" : "🤖 AI 生成铁面周报中…";
     box.innerHTML = `<div class="ai-panel muted">🤖 正在汇总你的本周执行矩阵、行为时段轨迹与信号闸门规则…</div>`;
     try {
-      const res = await callCoachApi("/api/coach/weekly-report", {
+      const res = await callCoachApiCached("/api/coach/weekly-report", {
         dual_model: dual,
         week_markdown: latestReportMarkdown
-      }, { timeoutMs: 95000 });
-      const r = res.report || {};
-      const s2 = res.second_opinion || r.second_opinion || null;
-      const wins = Array.isArray(r.wins_cn) ? r.wins_cn : [];
-      box.innerHTML = `
-        <div class="ai-panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-            <b style="color:var(--brand-ink);font-size:.98rem">📊 ${esc(r.headline_cn || "本周 AI 铁面周报")}</b>
-            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
-          </div>
-          ${r.signal_gate_verdict_cn ? `<div class="badge blue" style="margin-bottom:8px">🚦 信号闸门判定：${esc(r.signal_gate_verdict_cn)}</div>` : ""}
-          ${r.behavior_diagnosis_cn ? `<div style="margin-bottom:8px"><b>🧭 行为与开练习惯诊断：</b>${esc(r.behavior_diagnosis_cn)}</div>` : ""}
-          ${wins.length ? `<div style="margin-bottom:8px"><b>✅ 本周真实进步：</b><ul style="margin:4px 0 0;padding-left:18px">${wins.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
-          ${r.bottleneck_cn ? `<div class="fix-item"><b>🎯 头号瓶颈：</b>${esc(r.bottleneck_cn)}</div>` : ""}
-          ${r.next_week_one_action_cn ? `<div class="fix-item" style="border-left-color:var(--brand);margin-bottom:0"><b>⚡ 下周唯一杠杆动作：</b>${esc(r.next_week_one_action_cn)}</div>` : ""}
-          ${s2 ? `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#faf5ff;border:1px solid #d8b4fe;color:#581c87;font-size:.84rem">
-            <b>🔥 第二旗舰交叉观点（${esc(formatModelBadge(s2.provider, s2.model))}）：</b>
-            <div style="margin-top:3px"><b>${esc(s2.headline_cn || "")}</b></div>
-            <div style="margin-top:3px">${esc(s2.next_week_one_action_cn || s2.behavior_diagnosis_cn || "")}</div>
-          </div>` : ""}
-        </div>`;
-      showToast("✅ 本周 AI 铁面周报已生成并归档！");
+      }, { cacheKey: weeklyCacheKey, ttlMs: 7 * 86400 * 1000, forceRefresh, timeoutMs: 95000 });
+      renderWeeklyAiBox(res);
+      weeklyRendered = true;
+      showToast("✅ 本周 AI 铁面周报已生成并缓存！");
     } catch (e) {
       box.innerHTML = `<div class="ai-panel" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c">${esc(e.message || "生成失败，请先登录")}</div>`;
     } finally {
       btn.disabled = false;
-      btn.textContent = "🤖 重新生成本周 AI 铁面周报";
+      btn.textContent = "🔄 重新生成本周 AI 铁面周报";
     }
   };
+
+  // 打开战报页自动秒恢复本周已缓存周报（0 网络请求、0 费用！）
+  const cachedWeekly = peekCoachCache(weeklyCacheKey, { ttlMs: 7 * 86400 * 1000 });
+  if (cachedWeekly) {
+    renderWeeklyAiBox(cachedWeekly);
+    weeklyRendered = true;
+    document.getElementById("btnGenWeeklyAi").textContent = "🔄 重新生成本周 AI 铁面周报";
+  }
+
+  document.getElementById("btnGenWeeklyAi").onclick = () => runWeeklyAiReport({ forceRefresh: weeklyRendered });
 
   document.getElementById("btnCopyWeeklyReport").onclick = async () => {
     try {

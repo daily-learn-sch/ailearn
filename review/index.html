@@ -134,7 +134,10 @@ import { isSignedIn } from "../shared/auth.js";
 import { loadReviewDeck, saveSrsCard, scheduleNext, addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { pushToEudic, EUDIC_CORE_BOOK_NAME, isAutoSyncEudicEnabled } from "../shared/v4.js";
 import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
+import {
+  callCoachApiCached, makeAiCacheKey,
+  formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection
+} from "../shared/coach.js";
 
 mountShell({ active: "review", subtitle: "错词本" });
 mountEngineSelect(document.getElementById("writeEngineSlot"), {
@@ -426,7 +429,7 @@ document.getElementById("btnRollWriteWords").onclick = () => {
   document.getElementById("writeFeedback").innerHTML = "";
 };
 
-document.getElementById("btnSubmitWrite").onclick = async () => {
+async function runMicroWriteEval({ forceRefresh = false } = {}) {
   const userText = document.getElementById("writeInput").value.trim();
   if (userText.length < 8) {
     showToast("请先写 1–2 句完整英文");
@@ -435,14 +438,15 @@ document.getElementById("btnSubmitWrite").onclick = async () => {
   const btn = document.getElementById("btnSubmitWrite");
   const out = document.getElementById("writeFeedback");
   btn.disabled = true;
-  btn.textContent = "🤖 AI 教练批改中…";
+  btn.textContent = forceRefresh ? "🔄 正在强制重批…" : "🤖 AI 教练批改中…";
   out.innerHTML = `<div class="ai-panel muted">🤖 AI 正在检查语法、词组搭配并为你升级 Band 7.0 表达…</div>`;
   try {
-    const res = await callCoachApi("/api/coach/writing-eval", {
+    const cacheKey = makeAiCacheKey("micro_write", shanghaiToday(), writeTargets.map((w) => w.term).join(","), userText);
+    const res = await callCoachApiCached("/api/coach/writing-eval", {
       target_words: writeTargets.map((w) => w.term),
       prompt_cn: "结合工作沟通或日常场景使用目标错词造 2 句英文",
       user_text: userText
-    });
+    }, { cacheKey, ttlMs: 3 * 86400 * 1000, forceRefresh });
     const fb = res.feedback || {};
     const issues = Array.isArray(fb.issues) ? fb.issues : [];
     const usage = Array.isArray(fb.word_usage) ? fb.word_usage : [];
@@ -450,7 +454,10 @@ document.getElementById("btnSubmitWrite").onclick = async () => {
       <div class="ai-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <span class="badge ${res.score != null && res.score >= 80 ? "ok" : "amber"}">${res.score != null ? `✍️ 微写作得分 ${esc(res.score)} 分` : "⏳ 评分待重评"}</span>
-          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
+            <button type="button" class="btn sm ghost" id="btnRefreshMicroWrite" style="min-height:24px;padding:1px 7px;font-size:.72rem">🔄 重新批改</button>
+          </div>
         </div>
         ${fb.corrected ? `<div style="margin-bottom:8px"><b>✅ 语法修正版：</b><br>${esc(fb.corrected)}</div>` : ""}
         ${fb.band7_upgrade ? `
@@ -468,6 +475,8 @@ document.getElementById("btnSubmitWrite").onclick = async () => {
       </div>`;
     const playBtn = document.getElementById("btnPlayWriteUp");
     if (playBtn && fb.band7_upgrade) playBtn.onclick = () => playCoachTts(fb.band7_upgrade, { rate: 0.95 });
+    const refMw = document.getElementById("btnRefreshMicroWrite");
+    if (refMw) refMw.onclick = () => runMicroWriteEval({ forceRefresh: true });
 
     const scoreVal = res.score != null && Number.isFinite(Number(res.score)) ? Number(res.score) : null;
     if (scoreVal != null && scoreVal >= 60) {
@@ -502,7 +511,9 @@ document.getElementById("btnSubmitWrite").onclick = async () => {
     btn.disabled = false;
     btn.textContent = "✨ 重新提交 AI 教练批改";
   }
-};
+}
+
+document.getElementById("btnSubmitWrite").onclick = () => runMicroWriteEval({ forceRefresh: false });
 
 function switchTab(tab) {
   document.getElementById("viewQuiz").classList.toggle("hidden", tab !== "quiz");

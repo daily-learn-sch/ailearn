@@ -161,7 +161,10 @@
     <p class="muted" style="margin:0 0 12px" id="gateHint">≥70 分即完成今日阅读硬通关；想专练雅思同义替换与 TFNG 定位，可直接点下方蓝色按钮实时出题。</p>
     <div class="grid-2">
       <button type="button" class="btn full" id="startQuizBtn">开始随文理解测试 →</button>
-      <button type="button" class="btn ghost full" id="btnParaphraseQuiz">🎯 AI 雅思同义替换 4 题</button>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn ghost full" id="btnParaphraseQuiz">🎯 AI 雅思同义替换 4 题</button>
+        <button type="button" class="btn secondary sm hidden" id="btnRefreshParaQuiz" title="跳过缓存，重新生成 4 道同义替换题" style="flex:none;padding:0 10px">🔄</button>
+      </div>
     </div>
   </section>
 
@@ -210,7 +213,10 @@
       <span id="readEngineSlot"></span>
       <span class="ai-model-tag hidden" id="sentAiTag"></span>
     </div>
-    <button type="button" class="btn sm secondary" id="sentModalClose">关闭</button>
+    <div class="btn-row" style="gap:6px;flex:none">
+      <button type="button" class="btn sm ghost hidden" id="btnRefreshSentAi" title="跳过缓存，使用当前引擎重新解析">🔄 重新解析</button>
+      <button type="button" class="btn sm secondary" id="sentModalClose">关闭</button>
+    </div>
   </div>
   <div id="sentModalBody" class="muted">分析中…</div>
 </div>
@@ -237,7 +243,10 @@ import { sbGet, sbPost, sbUpsert } from "../shared/supabase.js";
 import { addWordToSrs, recordDailyCheckin } from "../shared/srs.js";
 import { pushToEudic, EUDIC_CORE_BOOK_NAME, isAutoSyncEudicEnabled } from "../shared/v4.js";
 import { mountShell, openAuthModal, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
+import {
+  callCoachApi, callCoachApiCached, peekCoachCache, makeAiCacheKey,
+  formatModelBadge, playCoachTts, speakNatural, mountEngineSelect, formatAiSelection
+} from "../shared/coach.js";
 import { recordRepeatErrors, renderRepeatAlertHtml, mountChoiceRetakeGate, hydrateRepeatErrorsFromCloud } from "../shared/uptake.js";
 
 hydrateRepeatErrorsFromCloud(14);
@@ -247,10 +256,7 @@ let lastAnalyzedSentence = "";
 mountEngineSelect(document.getElementById("readEngineSlot"), {
   compact: true,
   onChange: (p, d) => {
-    showToast(`已切换：${formatAiSelection(p, d)}`);
-    if (lastAnalyzedSentence && !document.getElementById("sentModal").classList.contains("hidden")) {
-      analyzeSentenceWithAi(lastAnalyzedSentence);
-    }
+    showToast(`已切换：${formatAiSelection(p, d)}（点「🔄 重新解析」即用新引擎重析）`);
   }
 });
 mountEngineSelect(document.getElementById("readQuizEngineSlot"), {
@@ -655,7 +661,7 @@ function markReadStep(id) {
   if (el) { el.classList.add("ok"); el.querySelector(".dot").textContent = "✓"; }
 }
 
-async function analyzeSentenceWithAi(sentenceText) {
+async function analyzeSentenceWithAi(sentenceText, { forceRefresh = false } = {}) {
   const clean = normText(sentenceText);
   if (clean.length < 8) return;
   lastAnalyzedSentence = clean;
@@ -663,20 +669,32 @@ async function analyzeSentenceWithAi(sentenceText) {
   const modal = document.getElementById("sentModal");
   const body = document.getElementById("sentModalBody");
   const tag = document.getElementById("sentAiTag");
+  const refBtn = document.getElementById("btnRefreshSentAi");
+  const cacheKey = makeAiCacheKey("read_skel", clean);
+  const cachedHit = !forceRefresh ? peekCoachCache(cacheKey, { ttlMs: 30 * 86400 * 1000 }) : null;
+
   modal.classList.remove("hidden");
-  tag.classList.add("hidden");
-  body.innerHTML = `<div style="margin-bottom:8px;font-weight:600;color:var(--ink)">${esc(clean)}</div><div class="muted">🤖 正在剥离修饰从句、染色标注「主语 / 谓语 / 宾语」主干…</div>`;
+  if (!cachedHit) {
+    tag.classList.add("hidden");
+    if (refBtn) { refBtn.classList.add("hidden"); refBtn.disabled = true; }
+    body.innerHTML = `<div style="margin-bottom:8px;font-weight:600;color:var(--ink)">${esc(clean)}</div><div class="muted">🤖 正在剥离修饰从句、染色标注「主语 / 谓语 / 宾语」主干…</div>`;
+  }
   try {
-    const res = await callCoachApi("/api/coach/reading-structure", {
+    const res = cachedHit || await callCoachApiCached("/api/coach/reading-structure", {
       mode: "skeleton",
       sentence: clean,
       article_title: article ? article.title : ""
-    });
+    }, { cacheKey, ttlMs: 30 * 86400 * 1000, forceRefresh });
     const a = res.analysis || {};
     const segs = Array.isArray(a.segments) ? a.segments : [];
     const rp = a.reusable_pattern || {};
-    tag.textContent = formatModelBadge(res.provider, res.model, res.latencyMs);
+    tag.textContent = formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache);
     tag.classList.remove("hidden");
+    if (refBtn) {
+      refBtn.classList.remove("hidden");
+      refBtn.disabled = false;
+      refBtn.onclick = () => analyzeSentenceWithAi(clean, { forceRefresh: true });
+    }
     markReadStep("rStepSkel");
 
     body.innerHTML = `
@@ -713,32 +731,54 @@ async function analyzeSentenceWithAi(sentenceText) {
   }
 }
 
-document.getElementById("btnParaphraseQuiz").onclick = async () => {
+async function runParaphraseQuiz({ forceRefresh = false } = {}) {
   if (!article) return;
   const text = (article.sections || []).flatMap((s) => s.paragraphs || []).join("\n\n");
   if (text.length < 120) { showToast("外链文章暂不支持站内同义替换出题"); return; }
   const btn = document.getElementById("btnParaphraseQuiz");
+  const refBtn = document.getElementById("btnRefreshParaQuiz");
+  const cacheKey = makeAiCacheKey("read_para", article.id || article.title || text.slice(0, 120));
+  const hasCache = !forceRefresh && !!peekCoachCache(cacheKey, { ttlMs: 14 * 86400 * 1000 });
   btn.disabled = true;
-  btn.textContent = "🤖 AI 出同义替换 4 题中…";
+  if (refBtn) refBtn.disabled = true;
+  if (!hasCache) btn.textContent = "🤖 AI 出同义替换 4 题中…";
   try {
-    const res = await callCoachApi("/api/coach/reading-structure", {
+    const res = await callCoachApiCached("/api/coach/reading-structure", {
       mode: "paraphrase_quiz",
       article_title: article.title,
       article_text: text
-    }, { timeoutMs: 65000 });
+    }, { cacheKey, ttlMs: 14 * 86400 * 1000, forceRefresh, timeoutMs: 65000 });
     if (Array.isArray(res.questions) && res.questions.length) {
       article._paraphraseQuiz = res.questions;
       article.quiz = res.questions;
-      showToast(`🎯 已生成 ${res.questions.length} 道雅思同义替换 + TFNG 定位题！`);
+      syncParaQuizButton();
+      showToast(res._fromCache
+        ? `⚡ 已秒载本篇缓存的 ${res.questions.length} 道同义替换题（0费用）`
+        : `🎯 已生成 ${res.questions.length} 道雅思同义替换 + TFNG 定位题！`);
       startQuiz();
     }
   } catch (e) {
     showToast(e.message || "出题失败，请先登录", 3800);
   } finally {
     btn.disabled = false;
-    btn.textContent = "🎯 AI 雅思同义替换 4 题";
+    if (refBtn) refBtn.disabled = false;
+    syncParaQuizButton();
   }
-};
+}
+
+function syncParaQuizButton() {
+  const btn = document.getElementById("btnParaphraseQuiz");
+  const refBtn = document.getElementById("btnRefreshParaQuiz");
+  if (!btn || !article) return;
+  const text = (article.sections || []).flatMap((s) => s.paragraphs || []).join("\n\n");
+  const cacheKey = makeAiCacheKey("read_para", article.id || article.title || text.slice(0, 120));
+  const hit = !!peekCoachCache(cacheKey, { ttlMs: 14 * 86400 * 1000 });
+  btn.textContent = hit ? "⚡ 复用同义替换 4 题" : "🎯 AI 雅思同义替换 4 题";
+  if (refBtn) refBtn.classList.toggle("hidden", !hit);
+}
+
+document.getElementById("btnParaphraseQuiz").onclick = () => runParaphraseQuiz({ forceRefresh: false });
+document.getElementById("btnRefreshParaQuiz").onclick = () => runParaphraseQuiz({ forceRefresh: true });
 
 document.addEventListener("click", (e) => {
   const sai = e.target.closest?.(".sent-ai");
@@ -764,7 +804,7 @@ document.addEventListener("click", (e) => {
     box.classList.add("hidden");
   }
   const smodal = document.getElementById("sentModal");
-  if (!smodal.classList.contains("hidden") && !e.target.closest?.("#sentModal")) {
+  if (!smodal.classList.contains("hidden") && !e.target.closest?.("#sentModal, #alEnginePopover, .sec-panic")) {
     smodal.classList.add("hidden");
   }
 });
@@ -822,7 +862,8 @@ function renderArticle() {
     .map((s, i) => `<div class="sec" data-sec="${i}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h4 style="margin:0">${esc(s.heading || `Section ${i + 1}`)}</h4><button type="button" class="btn sm secondary sec-panic" data-sec="${i}" title="自动挑本段最长难句做主谓宾主干染色拆解" style="min-height:28px;padding:2px 8px;font-size:.74rem">🔍 拆本段最长句</button></div>${(s.paragraphs || []).map((p) => `<p>${paraHtml(p)}</p>`).join("")}</div>`)
     .join("");
   bodyEl.querySelectorAll(".sec-panic").forEach((btn) => {
-    btn.onclick = () => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
       const secEl = btn.closest(".sec");
       const sents = [...(secEl?.querySelectorAll(".sent") || [])].map((x) => normText(x.textContent)).filter((t) => t.length > 20);
       if (!sents.length) return;
@@ -834,6 +875,7 @@ function renderArticle() {
   const sqb = document.getElementById("startQuizBtn");
   sqb.textContent = `开始理解测试（${(a.quiz || []).length} 题） →`;
   sqb.onclick = startQuiz;
+  syncParaQuizButton();
 }
 
 function startQuiz() {

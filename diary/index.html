@@ -178,7 +178,10 @@ import {
   canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
 } from "../shared/audio-guard.js";
-import { callCoachApi, formatModelBadge, playCoachTts, stopCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
+import {
+  callCoachApi, callCoachApiCached, makeAiCacheKey,
+  formatModelBadge, playCoachTts, stopCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection
+} from "../shared/coach.js";
 import { recordRepeatErrors, renderRepeatAlertHtml, hydrateRepeatErrorsFromCloud } from "../shared/uptake.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
@@ -420,8 +423,9 @@ async function renderReviewCard(res) {
     <div class="card-head">
       <div>
         <span class="badge ok">✅ 实时批改完成 · 错密 ${r.error_density ?? 0} 次/百词</span>
-        <span class="ai-model-tag" style="margin-left:6px">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
+        <span class="ai-model-tag" style="margin-left:6px">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
       </div>
+      <button type="button" class="btn sm ghost" id="btnRefreshDiaryAi" style="min-height:26px;padding:2px 8px;font-size:.74rem" title="跳过同稿缓存，使用当前引擎重新批改">🔄 重新批改</button>
     </div>
 
     ${r.coach_note_cn ? `<p style="margin:0 0 10px;font-size:.92rem;color:var(--brand-ink);font-weight:600">${esc(r.coach_note_cn)}</p>` : ""}
@@ -577,9 +581,11 @@ async function renderReviewCard(res) {
     const mean = typeof w === "string" ? "" : (w.meaning_cn || "");
     if (word) addWordToSrs({ term: word, meaning: mean, context_en: golden || i1, source: "manual" }).catch(() => {});
   }
+  const refDiaryBtn = document.getElementById("btnRefreshDiaryAi");
+  if (refDiaryBtn) refDiaryBtn.onclick = () => submitDiaryReview({ forceRefresh: true });
 }
 
-document.getElementById("btnSubmitDiary").onclick = async () => {
+async function submitDiaryReview({ forceRefresh = false } = {}) {
   const raw = document.getElementById("diaryInput").value.trim();
   if (raw.length < 6) {
     showToast("请先写 1–3 句你的真实日记（卡词可写 [中文]）");
@@ -587,14 +593,15 @@ document.getElementById("btnSubmitDiary").onclick = async () => {
   }
   const btn = document.getElementById("btnSubmitDiary");
   btn.disabled = true;
-  btn.textContent = "🤖 AI 极速红笔批改中…";
+  btn.textContent = forceRefresh ? "🔄 正在强制重批…" : "🤖 AI 极速红笔批改中…";
   trackStudyEvent("task_start", { page: "diary", action: "diary_submit" });
   try {
-    const res = await callCoachApi("/api/diary/review", {
+    const cacheKey = makeAiCacheKey("diary_review", today, raw);
+    const res = await callCoachApiCached("/api/diary/review", {
       raw_text: raw,
       golden_source: document.getElementById("sourceSelect").value,
       sync_eudic: document.getElementById("chkSyncEudic").checked
-    }, { timeoutMs: 95000 });
+    }, { cacheKey, ttlMs: 3 * 86400 * 1000, forceRefresh, timeoutMs: 95000 });
     stepState.write = true;
     stepState.review = true;
     paintPassBar();
@@ -604,15 +611,19 @@ document.getElementById("btnSubmitDiary").onclick = async () => {
       renderHistory();
       refreshGoldenBanner();
     }
-    renderReviewCard(res);
-    showToast("✅ 批改完成！现在开口跟读 i+1 版拿 ≥75 分点亮第 3 盏灯");
+    await renderReviewCard(res);
+    showToast(res._fromCache
+      ? "⚡ 同稿批改已命中缓存（0费用），改字后再提或点「🔄 重新批改」重评"
+      : "✅ 批改完成！现在开口跟读 i+1 版拿 ≥75 分点亮第 3 盏灯");
   } catch (e) {
     showToast(e.message || "提交失败，请先登录", 3800);
   } finally {
     btn.disabled = false;
     btn.textContent = "✨ 红笔精批 & 生成 i+1 口语版";
   }
-};
+}
+
+document.getElementById("btnSubmitDiary").onclick = () => submitDiaryReview({ forceRefresh: false });
 
 function refreshGoldenBanner() {
   const g = computeGoldenSentenceDay(entries);

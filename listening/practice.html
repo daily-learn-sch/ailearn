@@ -252,7 +252,10 @@ import {
   inspectRecBlob, retryMsgText, enqueueOfflineRec, transcribeViaWorker
 } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
-import { callCoachApi, formatModelBadge, mountEngineSelect, formatAiSelection, playCoachTts } from "../shared/coach.js";
+import {
+  callCoachApi, callCoachApiCached, peekCoachCache, makeAiCacheKey,
+  formatModelBadge, mountEngineSelect, formatAiSelection, playCoachTts
+} from "../shared/coach.js";
 import { loadDrillsCatalog, loadDrillDetail } from "../shared/drills.js";
 import { populateMicSelect, openGuardedMicStream, startMicLevelMonitor } from "../shared/mic.js";
 import { fetchCloudStudyState, pushCloudStudyState, mergeExtraDrills } from "../shared/sync.js";
@@ -824,15 +827,18 @@ function advanceOrFinish() {
 }
 
 function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes, perfect = false }) {
+  const cacheKey = makeAiCacheKey("listen_explain", mode, expected, actual || "");
+  const initialHit = peekCoachCache(cacheKey, { ttlMs: 30 * 86400 * 1000 });
   const row = document.createElement("div");
   row.className = "btn-row";
   row.style.marginTop = "10px";
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "btn sm ghost";
-  btn.textContent = mode === "shadowing"
+  const idleDefaultLabel = mode === "shadowing"
     ? "🤖 AI 纠音与地道精讲"
     : (perfect ? "🤖 AI 详细精讲（翻译·语法·连读·仿说）" : "🤖 为什么没听清 + 详细精讲");
+  btn.textContent = initialHit ? "⚡ 秒看已缓存精讲 (0费用)" : idleDefaultLabel;
   const slot = document.createElement("span");
   mountEngineSelect(slot, { compact: true });
   row.appendChild(btn);
@@ -840,23 +846,31 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes,
   const box = document.createElement("div");
   containerEl.appendChild(row);
   containerEl.appendChild(box);
-  btn.onclick = async () => {
+
+  let renderedOnce = false;
+  const runExplain = async ({ forceRefresh = false } = {}) => {
+    const hit = !forceRefresh ? peekCoachCache(cacheKey, { ttlMs: 30 * 86400 * 1000 }) : null;
     btn.disabled = true;
-    btn.textContent = "精讲生成中…";
-    box.innerHTML = `<div class="ai-panel muted">🤖 AI 正在拆解完整译文、连读弱读、核心语法与口语仿造…</div>`;
+    if (!hit) {
+      btn.textContent = "精讲生成中…";
+      box.innerHTML = `<div class="ai-panel muted">🤖 AI 正在拆解完整译文、连读弱读、核心语法与口语仿造…</div>`;
+    }
     try {
-      const res = await callCoachApi("/api/coach/explain-mistake", {
+      const res = hit || await callCoachApiCached("/api/coach/explain-mistake", {
         mode,
         expected,
         actual,
         mistakes: (mistakes || []).slice(0, 6)
-      });
+      }, { cacheKey, ttlMs: 30 * 86400 * 1000, forceRefresh });
       const phrases = Array.isArray(res.key_phrases) ? res.key_phrases.filter(Boolean).slice(0, 5) : [];
       box.innerHTML = `
         <div class="ai-panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
             <span class="badge amber">🔍 ${esc(res.root_cause_tag || "整句精讲")}</span>
-            <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
+              <button type="button" class="btn sm ghost" data-refresh-exp="1" style="min-height:24px;padding:1px 7px;font-size:.72rem" title="跳过缓存，使用当前引擎重新解析">🔄 重新解析</button>
+            </div>
           </div>
           ${res.translation_cn ? `<div style="font-weight:700;color:var(--ink);margin-bottom:6px">🇨🇳 精准译文：${esc(res.translation_cn)}</div>` : ""}
           ${res.why_cn ? `<div style="margin-bottom:6px">${esc(res.why_cn)}</div>` : ""}
@@ -872,6 +886,8 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes,
           ${res.drill_10s ? `<div style="margin-top:6px;color:var(--brand-ink);font-weight:600;font-size:.85rem">⚡ 10 秒模仿口诀：${esc(res.drill_10s)}</div>` : ""}
           ${res.eudic?.pushed > 0 ? `<div style="margin-top:8px;font-size:.78rem;color:var(--brand-ink);font-weight:650">✅ 已自动带原句同步至欧路核心本：${esc((res.eudic.words || []).join(" · "))}</div>` : (phrases.length ? `<div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm ghost" data-push-ph="1">↗ 推核心表达 (${phrases.join(" / ")}) 到欧路</button></div>` : "")}
         </div>`;
+      const refBtn = box.querySelector("[data-refresh-exp]");
+      if (refBtn) refBtn.onclick = () => runExplain({ forceRefresh: true });
       const playImi = box.querySelector("[data-play-imi]");
       if (playImi && res.oral_imitation_en) {
         playImi.onclick = () => playCoachTts(res.oral_imitation_en, { key: `imi_${expected.slice(0, 18)}`, rate: 0.94, mode: "fast", buttonEl: playImi, idleLabel: "🔊 听示范" });
@@ -890,8 +906,9 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes,
           }
         };
       }
+      renderedOnce = true;
       btn.disabled = false;
-      btn.textContent = "🤖 换引擎再讲";
+      btn.textContent = "🔄 换引擎重新解析";
       const pAi = document.getElementById("pStepAi");
       if (pAi) { pAi.classList.add("ok"); pAi.querySelector(".dot").textContent = "✓"; }
     } catch (e) {
@@ -900,6 +917,8 @@ function renderAiMistakeTrigger(containerEl, { mode, expected, actual, mistakes,
       btn.textContent = "🤖 重试 AI 精讲";
     }
   };
+
+  btn.onclick = () => runExplain({ forceRefresh: renderedOnce });
 }
 
 function renderGradeFeedback(targetId, scored, sentenceOrText, actual = "") {

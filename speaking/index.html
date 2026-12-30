@@ -359,7 +359,10 @@ import {
   isIOSDevice, canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
   waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
 } from "../shared/audio-guard.js";
-import { callCoachApi, formatModelBadge, playCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection } from "../shared/coach.js";
+import {
+  callCoachApi, callCoachApiCached, makeAiCacheKey,
+  formatModelBadge, playCoachTts, prefetchCoachTts, mountEngineSelect, formatAiSelection
+} from "../shared/coach.js";
 import { mountShell, showToast } from "../shared/shell.js";
 
 mountShell({ active: "speaking", subtitle: "微口语" });
@@ -963,8 +966,8 @@ document.getElementById("btnReplayMine").onclick = () => {
   a.play().catch(() => showToast("回放失败，请再点一次"));
 };
 
-// ---------- 提交 AI 教练四维批改 + Band 7.0 改写 ----------
-document.getElementById("btnEvalSpeaking").onclick = async () => {
+// ---------- 提交 AI 教练四维批改 + Band 7.0 改写（同稿自动防重缓存，支持手动强制重评） ----------
+async function runSpeakEval({ forceRefresh = false } = {}) {
   const transcript = document.getElementById("transcriptInput").value.trim();
   if (transcript.length < 6) {
     showToast("先录一段口语，或输入至少一句英文再提交");
@@ -976,13 +979,14 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
   const btn = document.getElementById("btnEvalSpeaking");
   const card = document.getElementById("evalCard");
   btn.disabled = true;
-  btn.textContent = "🤖 AI 教练批改中…";
+  btn.textContent = forceRefresh ? "🔄 正在强制重批…" : "🤖 AI 教练批改中…";
   card.classList.remove("hidden");
   card.innerHTML = `<div class="muted" style="padding:18px 0;text-align:center">🤖 旗舰 AI 正在按雅思 4 维批改并为你定制 i+1 自然口语版…</div>`;
 
   try {
     const dualChecked = !!document.getElementById("chkSpeakDual")?.checked;
-    const res = await callCoachApi("/api/coach/speaking-eval", {
+    const cacheKey = makeAiCacheKey("speak_eval", shanghaiToday(), boundCategory, isCapsuleMode ? "cap" : "norm", currentPrompt?.prompt_en || "", transcript);
+    const res = await callCoachApiCached("/api/coach/speaking-eval", {
       prompt_en: currentPrompt?.prompt_en || "",
       prompt_cn: currentPrompt?.prompt_cn || "",
       category: boundCategory,
@@ -994,7 +998,7 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
       audio_url: recState.audio_url || null,
       capsule_mode: isCapsuleMode,
       prompt_id: currentPrompt?.prompt_id || "baseline_intro_v1"
-    }, { timeoutMs: 95000 });
+    }, { cacheKey, ttlMs: 3 * 86400 * 1000, forceRefresh, timeoutMs: 95000 });
 
     // 若批改返回前用户已切题，丢弃迟到响应，绝不串课回写！
     if (evalSeq !== promptSeqId) return;
@@ -1058,7 +1062,10 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
           ${res.error_density != null ? `<span class="badge amber">语法错密 ${esc(res.error_density)}/百词</span>` : ""}
           ${res.capsule_saved ? `<span class="badge blue">⏳ 已存入声音胶囊</span>` : ""}
         </div>
-        <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs))}</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="ai-model-tag">${esc(formatModelBadge(res.provider, res.model, res.latencyMs, !!res._fromCache))}</span>
+          <button type="button" class="btn sm ghost" id="btnRefreshSpeakEval" style="min-height:24px;padding:1px 7px;font-size:.72rem" title="跳过同稿缓存，用当前引擎重新批改">🔄 重新批改</button>
+        </div>
       </div>
 
       <div class="dim-grid">
@@ -1132,6 +1139,9 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
         <button type="button" class="btn amber" id="btnFollowupRound">🔥 让考官/老师继续追问（第 ${currentRound + 1} 轮）</button>
         <a class="btn secondary" href="../">回今日主控台 →</a>
       </div>`;
+
+    const refSpBtn = document.getElementById("btnRefreshSpeakEval");
+    if (refSpBtn) refSpBtn.onclick = () => runSpeakEval({ forceRefresh: true });
 
     const followBtn = document.getElementById("btnFollowupRound");
     if (followBtn) {
@@ -1353,7 +1363,9 @@ document.getElementById("btnEvalSpeaking").onclick = async () => {
     btn.disabled = false;
     btn.textContent = "✨ 重新提交 AI 教练批改";
   }
-};
+}
+
+document.getElementById("btnEvalSpeaking").onclick = () => runSpeakEval({ forceRefresh: false });
 
 async function loadHistory() {
   const el = document.getElementById("histBody");
@@ -1598,12 +1610,12 @@ document.getElementById("btnAiParseAndrea").onclick = async () => {
   btn.disabled = true;
   btn.textContent = "🤖 AI 正在拆解纠错句 & 推欧路…";
   try {
-    const res = await callCoachApi("/api/italki/parse-review", {
+    const res = await callCoachApiCached("/api/italki/parse-review", {
       teacher_summary: raw,
       lesson_url: lessonUrl,
       prep_topic: document.getElementById("itkTopic").value.trim(),
       sync_eudic: true
-    }, { timeoutMs: 65000 });
+    }, { cacheKey: makeAiCacheKey("andrea_parse", raw), ttlMs: 14 * 86400 * 1000, timeoutMs: 65000 });
     const p = res.parsed || {};
     const corrs = Array.isArray(p.corrections) ? p.corrections : [];
     const phrases = Array.isArray(p.key_phrases) ? p.key_phrases : [];
