@@ -275,7 +275,7 @@
     <section class="card" id="dailyAutoCard">
       <div class="card-head" style="margin-bottom:8px">
         <div>
-          <span class="badge ok">✨ 每天 07:10 自动投喂 · 零手动输入</span>
+          <span class="badge ok">✨ 每天 05:00 自动投喂 · 零手动输入</span>
           <h2 style="margin-top:4px">今日专属 2 句（听 · 读 · 理解）</h2>
         </div>
         <span class="badge amber tabular" id="dsProgressBadge">0 / 2 待听读</span>
@@ -1119,7 +1119,7 @@ function renderDailyAutoFeed() {
   if (!dsPack || !Array.isArray(dsPack.items) || !dsPack.items.length) {
     if (!isSignedIn()) {
       box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-        <span class="muted" style="font-size:.86rem">登录后自动拉取每日 07:10 专属 2 句（激活你的欧路核心词 + 口语病灶）。</span>
+        <span class="muted" style="font-size:.86rem">登录后自动拉取每日 05:00 专属 2 句（激活你的欧路核心词 + 口语病灶）。</span>
         <button type="button" class="btn sm" id="btnDsLogin">🔒 立即登录</button>
       </div>`;
       const lb = document.getElementById("btnDsLogin");

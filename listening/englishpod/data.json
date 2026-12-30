@@ -12,13 +12,48 @@
       "title": "The Office - Out Of Control Spending",
       "transcript": "A: OK, so now the last point on our agenda. Jill, let's go over the profit and loss statement.\n\nB: Great. Well, the main issue here, as you can see, is that our expenses are through the roof.\n\nA: Let's see... These numbers are off the charts! What's going on here!\n\nB: Well, um, sir, the company expenditures on entertainment and travel are out of control. Look at these bills for example. Just this month we've paid over twenty thousand dollars for hotel charges!\n\nA: OK, thank you. I'll look into it.\n\nB: The list goes on and on. Here, this is a bill for five thousand dollars for spa treatments!\n\nA: Thank you; that will be all. I'll take care of it.",
       "turns": [
-        { "speaker": "A", "start": 11.3, "end": 18.2, "text": "OK, so now the last point on our agenda. Jill, let's go over the profit and loss statement." },
-        { "speaker": "B", "start": 17.6, "end": 23.6, "text": "Great. Well, the main issue here, as you can see, is that our expenses are through the roof." },
-        { "speaker": "A", "start": 23.0, "end": 28.6, "text": "Let's see... These numbers are off the charts! What's going on here!" },
-        { "speaker": "B", "start": 28.0, "end": 41.8, "text": "Well, um, sir, the company expenditures on entertainment and travel are out of control. Look at these bills for example. Just this month we've paid over twenty thousand dollars for hotel charges!" },
-        { "speaker": "A", "start": 41.2, "end": 44.8, "text": "OK, thank you. I'll look into it." },
-        { "speaker": "B", "start": 44.2, "end": 52.0, "text": "The list goes on and on. Here, this is a bill for five thousand dollars for spa treatments!" },
-        { "speaker": "A", "start": 51.4, "end": 56.2, "text": "Thank you; that will be all. I'll take care of it." }
+        {
+          "speaker": "A",
+          "start": 11.3,
+          "end": 18.2,
+          "text": "OK, so now the last point on our agenda. Jill, let's go over the profit and loss statement."
+        },
+        {
+          "speaker": "B",
+          "start": 17.6,
+          "end": 23.6,
+          "text": "Great. Well, the main issue here, as you can see, is that our expenses are through the roof."
+        },
+        {
+          "speaker": "A",
+          "start": 23.0,
+          "end": 28.6,
+          "text": "Let's see... These numbers are off the charts! What's going on here!"
+        },
+        {
+          "speaker": "B",
+          "start": 28.0,
+          "end": 41.8,
+          "text": "Well, um, sir, the company expenditures on entertainment and travel are out of control. Look at these bills for example. Just this month we've paid over twenty thousand dollars for hotel charges!"
+        },
+        {
+          "speaker": "A",
+          "start": 41.2,
+          "end": 44.8,
+          "text": "OK, thank you. I'll look into it."
+        },
+        {
+          "speaker": "B",
+          "start": 44.2,
+          "end": 52.0,
+          "text": "The list goes on and on. Here, this is a bill for five thousand dollars for spa treatments!"
+        },
+        {
+          "speaker": "A",
+          "start": 51.4,
+          "end": 56.2,
+          "text": "Thank you; that will be all. I'll take care of it."
+        }
       ],
       "vocabulary": [
         {
@@ -157,6 +192,1385 @@
           "meaning": "身无分文（not have any money）",
           "pos": "adjective",
           "word": "broke"
+        }
+      ]
+    },
+    {
+      "id": "C0015",
+      "date": "EP-0015",
+      "title": "Daily Life - I'm sorry, I love you",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0015-dialogue.mp3",
+      "dialogue_range": [
+        1.0,
+        115.0
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0015.pdf",
+      "transcript": "A: Whoa, whoa, what's going on? Watch out!\n\nB: Hey, watch where you're going!\n\nA: Oh, no! I'm so sorry! Are you all right?\n\nB: Oh...I don't know.\n\nA: I feel terrible, I really didn't mean to knock you over. My tire, just exploded, and I lost control of my bike. Really, it was an accident. Please accept my apologies.\n\nB: Just let me try to stand up. are near?\n\nA: Are you okay?\n\nB: Oh, wait a second, you seem really familiar, I think I know you from somewhere.\n\nA: Yeah, I think we have met somewhere before. That's right! We met at Aaron's place last weekend! What a coincidence! But anyway, I'm glad to see that you're not too badly hurt, and I should probably get going. I have a nine o'clock meeting.\n\nB: Ouch! My ankle! I think it's broken! You can't just leave me like this! Are you calling an ambulance?\n\nA: Nope, I'm canceling my appointment so that I can stay here with you. day I knew you were my pet. I wanna tell you how much I love you.",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Whoa, whoa, what's going on? Watch out!",
+          "start": 1.0,
+          "end": 12.3
+        },
+        {
+          "speaker": "B",
+          "text": "Hey, watch where you're going!",
+          "start": 15.1,
+          "end": 19.7
+        },
+        {
+          "speaker": "A",
+          "text": "Oh, no! I'm so sorry! Are you all right?",
+          "start": 19.5,
+          "end": 23.3
+        },
+        {
+          "speaker": "B",
+          "text": "Oh...I don't know.",
+          "start": 22.7,
+          "end": 25.4
+        },
+        {
+          "speaker": "A",
+          "text": "I feel terrible, I really didn't mean to knock you over. My tire, just exploded, and I lost control of my bike. Really, it was an accident. Please accept my apologies.",
+          "start": 24.8,
+          "end": 34.0
+        },
+        {
+          "speaker": "B",
+          "text": "Just let me try to stand up. are near?",
+          "start": 33.4,
+          "end": 57.2
+        },
+        {
+          "speaker": "A",
+          "text": "Are you okay?",
+          "start": 57.0,
+          "end": 58.4
+        },
+        {
+          "speaker": "B",
+          "text": "Oh, wait a second, you seem really familiar, I think I know you from somewhere.",
+          "start": 58.4,
+          "end": 63.6
+        },
+        {
+          "speaker": "A",
+          "text": "Yeah, I think we have met somewhere before. That's right! We met at Aaron's place last weekend! What a coincidence! But anyway, I'm glad to see that you're not too badly hurt, and I should probably get going. I have a nine o'clock meeting.",
+          "start": 57.8,
+          "end": 72.7
+        },
+        {
+          "speaker": "B",
+          "text": "Ouch! My ankle! I think it's broken! You can't just leave me like this! Are you calling an ambulance?",
+          "start": 75.2,
+          "end": 89.5
+        },
+        {
+          "speaker": "A",
+          "text": "Nope, I'm canceling my appointment so that I can stay here with you. day I knew you were my pet. I wanna tell you how much I love you.",
+          "start": 89.8,
+          "end": 115.0
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "feel terrible",
+          "pos": "phrase",
+          "meaning": "sorry mean principle verb, explode principle verb, past accident common noun, sinintend, plan suddenly break apart"
+        },
+        {
+          "word": "familiar",
+          "pos": "adj",
+          "meaning": "probably known, but not clearly remembered placecommon noun, sinhouse coincidence common noun, sinsituation when two or"
+        }
+      ]
+    },
+    {
+      "id": "B0016",
+      "date": "EP-0016",
+      "title": "Elementary - Turn left here!",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0016-dialogue.mp3",
+      "dialogue_range": [
+        48.2,
+        127.1
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0016.pdf",
+      "transcript": "A: Hurry up, get in.\n\nB: I'm in, let's go!\n\nA: OK, make a left here. . . no wait, I meant make a right. Come on, speed up!\n\nB: Geez! What's the rush?\n\nA: Don't worry about it, just drive. Oh, no, the light is about to change. . . step on it!\n\nB: Are you nuts! I'm not going to run a red light!\n\nA: Whatever. Just turn right here. . . .The freeway will be packed at this hour. . . .let's take a side street. Go on! Get out of our way! Move, move!\n\nB: What's your problem! Geez. Having a fit is not going to help!\n\nA: Here, I know a short cut....just go down here, and we'll cut though Ashburn Heights. Let's go, let's go! Watch out for that lady!\n\nB: I'm going as fast as I can!\n\nA: Yes! We made it. 5:58, just before the library closes.\n\nB: You're such a geek!",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Hurry up, get in.",
+          "start": 48.2,
+          "end": 57.2
+        },
+        {
+          "speaker": "B",
+          "text": "I'm in, let's go!",
+          "start": 56.6,
+          "end": 58.5
+        },
+        {
+          "speaker": "A",
+          "text": "OK, make a left here. . . no wait, I meant make a right. Come on, speed up!",
+          "start": 69.6,
+          "end": 76.1
+        },
+        {
+          "speaker": "B",
+          "text": "Geez! What's the rush?",
+          "start": 76.3,
+          "end": 78.3
+        },
+        {
+          "speaker": "A",
+          "text": "Don't worry about it, just drive. Oh, no, the light is about to change. . . step on it!",
+          "start": 78.2,
+          "end": 82.9
+        },
+        {
+          "speaker": "B",
+          "text": "Are you nuts! I'm not going to run a red light!",
+          "start": 82.7,
+          "end": 85.9
+        },
+        {
+          "speaker": "A",
+          "text": "Whatever. Just turn right here. . . .The freeway will be packed at this hour. . . .let's take a side street. Go on! Get out of our way! Move, move!",
+          "start": 85.9,
+          "end": 96.2
+        },
+        {
+          "speaker": "B",
+          "text": "What's your problem! Geez. Having a fit is not going to help!",
+          "start": 96.5,
+          "end": 101.5
+        },
+        {
+          "speaker": "A",
+          "text": "Here, I know a short cut....just go down here, and we'll cut though Ashburn Heights. Let's go, let's go! Watch out for that lady!",
+          "start": 101.5,
+          "end": 110.6
+        },
+        {
+          "speaker": "B",
+          "text": "I'm going as fast as I can!",
+          "start": 110.0,
+          "end": 114.4
+        },
+        {
+          "speaker": "A",
+          "text": "Yes! We made it. 5:58, just before the library closes.",
+          "start": 115.3,
+          "end": 120.1
+        },
+        {
+          "speaker": "B",
+          "text": "You're such a geek!",
+          "start": 119.5,
+          "end": 127.1
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "hurry up",
+          "pos": "phrase",
+          "meaning": "move faster"
+        },
+        {
+          "word": "make a left",
+          "pos": "phrase",
+          "meaning": "turn left"
+        },
+        {
+          "word": "step on it",
+          "pos": "phrase",
+          "meaning": "drive a lot faster"
+        },
+        {
+          "word": "nuts",
+          "pos": "adj",
+          "meaning": "crazy speed up Verb go faster"
+        },
+        {
+          "word": "have a fit",
+          "pos": "phrase",
+          "meaning": "get very angry"
+        },
+        {
+          "word": "cut though",
+          "pos": "phrase",
+          "meaning": "quickly go past or though something that blocks you"
+        },
+        {
+          "word": "step on it",
+          "pos": "phrase",
+          "meaning": "drive a lot faster packed Verb full, having lots of cars"
+        }
+      ]
+    },
+    {
+      "id": "B0017",
+      "date": "EP-0017",
+      "title": "Elementary - Here Comes the Bride",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0017-dialogue.mp3",
+      "dialogue_range": [
+        75.3,
+        136.5
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0017.pdf",
+      "transcript": "A: I can't believe that Anthony is finally getting married!\n\nB: Yeah well it's about time! He's been living with his parents for 40 years!\n\nA: Don't be mean. Look here come the bridesmaids! Their dresses look beautiful!\n\nB: Who are those kids walking down the aisle?\n\nA: That's the flower girl and the ring bearer. I'm pretty sure they're the groom's niece and nephew. Oh, they look so cute!\n\nB: I just hope the priest makes it quick. I'm starving. I hope the food's good at the reception.\n\nA: That's all you ever think about, food! Oh, I think the bride's coming now! She looks gorgeous. Wait, what's she doing? Where's she going?\n\nB: Oh great! Does this mean that the reception is canceled?",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "I can't believe that Anthony is finally getting married!",
+          "start": 75.3,
+          "end": 91.9
+        },
+        {
+          "speaker": "B",
+          "text": "Yeah well it's about time! He's been living with his parents for 40 years!",
+          "start": 91.8,
+          "end": 95.7
+        },
+        {
+          "speaker": "A",
+          "text": "Don't be mean. Look here come the bridesmaids! Their dresses look beautiful!",
+          "start": 95.4,
+          "end": 101.3
+        },
+        {
+          "speaker": "B",
+          "text": "Who are those kids walking down the aisle?",
+          "start": 101.6,
+          "end": 103.6
+        },
+        {
+          "speaker": "A",
+          "text": "That's the flower girl and the ring bearer. I'm pretty sure they're the groom's niece and nephew. Oh, they look so cute!",
+          "start": 103.5,
+          "end": 110.6
+        },
+        {
+          "speaker": "B",
+          "text": "I just hope the priest makes it quick. I'm starving. I hope the food's good at the reception.",
+          "start": 110.5,
+          "end": 115.3
+        },
+        {
+          "speaker": "A",
+          "text": "That's all you ever think about, food! Oh, I think the bride's coming now! She looks gorgeous. Wait, what's she doing? Where's she going?",
+          "start": 115.2,
+          "end": 127.8
+        },
+        {
+          "speaker": "B",
+          "text": "Oh great! Does this mean that the reception is canceled?",
+          "start": 127.7,
+          "end": 136.5
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "married",
+          "pos": "adj",
+          "meaning": "joined in marriage it's about time Phrase finally bridesmaid Noun (plural) female friends or relatives who helps the"
+        },
+        {
+          "word": "gorgeous",
+          "pos": "adj",
+          "meaning": "very beautiful or attractive"
+        }
+      ]
+    },
+    {
+      "id": "D0018",
+      "date": "EP-0018",
+      "title": "Upper-Intermediate - Protest!",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/D0018-dialogue.mp3",
+      "dialogue_range": [
+        0.0,
+        88.5
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/D0018.pdf",
+      "transcript": "A: This is Action 5 News reporter Sarah O'Connell reporting live from Washington, D. C. where a protest has broken out. Thousands of angry citizens are protesting against the proposed bailout of the auto manufacturing industry! Sir, sir, Sarah O'Connell, Action 5 news. Can you tell us what's happening?\n\nB: Yeah, yeah, we're here because we feel this is an injustice! The financial irresponsibility of big business has to stop! We're there to show the government that we don't like the way that they're spending our tax dollars!\n\nA: Sir but what exactly is making everyone so angry?\n\nB: It's an absolute outrage, Sarah, the US government wants to give 25 billion dollars of taxpayers' money to the auto industry. These are companies that have been mismanaged and are now nearly bankrupt.\n\nA: I see. But, many supporters of the bailout argue that it could help save the jobs of millions of hardworking Americans.\n\nB: That maybe true, and I for one don't want to see anyone lose their job, but how can these CEOs ask for a bailout when they're making millions of dollars? And then, they have the nerve to fly to Washington in private jets! This costs hundreds of thousands of dollars! And they're asking for money! That is just not right!\n\nA: Good point. This is Sarah O'Connell reporting live from Washington D. C., back to you, Tom.",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "This is Action 5 News reporter Sarah O'Connell reporting live from Washington, D. C. where a protest has broken out. Thousands of angry citizens are protesting against the proposed bailout of the auto manufacturing industry! Sir, sir, Sarah O'Connell, Action 5 news. Can you tell us what's happening?",
+          "start": 0.0,
+          "end": 0.0
+        },
+        {
+          "speaker": "B",
+          "text": "Yeah, yeah, we're here because we feel this is an injustice! The financial irresponsibility of big business has to stop! We're there to show the government that we don't like the way that they're spending our tax dollars!",
+          "start": 0.0,
+          "end": 41.8
+        },
+        {
+          "speaker": "A",
+          "text": "Sir but what exactly is making everyone so angry?",
+          "start": 41.5,
+          "end": 45.6
+        },
+        {
+          "speaker": "B",
+          "text": "It's an absolute outrage, Sarah, the US government wants to give 25 billion dollars of taxpayers' money to the auto industry. These are companies that have been mismanaged and are now nearly bankrupt.",
+          "start": 45.4,
+          "end": 58.6
+        },
+        {
+          "speaker": "A",
+          "text": "I see. But, many supporters of the bailout argue that it could help save the jobs of millions of hardworking Americans.",
+          "start": 58.0,
+          "end": 65.1
+        },
+        {
+          "speaker": "B",
+          "text": "That maybe true, and I for one don't want to see anyone lose their job, but how can these CEOs ask for a bailout when they're making millions of dollars? And then, they have the nerve to fly to Washington in private jets! This costs hundreds of thousands of dollars! And they're asking for money! That is just not right!",
+          "start": 65.2,
+          "end": 83.0
+        },
+        {
+          "speaker": "A",
+          "text": "Good point. This is Sarah O'Connell reporting live from Washington D. C., back to you, Tom.",
+          "start": 82.9,
+          "end": 88.5
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "have the nerve",
+          "pos": "phrase",
+          "meaning": "dare to"
+        }
+      ]
+    },
+    {
+      "id": "C0019",
+      "date": "EP-0019",
+      "title": "The Weekend - Christmas Chronicles I",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0019-dialogue.mp3",
+      "dialogue_range": [
+        1.1,
+        84.8
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0019.pdf",
+      "transcript": "A: I hate working on Christmas Eve! Whoa! Get a load of this guy! Come in central, I think we've got ourselves a situation here.\n\nB: License and registration please. Have you been drinking tonight, sir?\n\nA: I had one or two glasses of eggnog, but nothing else.\n\nB: Step out of the vehicle, please. Sir, what do you have in the back?\n\nA: Just a few Christmas gifts, 'tis the season, after all!\n\nB: Don't take that tone with me. Do you have an invoice for these items?\n\nA: Umm...no...I make these in my workshop in the North Pole!\n\nB: You are under arrest, sir. You have the right to remain silent. You better not pout, you better not cry. Anything you say can and will be used against you. You have the right to an attorney; if you cannot afford one, the state will appoint\n\nA: You can't take me to jail! What about my sleigh? It's Christmas Eve! I have presents to deliver! Rudolph! Prancer! Dancer! Get help!",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "I hate working on Christmas Eve! Whoa! Get a load of this guy! Come in central, I think we've got ourselves a situation here.",
+          "start": 1.1,
+          "end": 18.6
+        },
+        {
+          "speaker": "B",
+          "text": "License and registration please. Have you been drinking tonight, sir?",
+          "start": 32.9,
+          "end": 37.4
+        },
+        {
+          "speaker": "A",
+          "text": "I had one or two glasses of eggnog, but nothing else.",
+          "start": 38.0,
+          "end": 42.2
+        },
+        {
+          "speaker": "B",
+          "text": "Step out of the vehicle, please. Sir, what do you have in the back?",
+          "start": 42.2,
+          "end": 46.3
+        },
+        {
+          "speaker": "A",
+          "text": "Just a few Christmas gifts, 'tis the season, after all!",
+          "start": 46.6,
+          "end": 51.3
+        },
+        {
+          "speaker": "B",
+          "text": "Don't take that tone with me. Do you have an invoice for these items?",
+          "start": 50.7,
+          "end": 54.7
+        },
+        {
+          "speaker": "A",
+          "text": "Umm...no...I make these in my workshop in the North Pole!",
+          "start": 55.1,
+          "end": 60.3
+        },
+        {
+          "speaker": "B",
+          "text": "You are under arrest, sir. You have the right to remain silent. You better not pout, you better not cry. Anything you say can and will be used against you. You have the right to an attorney; if you cannot afford one, the state will appoint",
+          "start": 59.7,
+          "end": 72.6
+        },
+        {
+          "speaker": "A",
+          "text": "You can't take me to jail! What about my sleigh? It's Christmas Eve! I have presents to deliver! Rudolph! Prancer! Dancer! Get help!",
+          "start": 74.1,
+          "end": 84.8
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "get a load of",
+          "pos": "phrase",
+          "meaning": "look at (informal) license common noun, sinoﬃcial document that shows you have permission to drive a car eggnog common"
+        },
+        {
+          "word": "take that tone",
+          "pos": "phrase",
+          "meaning": "speak in that tone of voice invoice common noun, sinoﬃcial document that shows you have paid for something you bought"
+        },
+        {
+          "word": "arrest",
+          "pos": "phrase",
+          "meaning": "the act of legally taking someone to jail pout principle verb, sleighcommon noun, sinpush out your lips to show that you are un-"
+        }
+      ]
+    },
+    {
+      "id": "B0020",
+      "date": "EP-0020",
+      "title": "Elementary - I Can See Clearly Now",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0020-dialogue.mp3",
+      "dialogue_range": [
+        95.1,
+        159.1
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0020.pdf",
+      "transcript": "A: Hello, Arthur. What seems to be the problem?\n\nB: Hey doc. Well, I think I might need glasses. I'm getting headaches, and I really struggle to see things that are far away. But I have always had 20/20 vision.\n\nA: Sounds like you may be far-sighted. OK, then, cover your left eye and read the chart in front of you.\n\nB: Mmm. . . X, E, R, 3, a question mark, and I can't quite make out the other symbol but I think it's the peace sign.\n\nA: Wow, Arthur! You're as blind as a bat!\n\nB: Yeah, I know, my vision is really blurry at times.\n\nA: Ok then, head on over to the other room and pick out some frames while I fill out your prescription.\n\nB: Thanks doc!\n\nA: Arthur, that's the bathroom.",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Hello, Arthur. What seems to be the problem?",
+          "start": 95.1,
+          "end": 105.4
+        },
+        {
+          "speaker": "B",
+          "text": "Hey doc. Well, I think I might need glasses. I'm getting headaches, and I really struggle to see things that are far away. But I have always had 20/20 vision.",
+          "start": 105.3,
+          "end": 116.1
+        },
+        {
+          "speaker": "A",
+          "text": "Sounds like you may be far-sighted. OK, then, cover your left eye and read the chart in front of you.",
+          "start": 115.5,
+          "end": 122.3
+        },
+        {
+          "speaker": "B",
+          "text": "Mmm. . . X, E, R, 3, a question mark, and I can't quite make out the other symbol but I think it's the peace sign.",
+          "start": 121.7,
+          "end": 137.5
+        },
+        {
+          "speaker": "A",
+          "text": "Wow, Arthur! You're as blind as a bat!",
+          "start": 137.4,
+          "end": 140.5
+        },
+        {
+          "speaker": "B",
+          "text": "Yeah, I know, my vision is really blurry at times.",
+          "start": 140.3,
+          "end": 144.8
+        },
+        {
+          "speaker": "A",
+          "text": "Ok then, head on over to the other room and pick out some frames while I fill out your prescription.",
+          "start": 144.2,
+          "end": 154.2
+        },
+        {
+          "speaker": "B",
+          "text": "Thanks doc!",
+          "start": 154.2,
+          "end": 156.0
+        },
+        {
+          "speaker": "A",
+          "text": "Arthur, that's the bathroom.",
+          "start": 153.8,
+          "end": 159.1
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "seem to be",
+          "pos": "phrase",
+          "meaning": "appears or is struggle Verb try very hard 20/20 vision Phrase perfect eyesight make out Verb see"
+        },
+        {
+          "word": "far sighted",
+          "pos": "phrase",
+          "meaning": "see far-away things more clearly than things nearby"
+        },
+        {
+          "word": "as blind as a bat",
+          "pos": "phrase",
+          "meaning": "have really poor vision vision Noun (sin) ability to see things"
+        },
+        {
+          "word": "blurry",
+          "pos": "adj",
+          "meaning": "not clear"
+        },
+        {
+          "word": "pick out",
+          "pos": "phrase",
+          "meaning": "choose prescription Noun (sin) a message written by a doctor that tells people what medicine to take"
+        }
+      ]
+    },
+    {
+      "id": "C0021",
+      "date": "EP-0021",
+      "title": "The Office - What Do You Do?",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0021-dialogue.mp3",
+      "dialogue_range": [
+        0.6,
+        78.0
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0021.pdf",
+      "transcript": "A: Oh, look, there's Veronica and her boyfriend. She's always going on about him at the office. Oh, great, they saw us. They're coming this way.\n\nB: Oh, man...\n\nC: Jessica! Arthur! Hi! I'd like you to meet my boyfriend Greg, he's the V. P. of quality and safety for a top Fortune 500 food company.\n\nA: Nice to meet you. This is my husband, Arthur.\n\nB: Hey, how's it going?\n\nD: Hello.\n\nA: Veronica talks about you all the time. I guess you must be pretty busy at work.\n\nD: Well, yeah, a V. P. position is not easy, you know! I implement policies and procedures nationwide. of various departments, as well as train junior managers in FDA and EPA regulations. I also have to oversee daily ope\n\nB: Wow, yeah... that sounds exciting.\n\nD: And what about you, Arthur? What do you do for a living?\n\nB: Oh, I'm a Top Gun pilot!",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Oh, look, there's Veronica and her boyfriend. She's always going on about him at the office. Oh, great, they saw us. They're coming this way.",
+          "start": 0.6,
+          "end": 21.7
+        },
+        {
+          "speaker": "B",
+          "text": "Oh, man...",
+          "start": 21.5,
+          "end": 23.3
+        },
+        {
+          "speaker": "C",
+          "text": "Jessica! Arthur! Hi! I'd like you to meet my boyfriend Greg, he's the V. P. of quality and safety for a top Fortune 500 food company.",
+          "start": 23.2,
+          "end": 36.3
+        },
+        {
+          "speaker": "A",
+          "text": "Nice to meet you. This is my husband, Arthur.",
+          "start": 35.7,
+          "end": 40.5
+        },
+        {
+          "speaker": "B",
+          "text": "Hey, how's it going?",
+          "start": 40.0,
+          "end": 41.5
+        },
+        {
+          "speaker": "D",
+          "text": "Hello.",
+          "start": 41.5,
+          "end": 41.8
+        },
+        {
+          "speaker": "A",
+          "text": "Veronica talks about you all the time. I guess you must be pretty busy at work.",
+          "start": 41.8,
+          "end": 46.6
+        },
+        {
+          "speaker": "D",
+          "text": "Well, yeah, a V. P. position is not easy, you know! I implement policies and procedures nationwide. of various departments, as well as train junior managers in FDA and EPA regulations. I also have to oversee daily ope",
+          "start": 46.4,
+          "end": 61.7
+        },
+        {
+          "speaker": "B",
+          "text": "Wow, yeah... that sounds exciting.",
+          "start": 65.2,
+          "end": 71.6
+        },
+        {
+          "speaker": "D",
+          "text": "And what about you, Arthur? What do you do for a living?",
+          "start": 71.3,
+          "end": 74.3
+        },
+        {
+          "speaker": "B",
+          "text": "Oh, I'm a Top Gun pilot!",
+          "start": 74.3,
+          "end": 78.0
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "go on about",
+          "pos": "phrase",
+          "meaning": "talk about something a lot Fortune 500 phrase top 500 companies, rated by revenue implement principle verb, progressive"
+        },
+        {
+          "word": "responsible",
+          "pos": "adj",
+          "meaning": "have the duty or job of taking care of something"
+        },
+        {
+          "word": "nationwide",
+          "pos": "adj",
+          "meaning": "in the whole country look after principle verb, infinitive take care of oversee principle verb, quality controlcommon"
+        },
+        {
+          "word": "under me",
+          "pos": "phrase",
+          "meaning": "working for me"
+        }
+      ]
+    },
+    {
+      "id": "C0022",
+      "date": "EP-0022",
+      "title": "The Weekend - Christmas Chronicles II",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0022-dialogue.mp3",
+      "dialogue_range": [
+        0.0,
+        73.1
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0022.pdf",
+      "transcript": "A: Really, gentlemen, you can't take me to jail! Don't you know who I am? Kris Kringle, you know, Papa Noel, Pere Noel, Babbo Natale, sheng dan lao ren!\n\nB: Yeah, Yeah, we've heard that one before, haven't we Joe?\n\nC: Yeah, last week we booked this guy who claimed to be the tooth fairy! Can you believe that?\n\nA: It's Christmas Eve and I have all these presents to deliver! Where is your Christmas spirit? What will happen when all the children wake up tomorrow and don't find any gifts in their stockings?\n\nB: Sorry buddy, you were parked in a no-parking zone, you were speeding, and you have no ID!\n\nC: Besides that, even if we let you go now, your sleigh has been impounded and those reindeer were taken to the city zoo.\n\nA: What! This is unbelievable! What's this world coming to? Christmas is ruined!\n\nC: What's that up ahead? It looks like... elves!! Elves!! Whoa, they're shooting candy canes! Mayday, Mayday, we are under heavy attack! We need backup!",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Really, gentlemen, you can't take me to jail! Don't you know who I am? Kris Kringle, you know, Papa Noel, Pere Noel, Babbo Natale, sheng dan lao ren!",
+          "start": 0.0,
+          "end": 0.0
+        },
+        {
+          "speaker": "B",
+          "text": "Yeah, Yeah, we've heard that one before, haven't we Joe?",
+          "start": 0.0,
+          "end": 3.5
+        },
+        {
+          "speaker": "C",
+          "text": "Yeah, last week we booked this guy who claimed to be the tooth fairy! Can you believe that?",
+          "start": 3.5,
+          "end": 9.8
+        },
+        {
+          "speaker": "A",
+          "text": "It's Christmas Eve and I have all these presents to deliver! Where is your Christmas spirit? What will happen when all the children wake up tomorrow and don't find any gifts in their stockings?",
+          "start": 0.0,
+          "end": 43.0
+        },
+        {
+          "speaker": "B",
+          "text": "Sorry buddy, you were parked in a no-parking zone, you were speeding, and you have no ID!",
+          "start": 43.1,
+          "end": 50.2
+        },
+        {
+          "speaker": "C",
+          "text": "Besides that, even if we let you go now, your sleigh has been impounded and those reindeer were taken to the city zoo.",
+          "start": 49.9,
+          "end": 57.7
+        },
+        {
+          "speaker": "A",
+          "text": "What! This is unbelievable! What's this world coming to? Christmas is ruined!",
+          "start": 57.7,
+          "end": 59.8
+        },
+        {
+          "speaker": "C",
+          "text": "What's that up ahead? It looks like... elves!! Elves!! Whoa, they're shooting candy canes! Mayday, Mayday, we are under heavy attack! We need backup!",
+          "start": 59.8,
+          "end": 73.1
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "ruined",
+          "pos": "adj",
+          "meaning": "damaged or destroyed reindeer common noun, nonvariable large deer that lives in the north part of the globe elf common"
+        },
+        {
+          "word": "under heavy",
+          "pos": "phrase",
+          "meaning": "being attacked or hurt backupcommon noun, nonvariable help"
+        }
+      ]
+    },
+    {
+      "id": "B0023",
+      "date": "EP-0023",
+      "title": "Elementary - Making an Appointment",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0023-dialogue.mp3",
+      "dialogue_range": [
+        80.5,
+        125.2
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0023.pdf",
+      "transcript": "A: Hello, Fairbrook Consulting, how may I help you?\n\nB: Yes, this is Julianne Horton, and I'm calling to arrange an appointment with Ms. McNealy.\n\nA: Certainly, what day were you thinking of?\n\nB: How's Thursday? Does she have any time available then?\n\nA: Um. . . let me double check. . . unfortunately, she's booked solid on Thursday, how does next Monday work for you?\n\nB: Actually, I've got something scheduled on Monday. Can she do Tuesday?\n\nA: Sure, Tuesday's perfect. May I ask where you're calling from?\n\nB: Sure, Merton Financial Advisors.\n\nA: Oh, actually, Tuesday's no good. Sorry 'bout that.",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Hello, Fairbrook Consulting, how may I help you?",
+          "start": 80.5,
+          "end": 93.9
+        },
+        {
+          "speaker": "B",
+          "text": "Yes, this is Julianne Horton, and I'm calling to arrange an appointment with Ms. McNealy.",
+          "start": 93.7,
+          "end": 98.9
+        },
+        {
+          "speaker": "A",
+          "text": "Certainly, what day were you thinking of?",
+          "start": 98.8,
+          "end": 101.2
+        },
+        {
+          "speaker": "B",
+          "text": "How's Thursday? Does she have any time available then?",
+          "start": 101.0,
+          "end": 104.2
+        },
+        {
+          "speaker": "A",
+          "text": "Um. . . let me double check. . . unfortunately, she's booked solid on Thursday, how does next Monday work for you?",
+          "start": 104.0,
+          "end": 110.4
+        },
+        {
+          "speaker": "B",
+          "text": "Actually, I've got something scheduled on Monday. Can she do Tuesday?",
+          "start": 110.1,
+          "end": 114.0
+        },
+        {
+          "speaker": "A",
+          "text": "Sure, Tuesday's perfect. May I ask where you're calling from?",
+          "start": 114.0,
+          "end": 118.5
+        },
+        {
+          "speaker": "B",
+          "text": "Sure, Merton Financial Advisors.",
+          "start": 118.3,
+          "end": 120.6
+        },
+        {
+          "speaker": "A",
+          "text": "Oh, actually, Tuesday's no good. Sorry 'bout that.",
+          "start": 120.6,
+          "end": 125.2
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "available",
+          "pos": "adj",
+          "meaning": "not busy, willing to talk to someone"
+        },
+        {
+          "word": "double check",
+          "pos": "phrase",
+          "meaning": "check again"
+        },
+        {
+          "word": "booked solid",
+          "pos": "phrase",
+          "meaning": "having no available place or time"
+        },
+        {
+          "word": "work for you",
+          "pos": "phrase",
+          "meaning": "be okay with you scheduled Verb planned at a specific time"
+        },
+        {
+          "word": "no good",
+          "pos": "phrase",
+          "meaning": "not okay"
+        }
+      ]
+    },
+    {
+      "id": "B0024",
+      "date": "EP-0024",
+      "title": "Elementary - Where should we eat?",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0024-dialogue.mp3",
+      "dialogue_range": [
+        108.4,
+        168.5
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0024.pdf",
+      "transcript": "A: Do you two have any plans for the evening?\n\nB: We were thinking of checking out a restaurant in the neigbourhood. Do you have any suggestions?\n\nA: I know this really nice Italian place. The food is fantastic, and the d´ ecor is beautiful. I'd recommend giving it a try.\n\nC: Actually, I'm not all that crazy about Italian food; I'm in the mood for something a bit lighter.\n\nA: In that case, I know a great little bistro. They make a really tasty seafood platter; the fish is outstanding.\n\nB: It sounds fantastic, but I'm allergic to seafood, so. . .\n\nA: Okay, well, let me think. . . Oh, I know this great little place. It's just a hole in the wall, but they do the most amazing sandwiches. You gotta give them a try.\n\nC: Ella, you took me there last time I visited, and I got food poisoning, remember?",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Do you two have any plans for the evening?",
+          "start": 108.4,
+          "end": 117.2
+        },
+        {
+          "speaker": "B",
+          "text": "We were thinking of checking out a restaurant in the neigbourhood. Do you have any suggestions?",
+          "start": 117.3,
+          "end": 121.6
+        },
+        {
+          "speaker": "A",
+          "text": "I know this really nice Italian place. The food is fantastic, and the d´ ecor is beautiful. I'd recommend giving it a try.",
+          "start": 122.0,
+          "end": 130.1
+        },
+        {
+          "speaker": "C",
+          "text": "Actually, I'm not all that crazy about Italian food; I'm in the mood for something a bit lighter.",
+          "start": 130.0,
+          "end": 135.8
+        },
+        {
+          "speaker": "A",
+          "text": "In that case, I know a great little bistro. They make a really tasty seafood platter; the fish is outstanding.",
+          "start": 135.2,
+          "end": 142.4
+        },
+        {
+          "speaker": "B",
+          "text": "It sounds fantastic, but I'm allergic to seafood, so. . .",
+          "start": 141.8,
+          "end": 146.8
+        },
+        {
+          "speaker": "A",
+          "text": "Okay, well, let me think. . . Oh, I know this great little place. It's just a hole in the wall, but they do the most amazing sandwiches. You gotta give them a try.",
+          "start": 146.7,
+          "end": 158.3
+        },
+        {
+          "speaker": "C",
+          "text": "Ella, you took me there last time I visited, and I got food poisoning, remember?",
+          "start": 157.9,
+          "end": 168.5
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "check out",
+          "pos": "phrase",
+          "meaning": "look at something that is attractive"
+        },
+        {
+          "word": "fantastic",
+          "pos": "adj",
+          "meaning": "extremely good d´ ecor Noun (sin) decoration"
+        },
+        {
+          "word": "in the mood for",
+          "pos": "phrase",
+          "meaning": "have a desire for something or to do something"
+        },
+        {
+          "word": "light",
+          "pos": "adj",
+          "meaning": "not heavy on stomach, easy to digest bistro Noun (sin) small, trendy restaurant or bar"
+        },
+        {
+          "word": "tasty",
+          "pos": "adj",
+          "meaning": "delicious, tasting good"
+        },
+        {
+          "word": "outstanding",
+          "pos": "adj",
+          "meaning": "excellent Adjective have allergy towards something (usually food)"
+        },
+        {
+          "word": "a hole in the wall",
+          "pos": "phrase",
+          "meaning": "a very small, usually cheap restaurant or bar"
+        },
+        {
+          "word": "food poisoning",
+          "pos": "phrase",
+          "meaning": "becoming sick because of bacteria in food"
+        }
+      ]
+    },
+    {
+      "id": "D0025",
+      "date": "EP-0025",
+      "title": "Upper-Intermediate - Planning For The Worst",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/D0025-dialogue.mp3",
+      "dialogue_range": [
+        6.4,
+        101.1
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/D0025.pdf",
+      "transcript": "A: Well, right, let's move to our next order of business, as many of you are aware, in recent weeks there has been a lot of media coverage surrounding this bird flu issue. And it's come to my attention that our company lacks any sort of bird flu contingency plan.\n\nB: Basically, we need to come up with a clear plan; we need to outline specific actions that our company can take to maintain critical business functions in case a pandemic strikes.\n\nA: So, what I'd like to do is: first appoint someone to look after drafting our plan; Ralph, I'd like you to head up this project.\n\nC: Sure, no problem. What issues do you want me to consider?\n\nB: Well, let's see, there are a few points we need to be thinking about. . . first, I'll need you to analyze our numbers and figure out what kind of financial impact an outbreak might have.\n\nA: You'll also need to think about how we can avoid any of our employees getting infected; think of ways to reduce employee-customer contact, perhaps some IT solutions that will allow our people to work from home.\n\nC: I guess you'll need me to forecast employee absences as well, right? And I'll think about the impact this will have on our clients. Hey, what about vaccines? Should we be thinking about getting vaccines for our employees?\n\nA: Exactly right. So, I'll leave this to you, and we'll review the draft plan in two weeks. Okay, so, anyone want to order some KFC for lunch?",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Well, right, let's move to our next order of business, as many of you are aware, in recent weeks there has been a lot of media coverage surrounding this bird flu issue. And it's come to my attention that our company lacks any sort of bird flu contingency plan.",
+          "start": 6.4,
+          "end": 26.2
+        },
+        {
+          "speaker": "B",
+          "text": "Basically, we need to come up with a clear plan; we need to outline specific actions that our company can take to maintain critical business functions in case a pandemic strikes.",
+          "start": 26.2,
+          "end": 36.2
+        },
+        {
+          "speaker": "A",
+          "text": "So, what I'd like to do is: first appoint someone to look after drafting our plan; Ralph, I'd like you to head up this project.",
+          "start": 36.4,
+          "end": 45.5
+        },
+        {
+          "speaker": "C",
+          "text": "Sure, no problem. What issues do you want me to consider?",
+          "start": 45.4,
+          "end": 48.7
+        },
+        {
+          "speaker": "B",
+          "text": "Well, let's see, there are a few points we need to be thinking about. . . first, I'll need you to analyze our numbers and figure out what kind of financial impact an outbreak might have.",
+          "start": 48.5,
+          "end": 59.2
+        },
+        {
+          "speaker": "A",
+          "text": "You'll also need to think about how we can avoid any of our employees getting infected; think of ways to reduce employee-customer contact, perhaps some IT solutions that will allow our people to work from home.",
+          "start": 59.0,
+          "end": 72.4
+        },
+        {
+          "speaker": "C",
+          "text": "I guess you'll need me to forecast employee absences as well, right? And I'll think about the impact this will have on our clients. Hey, what about vaccines? Should we be thinking about getting vaccines for our employees?",
+          "start": 72.8,
+          "end": 84.2
+        },
+        {
+          "speaker": "A",
+          "text": "Exactly right. So, I'll leave this to you, and we'll review the draft plan in two weeks. Okay, so, anyone want to order some KFC for lunch?",
+          "start": 84.1,
+          "end": 101.1
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "order of business",
+          "pos": "phrase",
+          "meaning": "an issue that must be discussed bird flu Noun (noncount) flu originated from birds that carry virus"
+        },
+        {
+          "word": "contingency plan",
+          "pos": "phrase",
+          "meaning": "a plan that prepares for a situation where things can go wrong"
+        },
+        {
+          "word": "critical",
+          "pos": "adj",
+          "meaning": "extremely important pandemic Noun (sin) a situation where a disease is spread out very quickly, and aﬀects many people in many"
+        }
+      ]
+    },
+    {
+      "id": "B0026",
+      "date": "EP-0026",
+      "title": "Elementary - New Year Resolution",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0026-dialogue.mp3",
+      "dialogue_range": [
+        7.6,
+        61.0
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0026.pdf",
+      "transcript": "A: So, did I tell you about my New Year's resolution? I've decided to go on a diet.\n\nB: And you're going to completely transform your eating habits, right?\n\nA: Exactly! I'm going to cut out all that junk I eat; no more chips, no more soda, no more fried food.\n\nB: I've heard this one before.\n\nA: But this time I'm going to stick to it. I really mean it! Trust me, Carol, I'm going to be a new man in one year's time!\n\nB: Well, I guess we'll just have to wait and see.\n\nA: Thanks, honey, that was a great meal. I'm stuffed. Do we have any chips left?",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "So, did I tell you about my New Year's resolution? I've decided to go on a diet.",
+          "start": 7.6,
+          "end": 15.0
+        },
+        {
+          "speaker": "B",
+          "text": "And you're going to completely transform your eating habits, right?",
+          "start": 15.1,
+          "end": 19.9
+        },
+        {
+          "speaker": "A",
+          "text": "Exactly! I'm going to cut out all that junk I eat; no more chips, no more soda, no more fried food.",
+          "start": 19.8,
+          "end": 29.2
+        },
+        {
+          "speaker": "B",
+          "text": "I've heard this one before.",
+          "start": 29.1,
+          "end": 32.1
+        },
+        {
+          "speaker": "A",
+          "text": "But this time I'm going to stick to it. I really mean it! Trust me, Carol, I'm going to be a new man in one year's time!",
+          "start": 32.2,
+          "end": 41.8
+        },
+        {
+          "speaker": "B",
+          "text": "Well, I guess we'll just have to wait and see.",
+          "start": 41.7,
+          "end": 44.8
+        },
+        {
+          "speaker": "A",
+          "text": "Thanks, honey, that was a great meal. I'm stuffed. Do we have any chips left?",
+          "start": 52.1,
+          "end": 61.0
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "eating habits",
+          "pos": "phrase",
+          "meaning": "usual ways of behaving stick to Verb continue doing something"
+        },
+        {
+          "word": "wait and see",
+          "pos": "phrase",
+          "meaning": "remain in a state in which you expect something to happen, and see if it does"
+        },
+        {
+          "word": "stuffed",
+          "pos": "adj",
+          "meaning": "filled with food; no longer hungry"
+        }
+      ]
+    },
+    {
+      "id": "B0027",
+      "date": "EP-0027",
+      "title": "Elementary - Asking for Time Off",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0027-dialogue.mp3",
+      "dialogue_range": [
+        1.3,
+        48.6
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/B0027.pdf",
+      "transcript": "A: Mr. McKenna, do you have a second? I need to talk to you about something.\n\nB: Sure, Liv, what can I do for you?\n\nA: Well, I was just wondering. . . you see, I know I've used up all my vacation days this year, but my sister is getting married, and the wedding is overseas, and, well. . .\n\nB: You wanna take some time off, is that right?\n\nA: Well, sir, I was just hoping that I might be able to take some unpaid leave this year.\n\nB: What dates are you planning on taking off? I'll need at least two months notice, so that I can plan for your absence.\n\nA: I was thinking of taking off from September first until the thirtieth . Would you be okay with that?\n\nB: Well, I guess so.",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Mr. McKenna, do you have a second? I need to talk to you about something.",
+          "start": 1.3,
+          "end": 15.4
+        },
+        {
+          "speaker": "B",
+          "text": "Sure, Liv, what can I do for you?",
+          "start": 15.2,
+          "end": 17.6
+        },
+        {
+          "speaker": "A",
+          "text": "Well, I was just wondering. . . you see, I know I've used up all my vacation days this year, but my sister is getting married, and the wedding is overseas, and, well. . .",
+          "start": 17.4,
+          "end": 27.7
+        },
+        {
+          "speaker": "B",
+          "text": "You wanna take some time off, is that right?",
+          "start": 27.1,
+          "end": 29.1
+        },
+        {
+          "speaker": "A",
+          "text": "Well, sir, I was just hoping that I might be able to take some unpaid leave this year.",
+          "start": 29.1,
+          "end": 34.6
+        },
+        {
+          "speaker": "B",
+          "text": "What dates are you planning on taking off? I'll need at least two months notice, so that I can plan for your absence.",
+          "start": 34.0,
+          "end": 39.8
+        },
+        {
+          "speaker": "A",
+          "text": "I was thinking of taking off from September first until the thirtieth . Would you be okay with that?",
+          "start": 39.2,
+          "end": 47.7
+        },
+        {
+          "speaker": "B",
+          "text": "Well, I guess so.",
+          "start": 47.1,
+          "end": 48.6
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "have a second",
+          "pos": "phrase",
+          "meaning": "have some time, not busy use up Verb take all of something"
+        },
+        {
+          "word": "overseas",
+          "pos": "adj",
+          "meaning": "in an other country, across the ocean"
+        },
+        {
+          "word": "take some time off",
+          "pos": "phrase",
+          "meaning": "stop working for a short time notice Noun (noncount) information that tells you about something or warns about something"
+        },
+        {
+          "word": "be okay with that",
+          "pos": "phrase",
+          "meaning": "agree"
+        },
+        {
+          "word": "unpaid leave",
+          "pos": "phrase",
+          "meaning": "time away from work that is not paid"
+        }
+      ]
+    },
+    {
+      "id": "C0028",
+      "date": "EP-0028",
+      "title": "Daily Life - I'm Sorry, I Love You II",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0028-dialogue.mp3",
+      "dialogue_range": [
+        6.8,
+        61.0
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0028.pdf",
+      "transcript": "A: I'm so relieved that your ankle wasn't broken! I feel just awful about this whole thing. I wanna make it up to you. Let me take you out to dinner tonight. My treat.\n\nB: That sounds great! I'd love to! Here is my address. Pick me up at eight?\n\nA: Perfect!\n\nB: Thank you for such a lovely evening! The food was amazing, and I had a great time.\n\nA: Me too. You look so beautiful tonight! I wish this night would never end. There's something I have to tell you...\n\nB: What is it?\n\nA: I woke up today thinking this would be just like any other ordinary day, but I was wrong. A twist of fate brought us together. I crashed into your life and you into mine, and this may sound crazy, but I'm falling",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "I'm so relieved that your ankle wasn't broken! I feel just awful about this whole thing. I wanna make it up to you. Let me take you out to dinner tonight. My treat.",
+          "start": 6.8,
+          "end": 15.1
+        },
+        {
+          "speaker": "B",
+          "text": "That sounds great! I'd love to! Here is my address. Pick me up at eight?",
+          "start": 15.1,
+          "end": 20.6
+        },
+        {
+          "speaker": "A",
+          "text": "Perfect!",
+          "start": 20.7,
+          "end": 21.6
+        },
+        {
+          "speaker": "B",
+          "text": "Thank you for such a lovely evening! The food was amazing, and I had a great time.",
+          "start": 34.4,
+          "end": 39.6
+        },
+        {
+          "speaker": "A",
+          "text": "Me too. You look so beautiful tonight! I wish this night would never end. There's something I have to tell you...",
+          "start": 39.2,
+          "end": 46.6
+        },
+        {
+          "speaker": "B",
+          "text": "What is it?",
+          "start": 46.5,
+          "end": 47.9
+        },
+        {
+          "speaker": "A",
+          "text": "I woke up today thinking this would be just like any other ordinary day, but I was wrong. A twist of fate brought us together. I crashed into your life and you into mine, and this may sound crazy, but I'm falling",
+          "start": 47.7,
+          "end": 61.0
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "relieved",
+          "pos": "adj",
+          "meaning": "relaxed and happy that something diﬃcult has been stopped make it up verb do something good as a balance to a bad or"
+        },
+        {
+          "word": "my treat",
+          "pos": "phrase",
+          "meaning": "I will pay pick up verb go somewhere in order to get someone or something"
+        },
+        {
+          "word": "ordinary",
+          "pos": "adj",
+          "meaning": "normal"
+        },
+        {
+          "word": "twist of fate",
+          "pos": "phrase",
+          "meaning": "unplanned events that has a big impact on the future crash verb hit something causing serious damage"
+        },
+        {
+          "word": "fall in love",
+          "pos": "phrase",
+          "meaning": "start being in love"
+        }
+      ]
+    },
+    {
+      "id": "E0029",
+      "date": "EP-0029",
+      "title": "Advanced - Investing in Emerging Markets",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/E0029-dialogue.mp3",
+      "dialogue_range": [
+        1.4,
+        88.1
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/E0029.pdf",
+      "transcript": "A: Dad, I'd like to borrow some money.\n\nB: Sure, Johnny, how much do you need? five bucks?\n\nA: Come on, Dad, I need thirty thousand. I wanna get into the market. You know, I'm tired of hearing all this news about the economic downturn, the inevitable recession, people stuffing their money in their mattresses. I look at this as an opportunity. This is a chance for me to get a jump start on building my nest egg.\n\nB: I don't know about that; with all the uncertainty in the markets right now, it would be a very unwise decision to invest. I don't know if you're aware son, but there has been a lot of turmoil in the markets recently. There have already been half a million layoffs in the last few months, and we have no idea how the proposed stimulus package will impact the economy. There's just too much instability. I wouldn't feel comfortable investing in this climate.\n\nA: But look at it this way, every challenge is an opportunity. And anyway, I'm not talking about investing in the domestic market. There are emerging markets that promise great returns. Look at China, for example; they have 1.4 billion people, half a billion of whom have recently entered the middle class. Here alone, the aggregate demand for consumer goods represents an amazing wealth generating opportunity.\n\nB: Come on, son, you're looking at this too naively, the Chinese market has exhibited a great deal of instability, and their currency has been devalued by almost a whole percentage point.\n\nA: Fine, then! If that's the way you feel, so be it. But you're losing out on a great opportunity here. I'm going to go hit up Mum for the cash.",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Dad, I'd like to borrow some money.",
+          "start": 1.4,
+          "end": 10.8
+        },
+        {
+          "speaker": "B",
+          "text": "Sure, Johnny, how much do you need? five bucks?",
+          "start": 10.9,
+          "end": 13.6
+        },
+        {
+          "speaker": "A",
+          "text": "Come on, Dad, I need thirty thousand. I wanna get into the market. You know, I'm tired of hearing all this news about the economic downturn, the inevitable recession, people stuffing their money in their mattresses. I look at this as an opportunity. This is a chance for me to get a jump start on building my nest egg.",
+          "start": 13.9,
+          "end": 28.7
+        },
+        {
+          "speaker": "B",
+          "text": "I don't know about that; with all the uncertainty in the markets right now, it would be a very unwise decision to invest. I don't know if you're aware son, but there has been a lot of turmoil in the markets recently. There have already been half a million layoffs in the last few months, and we have no idea how the proposed stimulus package will impact the economy. There's just too much instability. I wouldn't feel comfortable investing in this climate.",
+          "start": 28.1,
+          "end": 51.8
+        },
+        {
+          "speaker": "A",
+          "text": "But look at it this way, every challenge is an opportunity. And anyway, I'm not talking about investing in the domestic market. There are emerging markets that promise great returns. Look at China, for example; they have 1.4 billion people, half a billion of whom have recently entered the middle class. Here alone, the aggregate demand for consumer goods represents an amazing wealth generating opportunity.",
+          "start": 51.7,
+          "end": 71.6
+        },
+        {
+          "speaker": "B",
+          "text": "Come on, son, you're looking at this too naively, the Chinese market has exhibited a great deal of instability, and their currency has been devalued by almost a whole percentage point.",
+          "start": 71.4,
+          "end": 81.3
+        },
+        {
+          "speaker": "A",
+          "text": "Fine, then! If that's the way you feel, so be it. But you're losing out on a great opportunity here. I'm going to go hit up Mum for the cash.",
+          "start": 81.3,
+          "end": 88.1
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "inevitable",
+          "pos": "adj",
+          "meaning": "unavoidable nest egg Noun (sin) money that is saved to pay for something in the future, usually a house, or retirement"
+        },
+        {
+          "word": "stimulus package",
+          "pos": "phrase",
+          "meaning": "amount of money the government uses to improve the economy Noun (noncount) state of not being stable, being likely to"
+        }
+      ]
+    },
+    {
+      "id": "C0030",
+      "date": "EP-0030",
+      "title": "Daily Life - New Guy in Town II",
+      "dialogue_audio": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0030-dialogue.mp3",
+      "dialogue_range": [
+        1.2,
+        93.3
+      ],
+      "pdf": "https://pub-b3c4d99303d24c248ecae143fce58c61.r2.dev/englishpod/C0030.pdf",
+      "transcript": "A: Oh, Armand, thank you for such a thoughtful invitation! It's really very nice of you to invite us over for dinner, don't you think so, Ellen?\n\nB: Oh, yes of course! We'd love to come over. Can I bring anything?\n\nC: No, don't worry about it; I'll take care of everything. I'll see you tonight. Come with an appetite... I know I will!\n\nB: I don't want go over to his place for dinner! He gives me the creeps! Why on earth did you accept?\n\nA: Oh come on Ellen, it will be nice to get to know him. Besides, he's new to the neighborhood, and it would be rude to decline his invitation.\n\nB: I guess so... You always rope me into things like this!\n\nC: Ladies! Thank you for coming! You look delicious... I mean beautiful. Please come in.\n\nA: Oh Oh Armand! You are too kind!\n\nB: How did I get myself into this...",
+      "turns": [
+        {
+          "speaker": "A",
+          "text": "Oh, Armand, thank you for such a thoughtful invitation! It's really very nice of you to invite us over for dinner, don't you think so, Ellen?",
+          "start": 1.2,
+          "end": 14.9
+        },
+        {
+          "speaker": "B",
+          "text": "Oh, yes of course! We'd love to come over. Can I bring anything?",
+          "start": 15.1,
+          "end": 19.6
+        },
+        {
+          "speaker": "C",
+          "text": "No, don't worry about it; I'll take care of everything. I'll see you tonight. Come with an appetite... I know I will!",
+          "start": 19.4,
+          "end": 29.6
+        },
+        {
+          "speaker": "B",
+          "text": "I don't want go over to his place for dinner! He gives me the creeps! Why on earth did you accept?",
+          "start": 34.5,
+          "end": 40.3
+        },
+        {
+          "speaker": "A",
+          "text": "Oh come on Ellen, it will be nice to get to know him. Besides, he's new to the neighborhood, and it would be rude to decline his invitation.",
+          "start": 40.4,
+          "end": 49.8
+        },
+        {
+          "speaker": "B",
+          "text": "I guess so... You always rope me into things like this!",
+          "start": 49.2,
+          "end": 60.6
+        },
+        {
+          "speaker": "C",
+          "text": "Ladies! Thank you for coming! You look delicious... I mean beautiful. Please come in.",
+          "start": 61.5,
+          "end": 76.7
+        },
+        {
+          "speaker": "A",
+          "text": "Oh Oh Armand! You are too kind!",
+          "start": 79.1,
+          "end": 84.0
+        },
+        {
+          "speaker": "B",
+          "text": "How did I get myself into this...",
+          "start": 83.4,
+          "end": 93.3
+        }
+      ],
+      "vocabulary": [
+        {
+          "word": "thoughtful",
+          "pos": "adj",
+          "meaning": "showing concern for the needs and feelings of other people appetitecommon noun, sina physical desire of food give the"
+        },
+        {
+          "word": "why on earth",
+          "pos": "phrase",
+          "meaning": "(expression to emphasize surprise or frustration) decline verb say you will not or cannot do something rope into verb convince someone to do"
         }
       ]
     }

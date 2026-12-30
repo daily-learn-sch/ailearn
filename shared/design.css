@@ -641,7 +641,7 @@ textarea.input:focus, input.input:focus, select.input:focus {
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 650;
   padding: 0 4px;
   white-space: nowrap;
@@ -650,6 +650,7 @@ textarea.input:focus, input.input:focus, select.input:focus {
   align-items: center;
   justify-content: center;
   gap: 3px;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .p-btn:active { transform: scale(0.96); }
@@ -660,9 +661,52 @@ textarea.input:focus, input.input:focus, select.input:focus {
   font-size: 1rem;
 }
 .p-btn.active {
-  background: rgba(52, 211, 153, 0.22);
+  background: rgba(52, 211, 153, 0.24);
   border-color: #34d399;
   color: #6ee7b7;
+}
+.player-speed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.player-speed-pills {
+  display: inline-flex;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 3px;
+  border-radius: 10px;
+}
+.p-spd-pill {
+  min-height: 28px;
+  padding: 2px 9px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.p-spd-pill.active {
+  background: #10b981;
+  color: #06281e;
+  font-weight: 750;
+}
+.p-state-pill {
+  font-size: 0.73rem;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+}
+.p-state-pill.done {
+  color: #6ee7b7;
+  font-weight: 700;
 }
 
 /* 智能挖空 & 词块拼句 */

@@ -158,12 +158,18 @@
     <h2>🎯 复测与本章打卡</h2>
     <p class="muted" style="margin:4px 0 10px">再盲听一遍对话，感受进步，完成后一键打卡并自动安排间隔复习。</p>
     <div id="retestDeck"></div>
-    <div style="margin-top:14px">
-      <div style="display:flex;justify-content:space-between;font-size:.9rem">
-        <span>精学后理解度自评</span>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:.9rem">
+        <span>📝 你的主观理解度自评<span class="muted" style="font-size:.76rem">（手动滑块，非音频进度）</span></span>
         <b class="tabular" id="rate2Val" style="color:var(--brand)">80%</b>
       </div>
       <input type="range" id="rate2" min="0" max="100" value="80" style="width:100%;accent-color:var(--brand);margin:8px 0">
+      <div class="btn-row" style="gap:6px;margin-bottom:10px" id="rate2Presets">
+        <button type="button" class="btn sm secondary" data-r2="70" style="min-height:28px;padding:2px 9px;font-size:.75rem">70% 大致懂</button>
+        <button type="button" class="btn sm secondary" data-r2="85" style="min-height:28px;padding:2px 9px;font-size:.75rem">85% 很清晰</button>
+        <button type="button" class="btn sm secondary" data-r2="95" style="min-height:28px;padding:2px 9px;font-size:.75rem">95% 基本全懂</button>
+        <button type="button" class="btn sm secondary" data-r2="100" style="min-height:28px;padding:2px 9px;font-size:.75rem">100% 透彻</button>
+      </div>
       <div id="epSummary" class="muted" style="margin:8px 0 12px"></div>
       <button type="button" class="btn full" id="btnFinishEp">✅ 完成本章打卡</button>
     </div>
@@ -226,10 +232,20 @@ document.querySelectorAll("#stageTabs .stage-tab").forEach((b) => {
 
 document.getElementById("rate1").oninput = (e) => {
   document.getElementById("rate1Val").textContent = `${e.target.value}%`;
+  if (!document.getElementById("view-checkin").classList.contains("hidden")) renderCheckinSummary();
 };
 document.getElementById("rate2").oninput = (e) => {
   document.getElementById("rate2Val").textContent = `${e.target.value}%`;
+  renderCheckinSummary();
 };
+document.querySelectorAll("#rate2Presets [data-r2]").forEach((b) => {
+  b.onclick = () => {
+    const v = b.dataset.r2;
+    document.getElementById("rate2").value = v;
+    document.getElementById("rate2Val").textContent = `${v}%`;
+    renderCheckinSummary();
+  };
+});
 document.getElementById("btnNextDict").onclick = () => showStage("dict");
 document.getElementById("btnToCheckin").onclick = () => showStage("checkin");
 
@@ -248,6 +264,7 @@ function loadTurn() {
 }
 
 document.getElementById("btnEpGrade").onclick = () => {
+  dictDeck?.pause();
   const t = turns[turnIdx];
   const actual = document.getElementById("epDictInput").value.trim();
   const scored = scoreText(t.text, actual);
@@ -485,7 +502,7 @@ function selectChapter(id) {
   turnScores = {};
   errorBuckets = { A: new Set(), B: new Set(), C: new Set() };
 
-  document.getElementById("epIdBadge").textContent = `${chapter.id} · ${chapter.date || ""}`;
+  document.getElementById("epIdBadge").textContent = `${chapter.id} · 已完 ${completions.size}/${chapters.length} 课`;
   document.getElementById("epTitle").textContent = chapter.title || chapter.id;
   document.getElementById("epMeta").textContent = `共 ${turns.length} 轮对话 · ${(chapter.vocabulary || []).length} 个核心词汇`;
 
@@ -499,8 +516,12 @@ function selectChapter(id) {
 
   const audioUrl = resolveAudioUrl(chapter.dialogue_audio);
   const range = Array.isArray(chapter.dialogue_range) ? chapter.dialogue_range : [null, null];
-  blindDeck.setSource(audioUrl, { start: range[0], end: range[1], resetCount: true });
-  retestDeck.setSource(audioUrl, { start: range[0], end: range[1], resetCount: true });
+  document.getElementById("rate1").value = "50";
+  document.getElementById("rate1Val").textContent = "50%";
+  document.getElementById("rate2").value = "80";
+  document.getElementById("rate2Val").textContent = "80%";
+  blindDeck.setSource(audioUrl, { start: range[0], end: range[1], resetCount: true, resetLoop: true });
+  retestDeck.setSource(audioUrl, { start: range[0], end: range[1], resetCount: true, resetLoop: true });
   updateDoneBanner();
   showStage("blind");
 }
@@ -524,10 +545,11 @@ async function init() {
   }
   const sel = document.getElementById("chapSelect");
   sel.innerHTML = chapters
-    .slice()
-    .reverse()
     .map((c) => `<option value="${esc(c.id)}">${esc(c.id)} · ${esc(c.title)}${completions.has(c.id) ? " ✅" : ""}</option>`)
     .join("");
+  // 自动定位到下一节未完成的章节（按序号递进，不再跳到最末尾章节！）
+  const nextTodo = chapters.find((c) => !completions.has(c.id)) || chapters[chapters.length - 1];
+  if (nextTodo) sel.value = nextTodo.id;
   sel.onchange = () => selectChapter(sel.value);
   selectChapter(sel.value);
 }

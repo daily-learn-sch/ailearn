@@ -18,7 +18,8 @@
 //
 // Cron 定时任务：
 //  - 0 13 * * *  (北京 21:00)  -> 未完成今日打卡时发 Resend / Telegram 3 分钟保底提醒
-//  - 10 23 * * * (北京 07:10)  -> 动态自适应晨间出题（听读同主题联动 + 14 天双去重 + R2 TTS + 单 Commit）
+//  - 0 21 * * *  (北京 05:00)  -> 动态自适应晨间出题（听读同主题联动 + 欧路同步 + 每日2句 + R2 TTS）
+//  - 30 21 * * * (北京 05:30)  -> 晨间失败幂等补齐重试
 //  - 30 12 * * 0 (北京周日20:30)-> 每周自动生成一次 AI 教练周报并写入 coach_reports
 
 import { CURRENT_GOAL_FOCUS, getProviderConfig, callLlm, callDualLlm, probeAllProviders, BudgetExceededError } from "./llm.js";
@@ -2573,7 +2574,7 @@ async function runEveningReminder(env, { force = false, slot = "" } = {}) {
   return results;
 }
 
-// ---------- 晨间 07:10 动态自适应出题（旗舰多模型 + 听读联动 + 14天双去重 + R2 TTS + 单 Commit） ----------
+// ---------- 晨间 05:00 动态自适应出题（旗舰多模型 + 听读联动 + 每日2句 + 14天双去重 + R2 TTS） ----------
 async function ghApi(env, path, { method = "GET", body = null } = {}) {
   const resp = await fetch(`https://api.github.com${path}`, {
     method,
@@ -4180,8 +4181,8 @@ export default {
   async scheduled(controller, env, ctx) {
     if (controller.cron === "0 5,11,13 * * *" || controller.cron === "0 13 * * *") {
       ctx.waitUntil(runGuardedCron(env, "active_reminder", () => runEveningReminder(env)));
-    } else if (controller.cron === "10 23 * * *" || controller.cron === "40 23 * * *") {
-      const label = controller.cron === "10 23 * * *" ? "morning_content" : "morning_content_retry";
+    } else if (controller.cron === "0 21 * * *" || controller.cron === "30 21 * * *" || controller.cron === "10 23 * * *" || controller.cron === "40 23 * * *") {
+      const label = (controller.cron === "0 21 * * *" || controller.cron === "10 23 * * *") ? "morning_content" : "morning_content_retry";
       ctx.waitUntil(runGuardedCron(env, label, () => runMorningContentPipeline(env)));
     } else if (controller.cron === "30 12 * * SUN") {
       ctx.waitUntil(runGuardedCron(env, "weekly_coach_diagnosis", () => runCoachDiagnosis(env)));
