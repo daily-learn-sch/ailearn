@@ -1580,7 +1580,11 @@ async function loadCapsules() {
           </div>
         </div>`;
       const pb = pane.querySelector(`[data-cplay="${idx}"]`);
-      if (pb) pb.onclick = () => playCoachTts(i1, { mode: "studio", rate: 0.94, buttonEl: pb, idleLabel: "🔊 听示范" });
+      if (pb) pb.onclick = () => playCoachTts(i1, {
+        mode: "fast",
+        rate: 0.94,
+        onState: (st) => { pb.textContent = st === "playing" ? "⏹ 停止" : (st === "loading" ? "⏳" : "🔊 听示范"); }
+      });
     } else if (view === "fixes" && fixes.length) {
       pane.innerHTML = fixes.slice(0, 6).map((f) => `
         <div class="fix-item" style="margin-bottom:6px;padding:7px 10px;font-size:.8rem">

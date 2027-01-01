@@ -192,7 +192,37 @@ let turns = [];
 let turnIdx = 0;
 let turnScores = {};
 let errorBuckets = { A: new Set(), B: new Set(), C: new Set() };
+let wordContextMap = new Map();
 let blindDeck = null;
+
+// 严格过滤基础停用词 / 短词 / 句中专有名词人名（杜绝 my/in/to/corlone 混入 SRS 与欧路核心词本！）
+const EP_BASIC_STOP = new Set([
+  "a","an","the","is","am","are","was","were","be","been","being",
+  "to","of","in","on","at","by","for","with","from","into","about","over","out","off","down","up","as",
+  "it","its","this","that","these","those","he","she","we","they","you","me","him","her","us","them",
+  "my","your","his","our","their","and","or","but","so","if","not","no","yes","than","then",
+  "do","does","did","done","have","has","had","will","would","can","could","may","might","must","should",
+  "very","just","only","also","too","here","there","now","when","where","what","who","how","why",
+  "good","bad","big","small","new","old","day","time","year","work","make","made","get","got","go","went","come","see","know","say","said",
+  "like","one","two","three","more","most","some","any","all","many","much","other","well","really","thing","people",
+  "right","left","lot","lots","way","sir","mr","mrs","yeah","ok","okay","oh","hey","hi","hello","thank","thanks","please","sorry","sure",
+  "want","need","think","feel","look","take","give","find","tell","call","try","ask","put","let","help","pay","car","job","son","man","money","half"
+]);
+
+function isHighValueEpWord(word, sentence = "") {
+  const clean = String(word || "").trim().replace(/^[^a-zA-Z]+|[^a-zA-Z'-]+$/g, "");
+  const low = clean.toLowerCase();
+  if (low.length < 4 || /'(m|s|re|ve|ll|d|t)$/.test(low)) return false;
+  if (EP_BASIC_STOP.has(low)) return false;
+  // 检测句中大写专有名词（如 Mr. Corleone / Charlie / Aaron 等人名地名，绝不入生词本）
+  if (sentence) {
+    const escRest = clean.slice(1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const capWord = clean[0].toUpperCase() + escRest;
+    const capHit = new RegExp(`(?:(?:Mr|Mrs|Ms|Dr)\\.|[a-z,;])\\s+${capWord}\\b`).test(sentence);
+    if (capHit) return false;
+  }
+  return true;
+}
 let dictDeck = null;
 let retestDeck = null;
 let segAudio = new Audio();
@@ -271,7 +301,7 @@ document.getElementById("btnEpGrade").onclick = () => {
   turnScores[turnIdx] = scored.score;
 
   const mistChips = scored.mistakes
-    .filter((m) => m.expected && !m.expected.startsWith("("))
+    .filter((m) => m.expected && !m.expected.startsWith("(") && isHighValueEpWord(m.expected, t.text))
     .slice(0, 8)
     .map((m) => {
       const w = m.expected;
@@ -286,10 +316,11 @@ document.getElementById("btnEpGrade").onclick = () => {
     })
     .join("");
 
-  // 默认把漏听词先记入 B 类（认识但听不出）并收入 SRS
+  // 仅将有价值的实词（过滤 my/in/to/人名 等噪声）记入 B 类并附完整原句收入 SRS 与欧路
   scored.mistakes.forEach((m) => {
-    if (m.expected && !m.expected.startsWith("(")) {
+    if (m.expected && !m.expected.startsWith("(") && isHighValueEpWord(m.expected, t.text)) {
       errorBuckets.B.add(m.expected);
+      if (!wordContextMap.has(m.expected)) wordContextMap.set(m.expected, t.text);
       addWordToSrs({ term: m.expected, context_en: t.text, source: "englishpod_B" }).catch(() => {});
     }
   });
@@ -468,12 +499,19 @@ document.getElementById("btnFinishEp").onclick = async () => {
     seconds: 600,
     score: avg
   });
-  const bWords = [...errorBuckets.B, ...errorBuckets.A].filter(Boolean).slice(0, 15);
+  const bWords = [...errorBuckets.B, ...errorBuckets.A]
+    .filter((w) => isHighValueEpWord(w, wordContextMap.get(w) || ""))
+    .slice(0, 10);
   if (bWords.length) {
+    const richItems = bWords.map((w) => ({
+      word: w,
+      context_line: wordContextMap.get(w) || "",
+      star: 3
+    }));
     import("../shared/v4.js")
       .then(({ pushToEudic, isAutoSyncEudicEnabled, EUDIC_CORE_BOOK_NAME }) => {
         if (isAutoSyncEudicEnabled()) {
-          return pushToEudic(bWords, EUDIC_CORE_BOOK_NAME, chapter.title || "", "EnglishPod B类词");
+          return pushToEudic(richItems, EUDIC_CORE_BOOK_NAME, "", `EP ${chapter.id}`);
         }
       })
       .catch(() => {});
@@ -501,6 +539,7 @@ function selectChapter(id) {
   turnIdx = 0;
   turnScores = {};
   errorBuckets = { A: new Set(), B: new Set(), C: new Set() };
+  wordContextMap = new Map();
 
   document.getElementById("epIdBadge").textContent = `${chapter.id} · 已完 ${completions.size}/${chapters.length} 课`;
   document.getElementById("epTitle").textContent = chapter.title || chapter.id;

@@ -585,15 +585,56 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
       statusEl.textContent = "⚡ Whisper 正在转写你的跟读并逐词判分…";
 
       const ext = mimeType.includes("mp4") ? "m4a" : "webm";
-      const [transText, cloudUrl] = await Promise.all([
-        transcribeViaWorker(blob, expectedText),
-        sbUploadStorage("shadowing-recordings", `diary-shadow-${Date.now()}.${ext}`, blob, mimeType).catch(() => null)
-      ]);
+      // 关键解耦：云端 R2 音频备份后台异步跑，绝不再阻塞 Whisper 判分显示（解决国内 4G/5G 永远卡在「正在转写」！）
+      const uploadPromise = sbUploadStorage("shadowing-recordings", `diary-shadow-${Date.now()}.${ext}`, blob, mimeType).catch(() => null);
+      const transText = await transcribeViaWorker(blob, expectedText);
+      // 给极速 R2 上传最多 1.2 秒收口，超时先展示成绩不卡顿
+      const cloudUrl = await Promise.race([uploadPromise, new Promise((r) => setTimeout(() => r(null), 1200))]);
       shadowRec.cloudUrl = cloudUrl;
 
       if (!transText) {
-        statusEl.textContent = "⚠️ 暂未识别到清晰英文（可先听下方回放检查麦克风再试一次，未写入 0 分）。";
-        scoreBoxEl.innerHTML = `<audio controls preload="metadata" src="${escAttr(shadowRec.localUrl || cloudUrl || "")}" style="width:100%;height:34px;margin-top:6px"></audio>`;
+        statusEl.innerHTML = `⚠️ 网络抖动或暂未识别到清晰英文（未写入 0 分）——可直接点右侧「🔄 重新识别」复用刚才录音，或回听检查麦克风。`;
+        scoreBoxEl.innerHTML = `
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+            <button type="button" class="btn sm ghost" id="btnRetryDiaryStt">🔄 仅重新识别（不用重录）</button>
+          </div>
+          <audio controls preload="metadata" src="${escAttr(shadowRec.localUrl || cloudUrl || "")}" style="width:100%;height:34px;margin-top:6px"></audio>`;
+        const retryBtn = scoreBoxEl.querySelector("#btnRetryDiaryStt");
+        if (retryBtn) {
+          retryBtn.onclick = async () => {
+            retryBtn.disabled = true;
+            retryBtn.textContent = "⏳ 重新识别中…";
+            const t2 = await transcribeViaWorker(blob, expectedText);
+            if (!t2) {
+              retryBtn.disabled = false;
+              retryBtn.textContent = "🔄 仅重新识别（不用重录）";
+              showToast("⚠️ 仍未识别成功，请检查网络或重新录制");
+              return;
+            }
+            const g2 = scoreText(expectedText, t2);
+            if (isLikelySilentHallucination(t2, g2.score)) {
+              statusEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ 疑似静音录音（仅识别出「${esc(t2)}」），请重新清晰朗读。</span>`;
+              retryBtn.disabled = false;
+              retryBtn.textContent = "🔄 仅重新识别（不用重录）";
+              return;
+            }
+            const u2 = shadowRec.cloudUrl || await uploadPromise;
+            statusEl.textContent = g2.score >= 75 ? `🎉 跟读通关！得分 ${g2.score} 分（≥75 分）` : `💪 这次 ${g2.score} 分（目标 ≥75 分），对照红标词再读一遍！`;
+            scoreBoxEl.innerHTML = `
+              <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px"><span class="badge ${g2.score >= 75 ? "ok" : "amber"}">Whisper 跟读得分 ${g2.score} 分</span></div>
+              <audio controls preload="metadata" src="${escAttr(shadowRec.localUrl || u2 || "")}" style="width:100%;height:34px;margin-bottom:8px"></audio>
+              <div class="diff-box" style="font-size:.9rem">${g2.html}</div>`;
+            callCoachApi("/api/diary/shadow", { entry_id: entryObj?.id || null, shadow_score: g2.score, shadow_audio_url: u2 || null, shadow_transcript: t2 }, { timeoutMs: 20000 }).catch(() => {});
+            if (entryObj) {
+              entryObj.shadow_score = Math.max(Number(entryObj.shadow_score || 0), g2.score);
+              entryObj.shadow_audio_url = u2 || shadowRec.localUrl;
+              entryObj.shadow_transcript = t2;
+              cacheLocalDiaryEntry(entryObj);
+              renderHistory();
+              refreshGoldenBanner();
+            }
+          };
+        }
         return;
       }
       const graded = scoreText(expectedText, transText);
@@ -614,23 +655,24 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
           <span class="badge ${passed ? "ok" : "amber"}">Whisper 跟读得分 ${graded.score} 分</span>
           <span class="muted" style="font-size:.76rem">已存云端，可在下方时间线随时回听</span>
         </div>
-        <audio controls preload="metadata" src="${escAttr(cloudUrl || shadowRec.localUrl)}" style="width:100%;height:34px;margin-bottom:8px"></audio>
+        <audio controls preload="metadata" src="${escAttr(shadowRec.localUrl || cloudUrl)}" style="width:100%;height:34px;margin-bottom:8px"></audio>
         <div class="diff-box" style="font-size:.9rem">${graded.html}</div>`;
 
-      // 同步写入云端 diary_entries & 本地时间线（支持从历史区直接补录任意旧日记，绝不重花 AI 批改费！）
+      // 后台等 R2 备份链接彻底落定后同步写入云端 diary_entries（绝不阻塞眼前分数展示！）
+      const finalCloudUrl = cloudUrl || await Promise.race([uploadPromise, new Promise((r) => setTimeout(() => r(null), 5000))]);
       try {
         await callCoachApi("/api/diary/shadow", {
           entry_id: entryObj?.id || null,
           shadow_score: graded.score,
-          shadow_audio_url: cloudUrl || null,
+          shadow_audio_url: finalCloudUrl || null,
           shadow_transcript: transText
-        }, { timeoutMs: 25000 });
+        }, { timeoutMs: 20000 });
       } catch {}
       if (entryObj) {
         if (!(Number(entryObj.shadow_score || 0) >= 75 && graded.score < Number(entryObj.shadow_score || 0))) {
           entryObj.shadow_score = graded.score;
         }
-        entryObj.shadow_audio_url = cloudUrl || shadowRec.localUrl;
+        entryObj.shadow_audio_url = finalCloudUrl || shadowRec.localUrl;
         entryObj.shadow_transcript = transText;
         cacheLocalDiaryEntry(entryObj);
         renderHistory();

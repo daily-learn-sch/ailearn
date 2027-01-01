@@ -14,12 +14,16 @@ let activeTtsKey = "";
 let activeTtsOnState = null;
 let activeTtsPlaying = false;
 let fallbackIdleTimer = null;
+let playbackWatchdogTimer = null;
+const IS_IOS = typeof navigator !== "undefined" && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 // 极短静音 WAV，用于在 iPhone Safari 点击瞬间同步解锁 Audio 播放权限（防止 await fetch 后被自动播放策略拦截）
 const SILENT_WAV_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
 export function stopCoachTts() {
   clearTimeout(fallbackIdleTimer);
   fallbackIdleTimer = null;
+  clearTimeout(playbackWatchdogTimer);
+  playbackWatchdogTimer = null;
   if (activeCoachAudio) {
     try {
       activeCoachAudio.onended = null;
@@ -456,22 +460,22 @@ export function renderAiErrorBox(message, retryId, retryLabel = "🔄 立即重�
   </div>`;
 }
 
-export async function prefetchCoachTts(text, { mode = "auto", voice = "Kore" } = {}) {
+export async function prefetchCoachTts(text, { mode = "fast", voice = "Kore" } = {}) {
   const clean = String(text || "").trim();
   if (!clean || !isSignedIn() || !getApiBase()) return null;
-  const key = `${mode}|${clean.slice(0, 420)}`;
+  const key = clean.slice(0, 420);
   if (ttsCache.has(key)) return ttsCache.get(key);
   try {
     const token = await getAccessToken();
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 28000);
+    const timer = setTimeout(() => ctrl.abort(), 12000);
     const resp = await fetch(`${getApiBase()}/api/tts`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ text: clean.slice(0, 1750), mode, voice }),
+      body: JSON.stringify({ text: clean.slice(0, 1750), mode: "fast", voice }),
       signal: ctrl.signal
     });
     clearTimeout(timer);
@@ -487,10 +491,10 @@ export async function prefetchCoachTts(text, { mode = "auto", voice = "Kore" } =
   return null;
 }
 
-export async function playCoachTts(text, { rate = 1.0, mode = "auto", voice = "Kore", onState, onFallback } = {}) {
+export async function playCoachTts(text, { rate = 1.0, mode = "fast", voice = "Kore", onState, onFallback } = {}) {
   const clean = String(text || "").trim();
   if (!clean) return false;
-  const key = `${mode}|${clean.slice(0, 420)}`;
+  const key = clean.slice(0, 420);
 
   // 播放中再次点击同一条音频：立刻停止并恢复按钮状态（全站统一可暂停！）
   if (activeTtsPlaying && activeTtsKey === key) {
@@ -511,10 +515,12 @@ export async function playCoachTts(text, { rate = 1.0, mode = "auto", voice = "K
 
   let url = ttsCache.get(key);
   const signed = isSignedIn();
+  let didAwait = false;
   if (!url && signed && getApiBase()) {
+    didAwait = true;
     activeTtsPlaying = true;
     onState?.("loading");
-    url = await prefetchCoachTts(clean, { mode, voice });
+    url = await prefetchCoachTts(clean, { mode: "fast", voice });
     // 若加载期间用户点停或切走了，立刻中止
     if (activeTtsKey !== key) return false;
   }
@@ -523,6 +529,7 @@ export async function playCoachTts(text, { rate = 1.0, mode = "auto", voice = "K
     try {
       player.pause();
       player.src = url;
+      player.defaultPlaybackRate = rate;
       player.playbackRate = rate;
       player.currentTime = 0;
       activeTtsPlaying = true;
@@ -534,10 +541,33 @@ export async function playCoachTts(text, { rate = 1.0, mode = "auto", voice = "K
         if (activeTtsKey === key) stopCoachTts();
       };
       await player.play();
+      // iOS 看门狗：若 2.5s 后播放进度仍停在 0，说明 Safari 解码卡住/未出声，立刻恢复按钮（音频已缓存，再轻点 1 下秒播）
+      clearTimeout(playbackWatchdogTimer);
+      playbackWatchdogTimer = setTimeout(() => {
+        if (activeTtsKey === key && activeTtsPlaying && player.currentTime < 0.05) {
+          stopCoachTts();
+          try { window.dispatchEvent(new CustomEvent("ailearn:toast", { detail: "✅ 音频已就绪，请再轻点 1 下播放" })); } catch {}
+        }
+      }, 2600);
       return true;
     } catch {
-      if (activeTtsKey === key) stopCoachTts();
+      if (activeTtsKey === key) {
+        stopCoachTts();
+        if (IS_IOS) {
+          // url 已保存在 ttsCache 中，再轻点 1 下即 0ms 同步手势内秒出声！
+          try { window.dispatchEvent(new CustomEvent("ailearn:toast", { detail: "✅ 真人音频已就绪，请再点 1 下立刻播放" })); } catch {}
+          return false;
+        }
+      }
     }
+  }
+
+  // iOS Safari 经过异步 await 后调用 speechSynthesis 会被系统静默丢弃——绝不假装「⏹ 停止」静音卡 18 秒！
+  if (IS_IOS && didAwait) {
+    stopCoachTts();
+    onFallback?.("ios_timeout");
+    try { window.dispatchEvent(new CustomEvent("ailearn:toast", { detail: "⚠️ 语音合成超时，请再点一次重试" })); } catch {}
+    return false;
   }
 
   onFallback?.(signed ? "offline" : "unauthenticated");

@@ -205,27 +205,46 @@ function isSentenceOnlyModel(m) {
 
 const EUDIC_STOPWORDS = new Set([
   "a", "an", "the", "is", "am", "are", "was", "were", "be", "been", "being",
-  "to", "of", "in", "on", "at", "by", "for", "with", "from", "into", "about", "as",
-  "it", "its", "this", "that", "these", "those", "he", "she", "we", "they", "you", "me", "him", "her", "us", "them",
-  "my", "your", "his", "our", "their", "and", "or", "but", "so", "if", "not", "no", "yes",
-  "do", "does", "did", "done", "have", "has", "had", "will", "would", "can", "could", "may", "might", "must", "shall", "should",
-  "very", "just", "only", "also", "too", "here", "there", "then", "now", "when", "where", "what", "who", "how", "why",
-  "good", "bad", "big", "small", "new", "old", "day", "time", "year", "work", "make", "get", "go", "come", "see", "know", "say", "said",
-  "like", "one", "two", "three", "more", "most", "some", "any", "all", "many", "much", "other", "well", "really", "thing", "things", "people"
+  "to", "of", "in", "on", "at", "by", "for", "with", "from", "into", "onto", "upon", "about", "after", "before", "over", "under", "out", "off", "down", "up", "as",
+  "it", "its", "this", "that", "these", "those", "he", "she", "we", "they", "you", "me", "him", "her", "us", "them", "myself", "yourself", "himself", "herself",
+  "my", "your", "his", "our", "their", "mine", "yours", "ours", "theirs", "and", "or", "but", "so", "if", "not", "no", "yes", "nor", "yet", "than", "then",
+  "do", "does", "did", "done", "doing", "have", "has", "had", "having", "will", "would", "can", "could", "may", "might", "must", "shall", "should",
+  "very", "just", "only", "also", "too", "here", "there", "now", "when", "where", "what", "who", "whom", "whose", "which", "how", "why",
+  "good", "bad", "big", "small", "new", "old", "day", "days", "time", "times", "year", "years", "week", "month", "today", "tomorrow", "yesterday", "tonight", "night", "morning",
+  "work", "make", "made", "get", "got", "go", "goes", "went", "gone", "come", "came", "see", "saw", "seen", "know", "knew", "known", "say", "said", "tell", "told",
+  "want", "need", "think", "thought", "feel", "felt", "look", "take", "took", "give", "gave", "find", "found", "call", "try", "ask", "put", "let", "help", "talk", "turn", "start", "show", "hear", "play", "run", "move", "live", "pay", "paid", "buy", "bought", "use", "used", "keep", "kept",
+  "like", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "first", "second", "last", "next", "half",
+  "more", "most", "some", "any", "all", "many", "much", "few", "less", "each", "every", "both", "such", "same", "own", "other", "another",
+  "well", "really", "actually", "still", "even", "ever", "never", "always", "again", "back", "away", "right", "left", "long", "high", "little", "great", "best", "better", "hard", "real", "true", "free", "full", "open", "close",
+  "thing", "things", "people", "person", "man", "men", "woman", "way", "lot", "lots", "sir", "mr", "mrs", "ms", "dr", "yeah", "yep", "nope", "ok", "okay", "oh", "ah", "uh", "um", "hey", "hi", "hello", "bye", "thank", "thanks", "please", "sorry", "sure",
+  "son", "dad", "mom", "car", "job", "home", "house", "room", "money", "name", "life", "hand", "part", "place", "world", "point", "line", "side", "head", "eye", "eyes"
 ]);
 
-function isWorthSyncingToEudic(rawWord) {
+// 常见教材对话人名/拼写错误黑名单（绝不自动塞进核心词本）
+const EUDIC_PROPER_NOUN_NOISE = new Set([
+  "corlone", "corleone", "charlie", "aaron", "jill", "mckenna", "liv", "sally", "john",
+  "darren", "rebecca", "sarah", "paul", "greg", "emma", "louise", "duncan", "tom",
+  "lucille", "carrington", "joanna", "brighton", "snowdon", "nicholas", "nicolas", "cage", "eddy", "andrea"
+]);
+
+function isWorthSyncingToEudic(rawWord, { allowManualShort = false } = {}) {
   const clean = String(rawWord || "")
     .replace(/[\u4e00-\u9fff（(].*$/g, "")
     .trim()
     .replace(/^[^a-zA-Z]+|[^a-zA-Z'-]+$/g, "")
     .replace(/\s+/g, " ");
-  if (!clean || clean.length < 3 || clean.length > 42) return "";
+  if (!clean || clean.length > 42) return "";
   if (!/[a-zA-Z]{2,}/.test(clean)) return "";
-  const parts = clean.split(" ");
+  const lower = clean.toLowerCase();
+  const parts = lower.split(" ");
   if (parts.length > 5) return "";
-  if (parts.length === 1 && EUDIC_STOPWORDS.has(clean.toLowerCase())) return "";
-  if (parts.every((p) => EUDIC_STOPWORDS.has(p.toLowerCase()))) return "";
+  // 拦截常见缩写（i'm / don't / it's / you're / we've / can't 等）
+  if (parts.length === 1 && /'(m|s|re|ve|ll|d|t)$/.test(lower)) return "";
+  // 单词自动同步门槛：必须 ≥4 字母（杜绝 my/in/to/an/at/lot/can/has 等），短语（≥2词）放行！
+  const minSingleLen = allowManualShort ? 3 : 4;
+  if (parts.length === 1 && lower.length < minSingleLen) return "";
+  if (parts.length === 1 && (EUDIC_STOPWORDS.has(lower) || EUDIC_PROPER_NOUN_NOISE.has(lower))) return "";
+  if (parts.every((p) => EUDIC_STOPWORDS.has(p) || EUDIC_PROPER_NOUN_NOISE.has(p))) return "";
   return clean;
 }
 
@@ -317,7 +336,7 @@ async function autoSyncHighValueWordsToEudic(
     return { ok: true, configured: true, pushed: 0, words: [] };
   }
   try {
-    const res = await pushWordsToEudic(env, filtered, categoryName, defaultContext);
+    const res = await pushWordsToEudic(env, filtered, categoryName, defaultContext, { source });
     if (res.ok && res.pushed > 0) {
       await appendEudicAutoSyncLog(env, {
         source,
@@ -556,27 +575,39 @@ async function resolveEudicCoreCategory(env, preferredName = EUDIC_CORE_BOOK_NAM
   return meta;
 }
 
-async function pushWordsToEudic(env, words, categoryName = EUDIC_CORE_BOOK_NAME, defaultContextLine = "") {
+async function pushWordsToEudic(env, words, categoryName = EUDIC_CORE_BOOK_NAME, defaultContextLine = "", { source = "XHX Learn", allowManualShort = false } = {}) {
   if (!env.EUDIC_API_TOKEN) {
     return { ok: false, configured: false, pushed: 0, message: "尚未配置 EUDIC_API_TOKEN（本机终端运行 wrangler secret put EUDIC_API_TOKEN 即可秒通）" };
   }
-  const fallbackCtx = String(defaultContextLine || "").replace(/\s+/g, " ").trim().slice(0, 260);
+  const srcLabel = String(source || "XHX Learn").replace(/\s+/g, " ").trim().slice(0, 28);
+  const formatCtx = (rawCtx) => {
+    const c = String(rawCtx || "").replace(/\s+/g, " ").trim();
+    if (!c) return `[XHX Learn · ${srcLabel}]`.slice(0, 260);
+    if (c.includes("XHX Learn")) return c.slice(0, 260);
+    return `[XHX Learn · ${srcLabel}] ${c}`.slice(0, 260);
+  };
+  const fallbackCtx = String(defaultContextLine || "").replace(/\s+/g, " ").trim();
   const rawArr = Array.isArray(words) ? words : [words];
   const dedup = new Map();
+  let filteredOut = 0;
   for (const item of rawArr) {
     const rawW = typeof item === "string" ? item : item?.word;
-    const cleanW = String(rawW || "").trim().replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9'-]+$/g, "");
-    if (cleanW.length < 2 || cleanW.length > 60 || !/[a-zA-Z]/.test(cleanW)) continue;
+    const cleanW = isWorthSyncingToEudic(rawW, { allowManualShort });
+    if (!cleanW) {
+      filteredOut++;
+      continue;
+    }
     const key = cleanW.toLowerCase();
-    const ctx = String((typeof item === "object" && item?.context_line) || fallbackCtx).replace(/\s+/g, " ").trim().slice(0, 260);
+    const rawCtx = String((typeof item === "object" && item?.context_line) || fallbackCtx).replace(/\s+/g, " ").trim();
+    const ctx = formatCtx(rawCtx);
     const star = Math.max(1, Math.min(5, Number(typeof item === "object" ? item?.star : 3) || 3));
-    if (!dedup.has(key) || (ctx && !dedup.get(key).context_line)) {
-      dedup.set(key, { word: cleanW, context_line: ctx, star });
+    if (!dedup.has(key) || (rawCtx && !dedup.get(key)._hasRealCtx)) {
+      dedup.set(key, { word: cleanW, context_line: ctx, star, _hasRealCtx: !!rawCtx });
     }
   }
-  const items = [...dedup.values()].slice(0, 25);
+  const items = [...dedup.values()].slice(0, 15);
   if (!items.length) {
-    return { ok: true, configured: true, pushed: 0, message: "没有可推送的有效英文词汇" };
+    return { ok: true, configured: true, pushed: 0, filteredOut, message: "均已过滤基础词/人名噪声，无需写入欧路核心本" };
   }
   const meta = await resolveEudicCoreCategory(env, categoryName);
   // 1) 先批量入指定核心生词本分组
@@ -1251,6 +1282,52 @@ async function synthesizeToR2(env, text, key) {
   return { url: `${env.R2_PUBLIC_BASE}/${key}`, bytes: out.bytes.byteLength, engine: out.engine };
 }
 
+function withTimeout(promise, ms, label = "timeout") {
+  let timer = null;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(label)), ms);
+    })
+  ]).finally(() => { if (timer) clearTimeout(timer); });
+}
+
+async function handleAudioUpload(req, env) {
+  const user = await verifySupabaseJwt(req, env);
+  if (!user) return jsonResp(req, { ok: false, error: "unauthorized" }, 401);
+  if (!env.AUDIO_BUCKET) return jsonResp(req, { ok: false, error: "R2 AUDIO_BUCKET not configured" }, 500);
+  const ct = String(req.headers.get("Content-Type") || "");
+  let buf = null;
+  let mime = "audio/mp4";
+  let rawName = `rec-${Date.now()}.m4a`;
+  if (ct.includes("multipart/form-data")) {
+    const form = await req.formData().catch(() => null);
+    const file = form ? form.get("audio") : null;
+    if (!file || typeof file.arrayBuffer !== "function") {
+      return jsonResp(req, { ok: false, error: "missing audio file" }, 400);
+    }
+    buf = await file.arrayBuffer();
+    mime = file.type || String(form.get("contentType") || "audio/mp4");
+    rawName = String(form.get("filename") || file.name || rawName);
+  } else {
+    buf = await req.arrayBuffer().catch(() => null);
+    mime = ct || "audio/mp4";
+    rawName = String(new URL(req.url).searchParams.get("filename") || rawName);
+  }
+  if (!buf || buf.byteLength < 200 || buf.byteLength > 10 * 1024 * 1024) {
+    return jsonResp(req, { ok: false, error: "invalid audio size" }, 400);
+  }
+  const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+  const key = `recordings/${shanghaiToday()}/${Date.now()}-${safeName}`;
+  await env.AUDIO_BUCKET.put(key, buf, {
+    httpMetadata: {
+      contentType: mime.split(";")[0] || "audio/mp4",
+      cacheControl: "public, max-age=31536000, immutable"
+    }
+  });
+  return jsonResp(req, { ok: true, key, url: `${env.R2_PUBLIC_BASE}/${key}`, bytes: buf.byteLength }, 200);
+}
+
 async function handleTranscribe(req, env) {
   const user = await verifySupabaseJwt(req, env);
   if (!user) return jsonResp(req, { ok: false, error: "unauthorized: please sign in first" }, 401);
@@ -1266,19 +1343,33 @@ async function handleTranscribe(req, env) {
   }
 
   let text = "";
+  let engine = "whisper-large-v3-turbo";
   try {
-    const out = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
-      audio: arrayBufferToBase64(buf),
-      language: "en"
-    });
+    const out = await withTimeout(
+      env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+        audio: arrayBufferToBase64(buf),
+        language: "en"
+      }),
+      14000,
+      "whisper_turbo_timeout"
+    );
     text = (out && out.text ? String(out.text) : "").trim();
   } catch {
-    const out2 = await env.AI.run("@cf/openai/whisper", {
-      audio: [...new Uint8Array(buf)]
-    });
-    text = (out2 && out2.text ? String(out2.text) : "").trim();
+    engine = "whisper";
+    try {
+      const out2 = await withTimeout(
+        env.AI.run("@cf/openai/whisper", {
+          audio: [...new Uint8Array(buf)]
+        }),
+        12000,
+        "whisper_fallback_timeout"
+      );
+      text = (out2 && out2.text ? String(out2.text) : "").trim();
+    } catch {
+      return jsonResp(req, { ok: false, error: "语音识别暂时超时，请点重新识别重试" }, 504);
+    }
   }
-  return jsonResp(req, { ok: true, text });
+  return jsonResp(req, { ok: true, text, engine });
 }
 
 async function handleTts(req, env) {
@@ -1289,12 +1380,14 @@ async function handleTts(req, env) {
   if (!text) return jsonResp(req, { ok: false, error: "missing text" }, 400);
   const voice = String(body?.voice || "Kore").slice(0, 32);
   const speaker = String(body?.speaker || "thalia").slice(0, 32);
-  const mode = String(body?.mode || "auto").toLowerCase(); // fast | studio | auto
-  const useFastMp3 = mode === "fast" || (mode !== "studio" && text.length <= 75);
+  // v5.7 统一优先走 Cloudflare Workers AI 极速自然人声 MP3（~0.4s / ~35KB / iOS Safari 原生秒播不静音），仅失败时回落 Gemini TTS
   try {
-    const out = useFastMp3
-      ? await synthesizeWorkersMp3(env, text, speaker)
-      : await synthesizeHumanTts(env, text, { preferMp3: false, voice });
+    let out;
+    try {
+      out = await withTimeout(synthesizeWorkersMp3(env, text, speaker), 10000, "workers_tts_timeout");
+    } catch {
+      out = await synthesizeHumanTts(env, text, { preferMp3: false, voice });
+    }
     return new Response(out.bytes, {
       status: 200,
       headers: {
@@ -1793,8 +1886,9 @@ async function handleEudicPush(req, env) {
   const categoryName = String(body?.category_name || EUDIC_CORE_BOOK_NAME).slice(0, 60);
   const defaultContext = String(body?.context_line || "").trim().slice(0, 260);
   const source = String(body?.source || "站内同步").slice(0, 32);
+  const isManualSingle = words.length === 1 && /手动|查词|标星/.test(source);
   try {
-    const res = await pushWordsToEudic(env, words, categoryName, defaultContext);
+    const res = await pushWordsToEudic(env, words, categoryName, defaultContext, { source, allowManualShort: isManualSingle });
     if (res.ok && res.pushed > 0) {
       await appendEudicAutoSyncLog(env, { source, pushed: res.pushed, words: res.words, categoryName: res.categoryName });
     }
@@ -4020,6 +4114,9 @@ export default {
 
     if (url.pathname === "/api/transcribe" && req.method === "POST") {
       return handleTranscribe(req, env);
+    }
+    if (url.pathname === "/api/audio/upload" && req.method === "POST") {
+      try { return await handleAudioUpload(req, env); } catch (e) { return errResp(req, e); }
     }
     if (url.pathname === "/api/tts" && req.method === "POST") {
       return handleTts(req, env);

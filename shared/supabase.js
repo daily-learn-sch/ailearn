@@ -1,5 +1,5 @@
 // 统一 Supabase REST + Storage 客户端（自动携带 Auth JWT、401 刷新重试与 RLS 友好提示）
-import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
+import { SUPABASE_URL, SUPABASE_KEY, getApiBase } from "./config.js";
 import { getAccessToken, isSignedIn } from "./auth.js";
 
 export class SupabaseError extends Error {
@@ -33,15 +33,23 @@ async function buildHeaders(extra = {}, { forceRefresh = false, json = true } = 
   return Object.assign(h, extra);
 }
 
-async function request(path, { method = "GET", headers = {}, body = undefined, json = true } = {}, retried = false) {
+async function request(path, { method = "GET", headers = {}, body = undefined, json = true, timeoutMs = 15000 } = {}, retried = false) {
   const reqHeaders = await buildHeaders(headers, { forceRefresh: retried, json });
-  const resp = await fetch(`${SUPABASE_URL}${path}`, {
-    method,
-    headers: reqHeaders,
-    body
-  });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let resp;
+  try {
+    resp = await fetch(`${SUPABASE_URL}${path}`, {
+      method,
+      headers: reqHeaders,
+      body,
+      signal: ctrl.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (resp.status === 401 && !retried && isSignedIn()) {
-    return request(path, { method, headers, body, json }, true);
+    return request(path, { method, headers, body, json, timeoutMs }, true);
   }
   if (!resp.ok) {
     const text = await resp.text().catch(() => "");
@@ -101,11 +109,39 @@ export async function sbDelete(table, query) {
 
 export async function sbUploadStorage(bucket, filename, blob, contentType) {
   const safeType = contentType || blob.type || "audio/mp4";
+  // v5.7 优先走国内直连 Cloudflare Worker -> R2 上传（0.5s 完成且 iPhone 4G/5G 播放零卡死）
+  const apiBase = getApiBase();
+  if (apiBase && isSignedIn()) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const token = await getAccessToken();
+      const fd = new FormData();
+      fd.append("audio", blob, filename);
+      fd.append("filename", filename);
+      fd.append("contentType", safeType);
+      const r = await fetch(`${apiBase}/api/audio/upload`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (r.ok) {
+        const d = await r.json().catch(() => null);
+        if (d && d.url) return d.url;
+      }
+    } catch {
+      clearTimeout(timer);
+    }
+  }
+  // 仅当 Worker 不可用时短超时回退 Supabase Storage（绝不无限挂起！）
   await request(`/storage/v1/object/${bucket}/${filename}`, {
     method: "POST",
     headers: { "Content-Type": safeType, "x-upsert": "true" },
     body: blob,
-    json: false
+    json: false,
+    timeoutMs: 10000
   });
   return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${filename}`;
 }

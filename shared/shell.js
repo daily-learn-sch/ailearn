@@ -650,6 +650,9 @@ export function mountShell({ active = "today", subtitle = "" } = {}) {
   window.addEventListener("ailearn:focus-auto-settled", () => {
     showToast("✅ 打卡完成，专注舱已自动收工！", 3200);
   });
+  window.addEventListener("ailearn:toast", (e) => {
+    if (e?.detail) showToast(String(e.detail), 3200);
+  });
 
   // 轻量记录高信号页面进入（仅登录且每页每次打开记 1 次，用于周报分析早晚开练时段习惯）
   trackStudyEvent("page_view", { page: active });
