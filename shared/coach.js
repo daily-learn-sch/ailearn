@@ -9,6 +9,8 @@ const AI_CACHE_LS_KEY = "ailearn_ai_cache_v1";
 const AI_CACHE_MAX_ITEMS = 90;
 const AI_CACHE_MAX_BYTES = 450000;
 const ttsCache = new Map();
+const inFlightTts = new Map();
+let lastTtsErr = null;
 let activeCoachAudio = null;
 let activeTtsKey = "";
 let activeTtsOnState = null;
@@ -465,30 +467,57 @@ export async function prefetchCoachTts(text, { mode = "fast", voice = "Kore" } =
   if (!clean || !isSignedIn() || !getApiBase()) return null;
   const key = clean.slice(0, 420);
   if (ttsCache.has(key)) return ttsCache.get(key);
-  try {
-    const token = await getAccessToken();
+  if (inFlightTts.has(key)) return inFlightTts.get(key);
+
+  const p = (async () => {
+    lastTtsErr = null;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 12000);
-    const resp = await fetch(`${getApiBase()}/api/tts`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ text: clean.slice(0, 1750), mode: "fast", voice }),
-      signal: ctrl.signal
-    });
-    clearTimeout(timer);
-    if (resp.ok) {
+    const timer = setTimeout(() => ctrl.abort(), 22000);
+    try {
+      const token = await getAccessToken();
+      if (!token) {
+        lastTtsErr = { status: 401, reason: "登录已过期，请重新登录" };
+        return null;
+      }
+      const resp = await fetch(`${getApiBase()}/api/tts`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ text: clean.slice(0, 1750), mode: "fast", voice }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (resp.status === 401) {
+        lastTtsErr = { status: 401, reason: "登录已过期，请重新登录" };
+        window.dispatchEvent(new CustomEvent("ailearn:auth-required"));
+        return null;
+      }
+      if (!resp.ok) {
+        const errObj = await resp.json().catch(() => null);
+        lastTtsErr = { status: resp.status, reason: errObj?.error || `语音服务返回 HTTP ${resp.status}` };
+        return null;
+      }
       const blob = await resp.blob();
       if (blob.size > 1000) {
         const url = URL.createObjectURL(blob);
         ttsCache.set(key, url);
         return url;
       }
+      lastTtsErr = { status: 502, reason: "音频体积异常为空" };
+      return null;
+    } catch (e) {
+      clearTimeout(timer);
+      lastTtsErr = { status: 0, reason: e?.name === "AbortError" ? "网络响应超过 22 秒" : (e?.message || "网络连接失败") };
+      return null;
+    } finally {
+      inFlightTts.delete(key);
     }
-  } catch {}
-  return null;
+  })();
+
+  inFlightTts.set(key, p);
+  return p;
 }
 
 export async function playCoachTts(text, { rate = 1.0, mode = "fast", voice = "Kore", onState, onFallback } = {}) {
@@ -562,11 +591,14 @@ export async function playCoachTts(text, { rate = 1.0, mode = "fast", voice = "K
     }
   }
 
-  // iOS Safari 经过异步 await 后调用 speechSynthesis 会被系统静默丢弃——绝不假装「⏹ 停止」静音卡 18 秒！
+  // iOS Safari 经过异步 await 后调用 speechSynthesis 会被系统静默丢弃——绝不假装「⏹ 停止」静音卡 18 秒，并如实展示真实原因！
   if (IS_IOS && didAwait) {
     stopCoachTts();
-    onFallback?.("ios_timeout");
-    try { window.dispatchEvent(new CustomEvent("ailearn:toast", { detail: "⚠️ 语音合成超时，请再点一次重试" })); } catch {}
+    onFallback?.("ios_failed");
+    const msg = lastTtsErr?.status === 401
+      ? "🔒 登录会话已过期，请重新登录后再播"
+      : (lastTtsErr?.reason ? `⚠️ ${lastTtsErr.reason}，请再点一次重试` : "⚠️ 语音合成失败，请再点一次重试");
+    try { window.dispatchEvent(new CustomEvent("ailearn:toast", { detail: msg })); } catch {}
     return false;
   }
 

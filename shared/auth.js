@@ -78,6 +78,8 @@ export async function refreshSession() {
   const cur = readStored();
   if (!cur || !cur.refresh_token) return null;
   refreshPromise = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6500);
     try {
       const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
         method: "POST",
@@ -85,8 +87,10 @@ export async function refreshSession() {
           apikey: SUPABASE_KEY,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ refresh_token: cur.refresh_token })
+        body: JSON.stringify({ refresh_token: cur.refresh_token }),
+        signal: ctrl.signal
       });
+      clearTimeout(timer);
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.access_token) {
         if (resp.status === 400 || resp.status === 401) writeStored(null);
@@ -106,6 +110,7 @@ export async function refreshSession() {
     } catch {
       return cur;
     } finally {
+      clearTimeout(timer);
       refreshPromise = null;
     }
   })();
