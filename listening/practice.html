@@ -249,7 +249,8 @@ import {
   REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
   isIOSDevice, canRecordAudio, canLocalSpeechRecognition,
   releaseOwnedStream, pauseAllPageAudio, waitForAudibleTrack,
-  inspectRecBlob, retryMsgText, enqueueOfflineRec, transcribeViaWorker
+  inspectRecBlob, retryMsgText, enqueueOfflineRec,
+  transcribeViaWorkerDetailed, saveRecDraft
 } from "../shared/audio-guard.js";
 import { mountShell, showToast } from "../shared/shell.js";
 import {
@@ -258,7 +259,7 @@ import {
   formatModelBadge, mountEngineSelect, formatAiSelection, playCoachTts
 } from "../shared/coach.js";
 import { loadDrillsCatalog, loadDrillDetail } from "../shared/drills.js";
-import { populateMicSelect, openGuardedMicStream, startMicLevelMonitor } from "../shared/mic.js";
+import { populateMicSelect, openGuardedMicStream, createPreferredRecorder, startMicLevelMonitor } from "../shared/mic.js";
 import { fetchCloudStudyState, pushCloudStudyState, mergeExtraDrills } from "../shared/sync.js";
 import { recordRepeatErrors, renderRepeatAlertHtml, mountWordRetakeGate, hydrateRepeatErrorsFromCloud } from "../shared/uptake.js";
 
@@ -1290,7 +1291,7 @@ async function toggleRec(i) {
   const chunks = [];
   let rec;
   try {
-    rec = new MediaRecorder(stream);
+    rec = createPreferredRecorder(stream);
   } catch {
     if (st._micMon) {
       st._micMon.stop();
@@ -1334,6 +1335,7 @@ async function toggleRec(i) {
   };
   rec.onerror = () => {
     st.recording = false;
+    window.__alActiveRecording = false;
     if (st._micMon) {
       st._micMon.stop();
       st._micMon = null;
@@ -1396,6 +1398,7 @@ async function toggleRec(i) {
 
   st.recording = true;
   st.starting = false;
+  window.__alActiveRecording = true;
   btn.disabled = false;
   btn.textContent = "⏹ 停止";
   btn.classList.add("rec-on");
@@ -1407,6 +1410,7 @@ function stopRec(i) {
   if (!st || !st.recording) return;
   if (st.recStart && Date.now() - st.recStart < REC_STOP_GUARD_MS) return;
   st.recording = false;
+  window.__alActiveRecording = false;
   try { st.recognition?.abort?.(); } catch {}
   st.recognition = null;
   st.wallSec = st.recStart ? (Date.now() - st.recStart) / 1000 : 0;
@@ -1428,10 +1432,14 @@ async function finalizeRec(i, gen, chunks, mime, st) {
   st.finalized = true;
   st.recording = false;
   st.starting = false;
+  window.__alActiveRecording = false;
   const btn = document.getElementById("recBtn" + i);
   const msg = document.getElementById("recMsg" + i);
 
-  const blob = new Blob(chunks || [], { type: mime || "audio/webm" });
+  const blob = new Blob(chunks || [], { type: mime || "audio/mp4" });
+  if (blob.size > 0) {
+    saveRecDraft(`listen_shadow_${i}`, { blob, mimeType: blob.type || mime || "audio/mp4", seconds: st.wallSec }).catch(() => {});
+  }
   const info = await inspectRecBlob(blob, st.wallSec);
   if (st.gen !== gen || shRec[i] !== st) return;
 
@@ -1439,17 +1447,22 @@ async function finalizeRec(i, gen, chunks, mime, st) {
   btn.textContent = "🎤 重录";
   btn.classList.remove("rec-on");
 
-  if (!info.ok || !blob.size) {
+  if (!blob.size) {
     st.clipOk = false;
     msg.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}</span>`;
     return;
   }
 
-  st.clipOk = true;
   st.audioBlob = blob;
   st.audioUrl = URL.createObjectURL(blob);
   document.getElementById("replayBtn" + i).classList.remove("hidden");
   document.getElementById("scoreBtn" + i).classList.remove("hidden");
+  if (!info.ok) {
+    st.clipOk = true;
+    msg.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}（录音已保留，可先点「▶ 听我读的」自查或直接点「⚡ 秒速转写打分」）</span>`;
+    return;
+  }
+  st.clipOk = true;
   msg.textContent = `✅ 录音合格（${(info.sec || st.wallSec).toFixed(1)} 秒），可直接点「▶ 听我读的」与原音对比，或点「⚡ 秒速转写打分」。`;
 
   if (st.transcribed.trim()) {
@@ -1508,8 +1521,11 @@ async function scoreShadowSentence(i) {
   btn.textContent = "转写中…";
 
   let text = (st.transcribed || "").trim();
+  let trErr = "";
   if (!text && st.audioBlob) {
-    text = (await transcribeViaWorker(st.audioBlob, shList()[i].text)) || "";
+    const tr = await transcribeViaWorkerDetailed(st.audioBlob, shList()[i].text);
+    if (tr.ok && tr.text) text = tr.text;
+    else trErr = tr.error || "";
   }
   if (text) {
     st.transcribed = text;
@@ -1528,7 +1544,7 @@ async function scoreShadowSentence(i) {
       } catch {}
     }
   } else {
-    msg.textContent = "☁️ 快速转写服务未配置或暂不可达，已保存录音供自听对比（配置 Cloudflare Worker 后可 3 秒出分）。";
+    msg.innerHTML = `<span style="color:var(--danger);font-weight:650">⚠️ ${esc(trErr || "转写暂未成功")}</span>（录音已保留，可点「▶ 听我读的」回放或再点一次「⚡ 重新打分」）`;
   }
   btn.disabled = false;
   btn.textContent = "⚡ 重新打分";

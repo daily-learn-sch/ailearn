@@ -390,6 +390,17 @@ function ensureTracker() {
   document.head.appendChild(s);
 }
 
+function isPageBusyOrDirty() {
+  if (window.__alActiveRecording) return true;
+  try {
+    const tas = document.querySelectorAll("textarea");
+    for (const ta of tas) {
+      if (ta && String(ta.value || "").trim().length > 0) return true;
+    }
+  } catch {}
+  return false;
+}
+
 function checkVersion() {
   const url = resolveRoot("shared/config.js");
   fetch(url, { cache: "no-store" })
@@ -400,7 +411,12 @@ function checkVersion() {
         const key = "al_reloaded_" + m[1];
         if (!sessionStorage.getItem(key)) {
           sessionStorage.setItem(key, "1");
-          location.reload();
+          // 严禁在录音中、有未提交输入、或用户已停留在页面交互超过 3.5 秒后强行刷新丢数据！
+          if (isPageBusyOrDirty() || (typeof performance !== "undefined" && performance.now() > 3500)) {
+            showToast("✨ 系统已更新，完成当前练习后下拉刷新即可升级", 4200);
+          } else {
+            location.reload();
+          }
         }
       }
     })
@@ -445,6 +461,7 @@ function mountPullToRefresh() {
   let ready = false;
 
   window.addEventListener("touchstart", (e) => {
+    if (window.__alActiveRecording) return;
     if (window.scrollY > 4) return;
     if (e.target && e.target.closest && e.target.closest("textarea, input, select, .al-modal-backdrop")) return;
     if (e.touches.length !== 1) return;
@@ -454,7 +471,7 @@ function mountPullToRefresh() {
   }, { passive: true });
 
   window.addEventListener("touchmove", (e) => {
-    if (!pulling) return;
+    if (!pulling || window.__alActiveRecording) return;
     const dy = e.touches[0].clientY - startY;
     if (dy <= 10 || window.scrollY > 4) {
       bar.classList.remove("visible");

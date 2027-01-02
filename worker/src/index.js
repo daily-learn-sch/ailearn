@@ -23,7 +23,7 @@
 //  - 30 12 * * 0 (北京周日20:30)-> 每周自动生成一次 AI 教练周报并写入 coach_reports
 
 import { CURRENT_GOAL_FOCUS, getProviderConfig, callLlm, callDualLlm, probeAllProviders, BudgetExceededError } from "./llm.js";
-import { getBillingSummary, saveBudgetConfig } from "./billing.js";
+import { getBillingSummary, saveBudgetConfig, recordBillingEvent } from "./billing.js";
 const SYSTEM_MISSION = CURRENT_GOAL_FOCUS;
 
 function readDepth(body) {
@@ -1447,12 +1447,91 @@ async function handleAudioUpload(req, env) {
   return jsonResp(req, { ok: true, key, url: `${env.R2_PUBLIC_BASE}/${key}`, bytes: buf.byteLength }, 200);
 }
 
+function detectAudioFormat(buf, filename = "", mimeType = "") {
+  const bytes = new Uint8Array(buf, 0, Math.min(buf.byteLength, 16));
+  const cleanMime = String(mimeType || "").split(";")[0].trim().toLowerCase();
+  // MP4 / M4A container ('ftyp' at byte 4)
+  if (bytes.length >= 8 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+    return { mime: "audio/mp4", file: "rec.m4a" };
+  }
+  // WebM / Matroska (EBML header 1A 45 DF A3)
+  if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) {
+    return { mime: "audio/webm", file: "rec.webm" };
+  }
+  // Ogg ('OggS')
+  if (bytes.length >= 4 && bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) {
+    return { mime: "audio/ogg", file: "rec.ogg" };
+  }
+  // WAV ('RIFF')
+  if (bytes.length >= 4 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+    return { mime: "audio/wav", file: "rec.wav" };
+  }
+  if (cleanMime.includes("webm") || /\.webm$/i.test(filename)) return { mime: "audio/webm", file: "rec.webm" };
+  if (cleanMime.includes("ogg") || /\.ogg$/i.test(filename)) return { mime: "audio/ogg", file: "rec.ogg" };
+  if (cleanMime.includes("wav") || /\.wav$/i.test(filename)) return { mime: "audio/wav", file: "rec.wav" };
+  if (cleanMime.includes("mpeg") || /\.mp3$/i.test(filename)) return { mime: "audio/mpeg", file: "rec.mp3" };
+  return { mime: "audio/mp4", file: "rec.m4a" };
+}
+
+async function transcribeWithOpenAi(env, buf, filename, mimeType, expected = "") {
+  const apiKey = String(env.OPENAI_API_KEY || "").trim();
+  if (!apiKey) throw new Error("no openai key");
+  const base = String(env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
+  const fmt = detectAudioFormat(buf, filename, mimeType);
+  const models = ["gpt-4o-mini-transcribe", "whisper-1"];
+  let lastErr = "openai stt failed";
+  const estMin = Math.max(0.15, Math.min(3, buf.byteLength / (64000 * 60 / 8)));
+  for (const model of models) {
+    const t0 = Date.now();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 16000);
+    try {
+      const fd = new FormData();
+      fd.append("file", new Blob([buf], { type: fmt.mime }), fmt.file);
+      fd.append("model", model);
+      fd.append("language", "en");
+      if (expected) fd.append("prompt", String(expected).slice(0, 320));
+      const resp = await fetch(`${base}/audio/transcriptions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: fd,
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (!resp.ok) {
+        const errTxt = await resp.text().catch(() => "");
+        lastErr = `${model} HTTP ${resp.status} ${errTxt.slice(0, 80)}`;
+        continue;
+      }
+      const data = await resp.json().catch(() => null);
+      const text = (data && data.text ? String(data.text) : "").trim();
+      const ratePerMin = model === "whisper-1" ? 0.006 : 0.003;
+      recordBillingEvent(env, {
+        provider: "openai",
+        model,
+        endpoint: "transcribe",
+        tier: "fast",
+        status: "ok",
+        costUsd: Math.round(estMin * ratePerMin * 1e6) / 1e6,
+        estimated: true,
+        latencyMs: Date.now() - t0
+      }).catch(() => {});
+      return { text, engine: `openai/${model}` };
+    } catch (e) {
+      clearTimeout(timer);
+      lastErr = `${model} ${String(e?.message || e)}`;
+    }
+  }
+  throw new Error(lastErr);
+}
+
 async function handleTranscribe(req, env) {
   const user = await verifySupabaseJwt(req, env);
   if (!user) return jsonResp(req, { ok: false, error: "unauthorized: please sign in first" }, 401);
 
   const form = await req.formData().catch(() => null);
   const file = form ? form.get("audio") : null;
+  const expected = form ? String(form.get("expected") || "").trim().slice(0, 320) : "";
   if (!file || typeof file.arrayBuffer !== "function") {
     return jsonResp(req, { ok: false, error: "missing audio file" }, 400);
   }
@@ -1461,8 +1540,18 @@ async function handleTranscribe(req, env) {
     return jsonResp(req, { ok: false, error: "invalid audio size" }, 400);
   }
 
-  let text = "";
-  let engine = "whisper-large-v3-turbo";
+  // v5.9 三层防丢高可用转写：Tier 1 OpenAI 原生 M4A 转写（~1.5s，60-90秒零 OOM）-> Tier 2 Workers AI v3-turbo -> Tier 3 小文件 whisper 兜底
+  const tried = [];
+  if (env.OPENAI_API_KEY) {
+    try {
+      const r = await transcribeWithOpenAi(env, buf, file.name || "rec.m4a", file.type || "audio/mp4", expected);
+      if (r.text) return jsonResp(req, { ok: true, text: r.text, engine: r.engine });
+      tried.push(`${r.engine}:empty`);
+    } catch (e1) {
+      tried.push(`openai:${String(e1?.message || e1).slice(0, 80)}`);
+    }
+  }
+
   try {
     const out = await withTimeout(
       env.AI.run("@cf/openai/whisper-large-v3-turbo", {
@@ -1472,9 +1561,15 @@ async function handleTranscribe(req, env) {
       14000,
       "whisper_turbo_timeout"
     );
-    text = (out && out.text ? String(out.text) : "").trim();
-  } catch {
-    engine = "whisper";
+    const text = (out && out.text ? String(out.text) : "").trim();
+    if (text) return jsonResp(req, { ok: true, text, engine: "whisper-large-v3-turbo" });
+    tried.push("turbo:empty");
+  } catch (e2) {
+    tried.push(`turbo:${String(e2?.message || e2).slice(0, 80)}`);
+  }
+
+  // 严禁把 >220KB 音频展开成几十万长度 JS 数组导致 Worker 内存/CPU 崩溃！
+  if (buf.byteLength <= 220 * 1024) {
     try {
       const out2 = await withTimeout(
         env.AI.run("@cf/openai/whisper", {
@@ -1483,12 +1578,15 @@ async function handleTranscribe(req, env) {
         12000,
         "whisper_fallback_timeout"
       );
-      text = (out2 && out2.text ? String(out2.text) : "").trim();
-    } catch {
-      return jsonResp(req, { ok: false, error: "语音识别暂时超时，请点重新识别重试" }, 504);
+      const text = (out2 && out2.text ? String(out2.text) : "").trim();
+      if (text) return jsonResp(req, { ok: true, text, engine: "whisper" });
+      tried.push("whisper:empty");
+    } catch (e3) {
+      tried.push(`whisper:${String(e3?.message || e3).slice(0, 80)}`);
     }
   }
-  return jsonResp(req, { ok: true, text, engine });
+
+  return jsonResp(req, { ok: false, error: `语音转写未成功（${tried.join(" | ") || "音频无清晰语音"}）`, tried }, 502);
 }
 
 async function handleTts(req, env) {
@@ -4232,7 +4330,7 @@ export default {
       return jsonResp(req, {
         ok: true,
         service: "ailearn-api",
-        version: "v5.3",
+        version: "v5.9",
         defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini",
         focus: SYSTEM_MISSION,
         today: shanghaiToday(),
@@ -4284,6 +4382,30 @@ export default {
           ...corsHeaders(req)
         }
       });
+    }
+
+    if (url.pathname === "/api/auth/refresh" && req.method === "POST") {
+      const body = await req.json().catch(() => null);
+      const rt = String(body?.refresh_token || "").trim();
+      if (!rt || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+        return jsonResp(req, { error: "missing refresh_token" }, 400);
+      }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      try {
+        const resp = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+          method: "POST",
+          headers: { apikey: env.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: rt }),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        const data = await resp.json().catch(() => ({}));
+        return jsonResp(req, data, resp.status);
+      } catch (e) {
+        clearTimeout(timer);
+        return jsonResp(req, { error: String(e?.message || e) }, 502);
+      }
     }
 
     if (url.pathname === "/api/transcribe" && req.method === "POST") {

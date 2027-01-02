@@ -246,6 +246,7 @@
       <div class="btn-row hidden" id="recActions">
         <button type="button" class="btn sm secondary" id="btnReplayMine">▶ 回放我的录音</button>
         <button type="button" class="btn sm ghost" id="btnReTranscribe">⚡ 重新转写</button>
+        <button type="button" class="btn sm secondary" id="btnClearRecDraft" style="opacity:.82">🗑️ 清除录音</button>
       </div>
     </div>
 
@@ -360,7 +361,8 @@ import {
 import {
   REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
   isIOSDevice, canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
-  waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
+  waitForAudibleTrack, inspectRecBlob, retryMsgText,
+  transcribeViaWorkerDetailed, saveRecDraft, loadRecDraft, clearRecDraft
 } from "../shared/audio-guard.js";
 import {
   callCoachApi, callCoachApiCached, makeAiCacheKey,
@@ -738,14 +740,56 @@ function stopClock() {
 function cleanupMic() {
   stopClock();
   stopMicMeter();
+  window.__alActiveRecording = false;
   recState.recording = false;
   recState.starting = false;
-  releaseOwnedStream(recState);
   try {
     if (recState.recorder && recState.recorder.state === "recording") recState.recorder.stop();
   } catch {}
+  releaseOwnedStream(recState);
 }
 window.addEventListener("pagehide", cleanupMic);
+
+const SPEAK_DRAFT_LS = "ailearn_speak_draft_v1";
+const SPEAK_REC_SLOT = "speaking_step1";
+
+function persistSpeakTextDraft() {
+  try {
+    const val = document.getElementById("transcriptInput")?.value || "";
+    if (val.trim()) localStorage.setItem(SPEAK_DRAFT_LS, JSON.stringify({ text: val, savedAt: Date.now() }));
+    else localStorage.removeItem(SPEAK_DRAFT_LS);
+  } catch {}
+}
+document.getElementById("transcriptInput").addEventListener("input", persistSpeakTextDraft);
+
+async function restoreSpeakDraftIfAny() {
+  let restoredAny = false;
+  try {
+    const raw = JSON.parse(localStorage.getItem(SPEAK_DRAFT_LS) || "null");
+    if (raw && raw.text && Date.now() - (raw.savedAt || 0) < 24 * 3600 * 1000) {
+      const ta = document.getElementById("transcriptInput");
+      if (ta && !ta.value.trim()) {
+        ta.value = raw.text;
+        restoredAny = true;
+      }
+    }
+  } catch {}
+  const draft = await loadRecDraft(SPEAK_REC_SLOT, { maxAgeMs: 24 * 3600 * 1000 });
+  if (draft && draft.blob && draft.blob.size > 0) {
+    recState.blob = draft.blob;
+    recState.seconds = Math.round(draft.seconds || 0);
+    if (recState.url) { try { URL.revokeObjectURL(recState.url); } catch {} }
+    recState.url = URL.createObjectURL(draft.blob);
+    document.getElementById("recActions").classList.remove("hidden");
+    const clockEl = document.getElementById("recClock");
+    if (clockEl && recState.seconds > 0) clockEl.textContent = fmtClock(recState.seconds);
+    const ta = document.getElementById("transcriptInput");
+    if (ta && !ta.value.trim() && draft.transcript) ta.value = draft.transcript;
+    document.getElementById("recHint").innerHTML = `<span style="color:var(--brand-ink);font-weight:650">🛟 已自动恢复你刚才录好的 ${recState.seconds || "?"} 秒口语（已落盘防丢！可直接点「▶ 回放我的录音」或「⚡ 重新转写」）</span>`;
+    restoredAny = true;
+  }
+  return restoredAny;
+}
 
 async function startOrStopRec() {
   const btn = document.getElementById("btnSpeakRec");
@@ -765,12 +809,6 @@ async function startOrStopRec() {
   recState.starting = true;
   recState.gen++;
   const gen = recState.gen;
-  recState.blob = null;
-  recState.audio_url = null;
-  if (recState.url) {
-    try { URL.revokeObjectURL(recState.url); } catch {}
-    recState.url = null;
-  }
   releaseOwnedStream(recState);
   pauseAllPageAudio();
 
@@ -780,27 +818,14 @@ async function startOrStopRec() {
 
   let stream;
   const pickedMicId = document.getElementById("micSelect")?.value || "";
-  const audioConstraints = {
-    echoCancellation: true,
-    noiseSuppression: true,
-    autoGainControl: true,
-    ...(pickedMicId ? { deviceId: { exact: pickedMicId } } : {})
-  };
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+    stream = await openGuardedMicStream(pickedMicId);
   } catch {
-    // 若指定设备已断连（如 iPhone 连续互通麦），自动回退系统默认麦
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-      });
-    } catch {
-      recState.starting = false;
-      btn.disabled = false;
-      btn.textContent = "🎤 点击开始录音";
-      hint.textContent = "⚠️ 无法访问麦克风，请允许权限或直接在下方手打英文试答。";
-      return;
-    }
+    recState.starting = false;
+    btn.disabled = false;
+    btn.textContent = "🎤 点击开始录音";
+    hint.textContent = "⚠️ 无法访问麦克风，请允许权限或直接在下方手打英文试答。";
+    return;
   }
   refreshMicDevices(pickedMicId);
   if (recState.gen !== gen) { releaseOwnedStream(null, stream); return; }
@@ -836,24 +861,31 @@ async function startOrStopRec() {
   const sealOnce = () => {
     if (sealed) return;
     sealed = true;
+    window.__alActiveRecording = false;
     clearTimeout(recState._watchdog);
     releaseOwnedStream(recState, stream);
     if (recState.gen !== gen) return;
-    finalizeRec(gen, chunks, rec.mimeType || "audio/webm");
+    finalizeRec(gen, chunks, rec.mimeType || "audio/mp4");
   };
   recState.sealOnce = sealOnce;
   rec.onstop = () => {
     recState.recording = false;
+    window.__alActiveRecording = false;
     setTimeout(sealOnce, REC_FLUSH_MS);
   };
   rec.onerror = () => {
     recState.recording = false;
+    window.__alActiveRecording = false;
     stopClock();
     releaseOwnedStream(recState, stream);
     btn.disabled = false;
     btn.textContent = "🎤 点击开始录音";
     btn.classList.remove("recording");
-    hint.textContent = retryMsgText({ reason: "empty" });
+    if (chunks.length) {
+      sealOnce();
+    } else {
+      hint.textContent = retryMsgText({ reason: "empty" });
+    }
   };
 
   try {
@@ -869,13 +901,14 @@ async function startOrStopRec() {
   recState.recStart = Date.now();
   recState.recording = true;
   recState.starting = false;
+  window.__alActiveRecording = true;
   btn.disabled = false;
   btn.textContent = "⏹ 说完了，停止并转写";
   btn.classList.add("recording");
   const trackLabel = (track && track.label) || "";
   hint.textContent = /iphone/i.test(trackLabel)
     ? `⚠️ 当前连的是「${trackLabel}」（连续互通麦易断连静音），如音量条不动请换 MacBook 内置麦！`
-    : "🎙️ 录音中… 看到绿条随声音跳动即收音正常（建议 30–60 秒）";
+    : "🎙️ 录音中… 说完点停止后会自动落盘防丢再转写（建议 30–60 秒）";
   startMicMeter(stream, trackLabel);
 
   document.getElementById("recClock").textContent = "00:00";
@@ -889,12 +922,13 @@ async function startOrStopRec() {
 function stopRec() {
   if (!recState.recording) return;
   recState.recording = false;
+  window.__alActiveRecording = false;
   stopClock();
   stopMicMeter();
   recState.seconds = recState.recStart ? (Date.now() - recState.recStart) / 1000 : 0;
   const btn = document.getElementById("btnSpeakRec");
   btn.disabled = true;
-  btn.textContent = "检查录音…";
+  btn.textContent = "保存并检查录音…";
   btn.classList.remove("recording");
   recState._watchdog = setTimeout(() => recState.sealOnce?.(), 8000);
   if (recState.recorder && recState.recorder.state === "recording") {
@@ -906,33 +940,42 @@ function stopRec() {
 async function finalizeRec(gen, chunks, mime) {
   const btn = document.getElementById("btnSpeakRec");
   const hint = document.getElementById("recHint");
-  const blob = new Blob(chunks || [], { type: mime || "audio/webm" });
+  const blob = new Blob(chunks || [], { type: mime || "audio/mp4" });
+
+  // P0 防丢铁律：只要录到了字节，第一时间落盘 IndexedDB，绝不因后续检测/转写/刷新丢掉用户声音！
+  if (blob.size > 0) {
+    recState.blob = blob;
+    recState.audio_url = null;
+    if (recState.url) { try { URL.revokeObjectURL(recState.url); } catch {} }
+    recState.url = URL.createObjectURL(blob);
+    document.getElementById("recActions").classList.remove("hidden");
+    await saveRecDraft(SPEAK_REC_SLOT, {
+      blob,
+      mimeType: blob.type || mime || "audio/mp4",
+      seconds: recState.seconds || 0,
+      transcript: document.getElementById("transcriptInput")?.value || ""
+    });
+  }
+
   const info = await inspectRecBlob(blob, recState.seconds);
   if (recState.gen !== gen) return;
 
   btn.disabled = false;
   btn.textContent = "🎤 重新录音";
 
-  if (!info.ok || !blob.size) {
-    // 即使音量偏低，只要录到了字节也保留回放和手动强制转写入口，不让用户白录！
-    if (blob.size > 1200) {
-      recState.blob = blob;
-      recState.seconds = Math.round(info.sec || recState.seconds || 0);
-      recState.url = URL.createObjectURL(blob);
-      document.getElementById("recActions").classList.remove("hidden");
-      hint.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}（可点下方「▶ 回放我的录音」自查或点「⚡ 重新转写」强试；Mac 上请检查上方麦克风是否误连了 iPhone）</span>`;
-    } else {
-      hint.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}</span>`;
-    }
+  if (!blob.size) {
+    hint.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}</span>`;
     return;
   }
-  recState.blob = blob;
-  recState.seconds = Math.round(info.sec || recState.seconds || 0);
-  recState.url = URL.createObjectURL(blob);
-  document.getElementById("recActions").classList.remove("hidden");
-  hint.textContent = `✅ 录音合格（${recState.seconds} 秒），正在调用 Whisper 自动转写…`;
 
-  // 后台异步备份音频到 Supabase Storage（不阻塞转写）
+  recState.seconds = Math.round(info.sec || recState.seconds || 0);
+  if (!info.ok) {
+    hint.innerHTML = `<span style="color:var(--danger)">⚠️ ${esc(retryMsgText(info))}（录音已安全保留！可点「▶ 回放我的录音」自查或点「⚡ 重新转写」强试）</span>`;
+    return;
+  }
+  hint.textContent = `✅ 录音已落盘防丢（${recState.seconds} 秒），正在极速转写…`;
+
+  // 后台异步备份音频到 R2（绝不阻塞转写）
   const ext = (blob.type || "").includes("mp4") ? "m4a" : "webm";
   sbUploadStorage("shadowing-recordings", `speak-${Date.now()}.${ext}`, blob, blob.type || "audio/mp4")
     .then((u) => { recState.audio_url = u; })
@@ -946,17 +989,37 @@ async function runTranscribe() {
   const hint = document.getElementById("recHint");
   const btn = document.getElementById("btnReTranscribe");
   btn.disabled = true;
-  hint.textContent = "⚡ Whisper 正在转写你的口语…";
-  const text = await transcribeViaWorker(recState.blob, currentPrompt?.prompt_en || "");
+  btn.textContent = "⏳ 转写中…";
+  hint.textContent = "⚡ 正在将你的口语转写为英文（原音已本地落盘，绝不丢失）…";
+  const res = await transcribeViaWorkerDetailed(recState.blob, currentPrompt?.prompt_en || "");
   btn.disabled = false;
-  if (text) {
-    document.getElementById("transcriptInput").value = text;
+  btn.textContent = "⚡ 重新转写";
+  if (res.ok && res.text) {
+    document.getElementById("transcriptInput").value = res.text;
+    persistSpeakTextDraft();
+    saveRecDraft(SPEAK_REC_SLOT, {
+      blob: recState.blob,
+      mimeType: recState.blob.type || "audio/mp4",
+      seconds: recState.seconds || 0,
+      transcript: res.text
+    });
     markSpeakStep("spStepRec");
-    hint.textContent = "✅ 转写完成！可以微调识别错别字，然后点下方按钮让 AI 教练批改。";
+    hint.textContent = `✅ 转写完成（${res.engine || "AI"}）！可微调错词后点下方提交批改。`;
   } else {
-    hint.textContent = "⚠️ 暂未转写成功（请先登录或稍后重试），你也可以直接手打输入。";
+    hint.innerHTML = `<span style="color:var(--danger);font-weight:650">⚠️ ${esc(res.error || "转写失败")}</span><div class="muted" style="font-size:.78rem;margin-top:3px">你的原音已安全保存，点上方「▶ 回放我的录音」可试听，或直接点「⚡ 重新转写」再试一次。</div>`;
   }
 }
+
+document.getElementById("btnClearRecDraft").onclick = async () => {
+  await clearRecDraft(SPEAK_REC_SLOT);
+  try { localStorage.removeItem(SPEAK_DRAFT_LS); } catch {}
+  recState.blob = null;
+  recState.audio_url = null;
+  if (recState.url) { try { URL.revokeObjectURL(recState.url); } catch {} recState.url = null; }
+  document.getElementById("recActions").classList.add("hidden");
+  document.getElementById("recClock").textContent = "00:00";
+  document.getElementById("recHint").textContent = "已清除录音草稿，随时可重新开口录音。";
+};
 
 document.getElementById("btnSpeakRec").onclick = startOrStopRec;
 document.getElementById("btnReTranscribe").onclick = runTranscribe;
@@ -1014,6 +1077,9 @@ async function runSpeakEval({ forceRefresh = false } = {}) {
 
     const hasValidBand = res.band_est != null && Number.isFinite(Number(res.band_est));
     const bandNum = hasValidBand ? Number(res.band_est) : null;
+    // 成功提交批改后清理本地草稿保险箱
+    clearRecDraft(SPEAK_REC_SLOT);
+    try { localStorage.removeItem(SPEAK_DRAFT_LS); } catch {}
     markSpeakStep("spStepRec");
     if (hasValidBand) markSpeakStep("spStepEval");
     trackStudyEvent("task_complete", { page: "speaking", category: boundCategory, band: bandNum });
@@ -1208,8 +1274,9 @@ async function runSpeakEval({ forceRefresh = false } = {}) {
         if (shRec.recording) {
           if (Date.now() - shRec.start < REC_STOP_GUARD_MS) return;
           shRec.recording = false;
+          window.__alActiveRecording = false;
           shBtn.disabled = true;
-          shBtn.textContent = "⏳ Whisper 判分中…";
+          shBtn.textContent = "⏳ 正在识别并判分…";
           try { shRec.recorder?.stop(); } catch {}
           return;
         }
@@ -1232,19 +1299,37 @@ async function runSpeakEval({ forceRefresh = false } = {}) {
           rec.onstop = () => {
             setTimeout(async () => {
               releaseOwnedStream(shRec, stream);
+              window.__alActiveRecording = false;
               const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
               const wallSec = shRec.start ? (Date.now() - shRec.start) / 1000 : 0;
+              const localUrl = blob.size > 0 ? URL.createObjectURL(blob) : "";
               const info = await inspectRecBlob(blob, wallSec);
               if (!info.ok) {
                 shBtn.disabled = false;
                 shBtn.textContent = "🎤 再跟读一遍";
-                stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(retryMsgText(info))}（请检查上方麦克风是否静音，未写入 0 分）</span>`;
+                stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(retryMsgText(info))}（请检查麦克风是否静音，未写入 0 分）</span>`;
+                if (localUrl) resEl.innerHTML = `<audio controls preload="metadata" src="${escAttr(localUrl)}" style="width:100%;height:34px;margin-top:6px"></audio>`;
                 return;
               }
-              const txt = await transcribeViaWorker(blob, primaryRewrite);
-              shBtn.disabled = false;
-              shBtn.textContent = "🎤 再跟读提分";
-              if (!txt) { stEl.textContent = "⚠️ 未识别到清晰英文，请大声再读一次。"; return; }
+              const gradeStep3Blob = async () => {
+                shBtn.disabled = true;
+                stEl.textContent = "⚡ 正在识别你的跟读并逐词判分…";
+                const tr = await transcribeViaWorkerDetailed(blob, primaryRewrite);
+                shBtn.disabled = false;
+                shBtn.textContent = "🎤 再跟读提分";
+                if (!tr.ok || !tr.text) {
+                  stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(tr.error || "未识别到清晰英文")}</span>`;
+                  resEl.innerHTML = `
+                    <div style="margin-top:6px"><button type="button" class="btn sm ghost" id="btnRetrySpeakShStt">🔄 仅重新识别（不用重录）</button></div>
+                    ${localUrl ? `<audio controls preload="metadata" src="${escAttr(localUrl)}" style="width:100%;height:34px;margin-top:6px"></audio>` : ""}`;
+                  const rb = resEl.querySelector("#btnRetrySpeakShStt");
+                  if (rb) rb.onclick = () => gradeStep3Blob();
+                  return null;
+                }
+                return tr.text;
+              };
+              const txt = await gradeStep3Blob();
+              if (!txt) return;
               const graded = scoreText(primaryRewrite, txt);
               if (isLikelySilentHallucination(txt, graded.score)) {
                 stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ 疑似麦克风静音（仅识别出「${esc(txt)}」），未写入 0 分，请切回 MacBook 内置麦重录。</span>`;
@@ -1308,13 +1393,25 @@ async function runSpeakEval({ forceRefresh = false } = {}) {
               }
             }, REC_FLUSH_MS);
           };
+          rec.onerror = () => {
+            shRec.recording = false;
+            window.__alActiveRecording = false;
+            releaseOwnedStream(shRec, stream);
+            shBtn.disabled = false;
+            shBtn.textContent = "🎤 再跟读一遍";
+            stEl.textContent = "⚠️ 录音中断，请再试一次";
+          };
           rec.start();
           shRec.start = Date.now();
           shRec.recording = true;
+          window.__alActiveRecording = true;
           shBtn.disabled = false;
           shBtn.textContent = "⏹ 读完了，停止判分";
           stEl.textContent = "🎙️ 录音中… 请大声跟读上面绿色 i+1 自然口语版";
         } catch {
+          shRec.recording = false;
+          window.__alActiveRecording = false;
+          releaseOwnedStream(shRec);
           shBtn.disabled = false;
           shBtn.textContent = "🎤 跟读这段拿分";
           stEl.textContent = "⚠️ 无法开启麦克风，请检查浏览器权限";
@@ -1477,41 +1574,70 @@ async function loadHistory() {
             rec.onstop = () => {
               setTimeout(async () => {
                 releaseOwnedStream(hRec, stream);
+                window.__alActiveRecording = false;
                 const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
                 const wallSec = hRec.start ? (Date.now() - hRec.start) / 1000 : 0;
+                const localUrl = blob.size > 0 ? URL.createObjectURL(blob) : "";
+                if (blob.size > 0) saveRecDraft(`speaking_hist_${idx}`, { blob, mimeType: blob.type || "audio/mp4", seconds: wallSec }).catch(() => {});
                 const info = await inspectRecBlob(blob, wallSec);
                 if (!info.ok) {
                   recBtn.disabled = false;
                   recBtn.textContent = "🎤 再读一遍";
-                  stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(retryMsgText(info))}（请检查麦克风是否静音）</span>`;
+                  stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(retryMsgText(info))}（请检查麦克风是否静音）</span>${localUrl ? `<audio controls preload="metadata" src="${escAttr(localUrl)}" style="width:100%;height:34px;margin-top:6px"></audio>` : ""}`;
                   return;
                 }
-                const txt = await transcribeViaWorker(blob, i1);
-                recBtn.disabled = false;
-                recBtn.textContent = "🎤 再读一遍";
-                if (!txt) { stEl.textContent = "未识别到清晰英文，请大声再读一次。"; return; }
-                const graded = scoreText(i1, txt);
-                if (isLikelySilentHallucination(txt, graded.score)) {
-                  stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ 疑似麦克风静音（仅识别出「${esc(txt)}」），请检查麦后重读。</span>`;
-                  return;
-                }
-                if (graded.score >= 75) {
-                  await callCoachApi("/api/speaking/shadow", { session_id: r.id, shadow_score: graded.score, shadow_transcript: txt }, { timeoutMs: 25000 }).catch(() => {});
-                  await recordDailyCheckin({ mode: "quick_3min", activity: "speaking_60s", seconds: 60, score: graded.score });
-                  showToast(`🎉 补录验收 ${graded.score} 分通关！绿灯已解锁！`, 3600);
-                  loadHistory();
-                } else {
-                  stEl.innerHTML = `💪 本次 ${graded.score} 分（需 ≥75 分），对照红词再读一遍：<div class="diff-box" style="margin-top:4px">${graded.html}</div>`;
-                }
+                const runHistGrade = async () => {
+                  recBtn.disabled = true;
+                  stEl.textContent = "⚡ 正在识别你的补录跟读…";
+                  const tr = await transcribeViaWorkerDetailed(blob, i1);
+                  recBtn.disabled = false;
+                  recBtn.textContent = "🎤 再读一遍";
+                  if (!tr.ok || !tr.text) {
+                    stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(tr.error || "未识别到清晰英文")}</span>
+                      <div style="margin-top:5px"><button type="button" class="btn sm ghost" id="hRetry_${idx}">🔄 仅重新识别（不用重录）</button></div>
+                      ${localUrl ? `<audio controls preload="metadata" src="${escAttr(localUrl)}" style="width:100%;height:34px;margin-top:6px"></audio>` : ""}`;
+                    const rb = stEl.querySelector(`#hRetry_${idx}`);
+                    if (rb) rb.onclick = () => runHistGrade();
+                    return;
+                  }
+                  const txt = tr.text;
+                  const graded = scoreText(i1, txt);
+                  if (isLikelySilentHallucination(txt, graded.score)) {
+                    stEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ 疑似麦克风静音（仅识别出「${esc(txt)}」），请检查麦后重读。</span>`;
+                    return;
+                  }
+                  if (graded.score >= 75) {
+                    clearRecDraft(`speaking_hist_${idx}`);
+                    await callCoachApi("/api/speaking/shadow", { session_id: r.id, shadow_score: graded.score, shadow_transcript: txt }, { timeoutMs: 25000 }).catch(() => {});
+                    await recordDailyCheckin({ mode: "quick_3min", activity: "speaking_60s", seconds: 60, score: graded.score });
+                    showToast(`🎉 补录验收 ${graded.score} 分通关！绿灯已解锁！`, 3600);
+                    loadHistory();
+                  } else {
+                    stEl.innerHTML = `💪 本次 ${graded.score} 分（需 ≥75 分），对照红词再读一遍：<div class="diff-box" style="margin-top:4px">${graded.html}</div>`;
+                  }
+                };
+                await runHistGrade();
               }, REC_FLUSH_MS);
+            };
+            rec.onerror = () => {
+              hRec.recording = false;
+              window.__alActiveRecording = false;
+              releaseOwnedStream(hRec, stream);
+              recBtn.disabled = false;
+              recBtn.textContent = "🎤 开始补录跟读";
+              stEl.textContent = "⚠️ 录音中断，请再试一次";
             };
             rec.start();
             hRec.start = Date.now();
             hRec.recording = true;
+            window.__alActiveRecording = true;
             recBtn.disabled = false;
             recBtn.textContent = "⏹ 读完了，停止判分";
             stEl.textContent = "🎙️ 录音中… 请大声读上面绿色句子";
           } catch {
+            hRec.recording = false;
+            window.__alActiveRecording = false;
+            releaseOwnedStream(hRec);
             recBtn.disabled = false;
             recBtn.textContent = "🎤 开始补录跟读";
             stEl.textContent = "⚠️ 无法开启麦克风";
@@ -1840,6 +1966,7 @@ async function init() {
   else if (location.hash === "#andrea-capture") switchSpeakTab("andrea", { keepPrompt: true, silent: true });
   else switchSpeakTab("daily", { keepPrompt: true, silent: true });
   refreshMicDevices();
+  await restoreSpeakDraftIfAny();
   hydrateRepeatErrorsFromCloud(14);
   loadHistory();
   loadCapsules();

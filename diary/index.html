@@ -390,7 +390,8 @@ import { addWordToSrs, loadReviewDeck } from "../shared/srs.js";
 import {
   REC_STOP_GUARD_MS, REC_SETTLE_MS, REC_FLUSH_MS,
   canRecordAudio, releaseOwnedStream, pauseAllPageAudio,
-  waitForAudibleTrack, inspectRecBlob, retryMsgText, transcribeViaWorker
+  waitForAudibleTrack, inspectRecBlob, retryMsgText,
+  transcribeViaWorkerDetailed, saveRecDraft, clearRecDraft
 } from "../shared/audio-guard.js";
 import {
   callCoachApi, callCoachApiCached, peekCoachCache, writeCoachCache, makeAiCacheKey,
@@ -465,9 +466,19 @@ function paintPassBar() {
 }
 paintPassBar();
 
+const DIARY_DRAFT_LS = "ailearn_diary_input_draft_v1";
+function persistDiaryInputDraft() {
+  try {
+    const val = document.getElementById("diaryInput")?.value || "";
+    if (val.trim()) localStorage.setItem(DIARY_DRAFT_LS, JSON.stringify({ text: val, savedAt: Date.now() }));
+    else localStorage.removeItem(DIARY_DRAFT_LS);
+  } catch {}
+}
+
 document.getElementById("diaryInput").addEventListener("input", (e) => {
   stepState.write = e.target.value.trim().length >= 18;
   paintPassBar();
+  persistDiaryInputDraft();
 });
 
 document.querySelectorAll("#promptStarters [data-tpl]").forEach((btn) => {
@@ -477,16 +488,18 @@ document.querySelectorAll("#promptStarters [data-tpl]").forEach((btn) => {
     ta.focus();
     stepState.write = ta.value.trim().length >= 18;
     paintPassBar();
+    persistDiaryInputDraft();
   };
 });
 
 function cleanupShadowMic() {
+  window.__alActiveRecording = false;
   shadowRec.recording = false;
   shadowRec.starting = false;
   if (shadowRec.monitor) { try { shadowRec.monitor.stop(); } catch {} shadowRec.monitor = null; }
   document.getElementById("diaryMicMeterWrap")?.classList.add("hidden");
-  releaseOwnedStream(shadowRec);
   try { if (shadowRec.recorder && shadowRec.recorder.state === "recording") shadowRec.recorder.stop(); } catch {}
+  releaseOwnedStream(shadowRec);
 }
 window.addEventListener("pagehide", cleanupShadowMic);
 
@@ -496,6 +509,7 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
   if (shadowRec.recording) {
     if (shadowRec.recStart && Date.now() - shadowRec.recStart < REC_STOP_GUARD_MS) return;
     shadowRec.recording = false;
+    window.__alActiveRecording = false;
     if (shadowRec.monitor) { try { shadowRec.monitor.stop(); } catch {} shadowRec.monitor = null; }
     document.getElementById("diaryMicMeterWrap")?.classList.add("hidden");
     btnEl.disabled = true;
@@ -566,6 +580,10 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
       if (shadowRec.gen !== gen) return;
       const mimeType = rec.mimeType || "audio/mp4";
       const blob = new Blob(chunks, { type: mimeType });
+      window.__alActiveRecording = false;
+      if (blob.size > 0) {
+        saveRecDraft("diary_shadow", { blob, mimeType, seconds: shadowRec.recStart ? (Date.now() - shadowRec.recStart) / 1000 : 0 }).catch(() => {});
+      }
       const sec = shadowRec.recStart ? (Date.now() - shadowRec.recStart) / 1000 : 0;
       const info = await inspectRecBlob(blob, sec);
       btnEl.disabled = false;
@@ -585,15 +603,15 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
       statusEl.textContent = "⚡ Whisper 正在转写你的跟读并逐词判分…";
 
       const ext = mimeType.includes("mp4") ? "m4a" : "webm";
-      // 关键解耦：云端 R2 音频备份后台异步跑，绝不再阻塞 Whisper 判分显示（解决国内 4G/5G 永远卡在「正在转写」！）
+      // 关键解耦：云端 R2 音频备份后台异步跑，绝不再阻塞转写判分显示！
       const uploadPromise = sbUploadStorage("shadowing-recordings", `diary-shadow-${Date.now()}.${ext}`, blob, mimeType).catch(() => null);
-      const transText = await transcribeViaWorker(blob, expectedText);
-      // 给极速 R2 上传最多 1.2 秒收口，超时先展示成绩不卡顿
+      const trRes = await transcribeViaWorkerDetailed(blob, expectedText);
+      const transText = trRes.ok ? trRes.text : null;
       const cloudUrl = await Promise.race([uploadPromise, new Promise((r) => setTimeout(() => r(null), 1200))]);
       shadowRec.cloudUrl = cloudUrl;
 
       if (!transText) {
-        statusEl.innerHTML = `⚠️ 网络抖动或暂未识别到清晰英文（未写入 0 分）——可直接点右侧「🔄 重新识别」复用刚才录音，或回听检查麦克风。`;
+        statusEl.innerHTML = `<span style="color:#dc2626;font-weight:650">⚠️ ${esc(trRes.error || "暂未识别到清晰英文")}（未写入 0 分，原音已保留）</span>`;
         scoreBoxEl.innerHTML = `
           <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
             <button type="button" class="btn sm ghost" id="btnRetryDiaryStt">🔄 仅重新识别（不用重录）</button>
@@ -604,11 +622,12 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
           retryBtn.onclick = async () => {
             retryBtn.disabled = true;
             retryBtn.textContent = "⏳ 重新识别中…";
-            const t2 = await transcribeViaWorker(blob, expectedText);
+            const tr2 = await transcribeViaWorkerDetailed(blob, expectedText);
+            const t2 = tr2.ok ? tr2.text : null;
             if (!t2) {
               retryBtn.disabled = false;
               retryBtn.textContent = "🔄 仅重新识别（不用重录）";
-              showToast("⚠️ 仍未识别成功，请检查网络或重新录制");
+              showToast(`⚠️ ${tr2.error || "仍未识别成功，请检查网络"}`, 3600);
               return;
             }
             const g2 = scoreText(expectedText, t2);
@@ -679,6 +698,7 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
         refreshGoldenBanner();
       }
       if (passed) {
+        clearRecDraft("diary_shadow");
         stepState.shadow = true;
         paintPassBar();
         trackStudyEvent("task_complete", { page: "diary", action: "diary_shadow", score: graded.score });
@@ -686,12 +706,25 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
       }
     }, REC_FLUSH_MS);
   };
+  rec.onerror = () => {
+    shadowRec.recording = false;
+    shadowRec.starting = false;
+    window.__alActiveRecording = false;
+    if (shadowRec.monitor) { try { shadowRec.monitor.stop(); } catch {} shadowRec.monitor = null; }
+    document.getElementById("diaryMicMeterWrap")?.classList.add("hidden");
+    releaseOwnedStream(shadowRec, stream);
+    btnEl.disabled = false;
+    btnEl.classList.remove("rec-live");
+    btnEl.textContent = "🎤 点击开始跟读录音";
+    statusEl.textContent = "⚠️ 录音意外中断，请再试一次";
+  };
 
   try {
     rec.start();
     shadowRec.recStart = Date.now();
     shadowRec.recording = true;
     shadowRec.starting = false;
+    window.__alActiveRecording = true;
     const meterWrap = document.getElementById("diaryMicMeterWrap");
     const meterFill = document.getElementById("diaryMicMeterFill");
     const meterMsg = document.getElementById("diaryMicLiveMsg");
@@ -705,6 +738,7 @@ async function toggleDiaryShadowRec(expectedText, btnEl, statusEl, scoreBoxEl, t
     btnEl.textContent = "⏹ 读完了，停止并打分";
     statusEl.textContent = "🎙️ 录音中… 请大声朗读绿色 i+1 自然口语版（看上方绿色音量条跳动）";
   } catch {
+    window.__alActiveRecording = false;
     releaseOwnedStream(shadowRec, stream);
     shadowRec.starting = false;
     btnEl.disabled = false;
@@ -931,6 +965,7 @@ async function submitDiaryReview({ forceRefresh = false } = {}) {
       sync_eudic: document.getElementById("chkSyncEudic").checked
     }, { cacheKey, ttlMs: 3 * 86400 * 1000, forceRefresh, timeoutMs: 95000 });
     if (mySeq !== diaryReviewSeq) return;
+    try { localStorage.removeItem(DIARY_DRAFT_LS); } catch {}
     writeCoachCache(DIARY_TODAY_CACHE_KEY, { raw, res }, { ttlMs: 86400 * 1000 });
     stepState.write = true;
     stepState.review = true;
@@ -1806,7 +1841,16 @@ async function init() {
     if (todayEntry.shadow_score >= 75) stepState.shadow = true;
     paintPassBar();
   }
-  // 今日若已有缓存的批改结果，重载页面自动 0 费用秒恢复，避免重复提交扣费
+  // 优先恢复尚未提交的草稿，其次恢复今日已批改缓存（0费用防丢）
+  try {
+    const rawDraft = JSON.parse(localStorage.getItem(DIARY_DRAFT_LS) || "null");
+    const ta = document.getElementById("diaryInput");
+    if (ta && !ta.value.trim() && rawDraft?.text && Date.now() - (rawDraft.savedAt || 0) < 24 * 3600 * 1000) {
+      ta.value = rawDraft.text;
+      stepState.write = ta.value.trim().length >= 18;
+      paintPassBar();
+    }
+  } catch {}
   const cachedTodayDiary = peekCoachCache(DIARY_TODAY_CACHE_KEY, { ttlMs: 86400 * 1000 });
   if (cachedTodayDiary && cachedTodayDiary.res) {
     const ta = document.getElementById("diaryInput");
@@ -1837,6 +1881,7 @@ async function init() {
         const sep = ta.value && !/\s$/.test(ta.value) ? " " : "";
         ta.value += sep + b.dataset.insert + " ";
         ta.focus();
+        persistDiaryInputDraft();
       };
     });
   }

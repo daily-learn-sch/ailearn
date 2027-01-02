@@ -166,7 +166,10 @@ async function decodeRecBuffer(copy) {
     ctx = new Ctx();
   }
   try {
-    return await ctx.decodeAudioData(copy);
+    return await Promise.race([
+      ctx.decodeAudioData(copy),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("decode_timeout")), 4000))
+    ]);
   } finally {
     if (ctx && ctx.close) {
       try { await ctx.close(); } catch {}
@@ -336,33 +339,127 @@ export async function flushOfflineRecs() {
   }
 }
 
-// ---------- Cloudflare Worker 快速 Whisper 转写（2-4 秒返回，不可用时无缝回落） ----------
-export async function transcribeViaWorker(blob, expected = "") {
+// ---------- v5.9 录音防丢保险箱（IndexedDB 持久化：防切后台、误刷新、转写失败丢录音！） ----------
+const DRAFT_DB_NAME = "ailearn_rec_drafts_v1";
+const DRAFT_STORE = "drafts";
+
+function openDraftDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error("no indexedDB")); return; }
+    const req = indexedDB.open(DRAFT_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DRAFT_STORE)) {
+        db.createObjectStore(DRAFT_STORE, { keyPath: "slot" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function saveRecDraft(slot, data = {}) {
+  if (!slot || !data.blob) return false;
+  try {
+    const db = await openDraftDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(DRAFT_STORE, "readwrite");
+      tx.objectStore(DRAFT_STORE).put({
+        slot: String(slot),
+        savedAt: Date.now(),
+        blob: data.blob,
+        mimeType: data.mimeType || data.blob.type || "audio/mp4",
+        seconds: Number(data.seconds) || 0,
+        transcript: String(data.transcript || ""),
+        meta: data.meta || null
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function loadRecDraft(slot, { maxAgeMs = 24 * 3600 * 1000 } = {}) {
+  if (!slot) return null;
+  try {
+    const db = await openDraftDb();
+    const rec = await new Promise((resolve, reject) => {
+      const tx = db.transaction(DRAFT_STORE, "readonly");
+      const req = tx.objectStore(DRAFT_STORE).get(String(slot));
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    if (!rec || !rec.blob) return null;
+    if (maxAgeMs && rec.savedAt && Date.now() - rec.savedAt > maxAgeMs) return null;
+    return rec;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearRecDraft(slot) {
+  if (!slot) return;
+  try {
+    const db = await openDraftDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(DRAFT_STORE, "readwrite");
+      tx.objectStore(DRAFT_STORE).delete(String(slot));
+      tx.oncomplete = resolve;
+      tx.onerror = resolve;
+    });
+    db.close();
+  } catch {}
+}
+
+// ---------- Cloudflare Worker 高可用 Whisper 转写（带详细错误透传，绝不静默吞错） ----------
+export async function transcribeViaWorkerDetailed(blob, expected = "") {
   const apiBase = getApiBase();
-  if (!apiBase) return null;
+  if (!apiBase) return { ok: false, text: "", status: 0, error: "API 未配置" };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 32000);
   try {
     const token = await getAccessToken();
+    if (!token) {
+      window.dispatchEvent(new CustomEvent("ailearn:auth-required"));
+      return { ok: false, text: "", status: 401, error: "登录会话已过期，请先重新登录（录音已保留，登录后直接点「重新转写」）" };
+    }
     const fd = new FormData();
     const ext = (blob.type || "").includes("mp4") ? "m4a" : "webm";
     fd.append("audio", blob, `rec.${ext}`);
     if (expected) fd.append("expected", expected);
-    const headers = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 18000);
     const resp = await fetch(`${apiBase}/api/transcribe`, {
       method: "POST",
-      headers,
+      headers: { Authorization: `Bearer ${token}` },
       body: fd,
       signal: ctrl.signal
     });
     clearTimeout(timer);
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    return data && typeof data.text === "string" && data.text.trim() ? data.text.trim() : null;
-  } catch {
-    return null;
+    if (resp.status === 401) {
+      window.dispatchEvent(new CustomEvent("ailearn:auth-required"));
+      return { ok: false, text: "", status: 401, error: "登录会话已过期，请重新登录后点「重新转写」（录音不会丢）" };
+    }
+    const data = await resp.json().catch(() => null);
+    if (!resp.ok || data?.ok === false) {
+      return { ok: false, text: "", status: resp.status, error: data?.error || `转写服务返回 HTTP ${resp.status}` };
+    }
+    const text = data && typeof data.text === "string" ? data.text.trim() : "";
+    if (!text) return { ok: false, text: "", status: 200, error: "未检测到清晰英文语音（可先回放确认录音是否清晰）" };
+    return { ok: true, text, engine: data.engine || "whisper", status: 200, error: "" };
+  } catch (e) {
+    clearTimeout(timer);
+    const isAbort = e && e.name === "AbortError";
+    return { ok: false, text: "", status: 0, error: isAbort ? "转写响应超时（32s），你的录音已安全保留，直接点「重新转写」即可" : (e?.message || "网络波动导致转写中断") };
   }
+}
+
+export async function transcribeViaWorker(blob, expected = "") {
+  const r = await transcribeViaWorkerDetailed(blob, expected);
+  return r.ok && r.text ? r.text : null;
 }
 
 // ---------- 离线 Web Speech 朗读发音（查词弹窗 & 错词卡片直接点播，不依赖外网 API） ----------

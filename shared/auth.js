@@ -1,5 +1,5 @@
 // Supabase GoTrue 单用户会话管理（支持自动续期与 RLS 无缝衔接）
-import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
+import { SUPABASE_URL, SUPABASE_KEY, getApiBase } from "./config.js";
 
 const SESSION_KEY = "ailearn_sb_session_v1";
 const listeners = new Set();
@@ -78,39 +78,58 @@ export async function refreshSession() {
   const cur = readStored();
   if (!cur || !cur.refresh_token) return null;
   refreshPromise = (async () => {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 6500);
-    try {
-      const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ refresh_token: cur.refresh_token }),
-        signal: ctrl.signal
+    const apiBase = getApiBase();
+    const endpoints = [];
+    if (apiBase) {
+      endpoints.push({
+        url: `${apiBase}/api/auth/refresh`,
+        headers: { "Content-Type": "application/json" },
+        timeoutMs: 5500
       });
-      clearTimeout(timer);
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.access_token) {
-        if (resp.status === 400 || resp.status === 401) writeStored(null);
-        return null;
+    }
+    endpoints.push({
+      url: `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+      timeoutMs: 6500
+    });
+
+    try {
+      for (const ep of endpoints) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ep.timeoutMs);
+        try {
+          const resp = await fetch(ep.url, {
+            method: "POST",
+            headers: ep.headers,
+            body: JSON.stringify({ refresh_token: cur.refresh_token }),
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+          const data = await resp.json().catch(() => ({}));
+          if (resp.ok && data.access_token) {
+            const expiresAt = data.expires_at
+              ? Number(data.expires_at) * 1000
+              : Date.now() + Number(data.expires_in || 3600) * 1000;
+            const next = {
+              access_token: data.access_token,
+              refresh_token: data.refresh_token || cur.refresh_token,
+              expires_at: expiresAt,
+              user: data.user || cur.user
+            };
+            writeStored(next);
+            return next;
+          }
+          // 真正的无效 refresh_token（400/401 且含 Supabase 错误码）才清空会话；若是代理 404/5xx 则继续试直连
+          if ((resp.status === 400 || resp.status === 401) && (data.error || data.error_code || data.msg)) {
+            writeStored(null);
+            return null;
+          }
+        } catch {
+          clearTimeout(timer);
+        }
       }
-      const expiresAt = data.expires_at
-        ? Number(data.expires_at) * 1000
-        : Date.now() + Number(data.expires_in || 3600) * 1000;
-      const next = {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token || cur.refresh_token,
-        expires_at: expiresAt,
-        user: data.user || cur.user
-      };
-      writeStored(next);
-      return next;
-    } catch {
       return cur;
     } finally {
-      clearTimeout(timer);
       refreshPromise = null;
     }
   })();
